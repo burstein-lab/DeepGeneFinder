@@ -1,0 +1,104 @@
+[build-system]
+requires = ["setuptools>=77", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "gene-finder"
+version = "0.2.4"
+description = "Deep-learning gene prediction for prokaryotic genomes and metagenomes"
+readme = "README.md"
+license = "GPL-3.0-or-later"
+license-files = ["LICENSE", "NOTICE"]
+requires-python = ">=3.10"
+authors = [{name = "Asaf Zorea"}, {name = "David Burstein"}]
+keywords = ["gene prediction", "prokaryotes", "metagenomics", "deep learning", "bioinformatics"]
+classifiers = [
+    "Development Status :: 4 - Beta",
+    "Intended Audience :: Science/Research",
+    "Operating System :: POSIX :: Linux",
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3.10",
+    "Programming Language :: Python :: 3.11",
+    "Programming Language :: Python :: 3.12",
+    "Programming Language :: C++",
+    "Environment :: GPU :: NVIDIA CUDA",
+    "Topic :: Scientific/Engineering :: Bio-Informatics",
+]
+dependencies = [
+    # pinned: the k=1 token mapping is a hard invariant shared with the C++ engine
+    "bioenc @ git+https://github.com/nuniz/BioEnc.git@7606c5b1337536f0d6131a0e996e2f55a68c5487",
+    "biopython>=1.84,<2",
+    "numpy>=2.0,<3",  # shipped *.reranker.pkl need NumPy 2; biopython/pandas/pyarrow bounds: 1st NumPy-2 releases
+    "pandas>=2.2.2,<3",
+    "plotly>=5.0,<7",
+    "pyrodigal>=3.5,<4",
+    "pyyaml>=6.0",
+    "scikit-learn>=1.7,<1.8",  # sklearn pickles are version-bound; the shipped re-rankers are 1.7.1
+    "scipy>=1.10",  # imported directly by the re-ranker (also a scikit-learn dependency)
+    "threadpoolctl>=3.1",  # imported directly by tune-partial (also a scikit-learn dependency)
+    "torch>=2.6,<3",  # 2.6: torch.load(weights_only=True) fix for CVE-2025-32434
+    "tqdm>=4.66",
+    "pyarrow>=16.0",
+]
+
+[project.urls]
+Homepage = "https://github.com/burstein-lab/DeepGeneFinder"
+Documentation = "https://github.com/burstein-lab/DeepGeneFinder/wiki"
+Issues = "https://github.com/burstein-lab/DeepGeneFinder/issues"
+
+[project.optional-dependencies]
+gpu = [
+    "cupy-cuda12x>=13.0",
+]
+# TensorRT engine export (`gene-finder deploy`, `gene-finder export-tensorrt`): torch.onnx.export needs onnx.
+trt = [
+    "tensorrt>=10.0",
+    "onnx>=1.16",
+    "pybind11>=2.12",  # builds the dgf_cpp Python module (gene_finder_cpp/build.sh)
+]
+export = [
+    "kaleido>=0.2.1,<1",  # kaleido 1.x needs a separate Chrome install
+]
+# `gene-finder interpret` figures.
+analysis = [
+    "matplotlib>=3.8",
+]
+dev = [
+    "pytest",
+    "pytest-cov",
+    "ruff",
+    "black",
+    "isort",
+    "pre-commit",
+]
+# Tools for debugging TensorRT engine fidelity (ONNX-vs-PyTorch / TRT-vs-onnxruntime diffs).
+# Not needed at runtime; the export-time parity guard uses dgf_cpp + torch only.
+debug = [
+    "onnxruntime>=1.17",
+    "polygraphy>=0.49",
+]
+
+[project.scripts]
+gene-finder = "gene_finder.__main__:main"
+
+[tool.setuptools.packages.find]
+include = ["gene_finder*"]
+
+[tool.black]
+line-length = 120
+target-version = ["py310", "py311", "py312"]
+
+[tool.isort]
+profile = "black"
+line_length = 120
+
+[tool.ruff]
+line-length = 120
+target-version = "py310"
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I"]
+ignore = ["E501"]
+
+[tool.ruff.lint.per-file-ignores]
+"tests/**" = ["E402"]

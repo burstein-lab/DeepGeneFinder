@@ -1,0 +1,43 @@
+DeepGeneFinder
+Copyright (C) 2024-2026 Asaf Zorea and David Burstein
+
+This program is free software: you can redistribute it and/or modify it under the terms of the GNU General Public
+License as published by the Free Software Foundation, either version 3 of the License, or (at your option) any later
+version (see LICENSE).
+
+
+The trained model weights (the files under models/: checkpoints, thresholds, re-rankers and partial-gene assets)
+are licensed separately under the Creative Commons Attribution-NonCommercial 4.0 International licence
+(CC BY-NC 4.0, https://creativecommons.org/licenses/by-nc/4.0/): non-commercial use only, with attribution.
+Commercial use of the weights requires written permission from the copyright holders, Asaf Zorea and David Burstein.
+
+
+Additional permission under GNU GPL version 3 section 7
+-------------------------------------------------------
+
+If you modify this Program, or any covered work, by linking or combining it with the NVIDIA CUDA Toolkit, cuDNN or
+TensorRT libraries (or a modified version of those libraries), containing parts covered by the terms of their NVIDIA
+licence agreements, the licensor of this Program grants you additional permission to convey the resulting work.
+
+The NVIDIA libraries are not part of this repository: the C++ engine (gene_finder_cpp/) is built against them on the
+user's machine, and the Docker image's base (nvcr.io/nvidia/tensorrt) is pulled from NVIDIA under NVIDIA's terms.
+
+
+Third-party components
+----------------------
+
+No third-party source code is included in this repository. Components that are fetched or linked when the C++ engine
+is built, and so end up in the built binaries (dgf_infer, the dgf_cpp Python module, the Docker image):
+
+- nlohmann/json 3.11.3 (MIT licence), fetched by gene_finder_cpp/CMakeLists.txt and compiled in
+- pybind11 (BSD 3-Clause licence), the Python bindings
+- zlib (zlib licence), Apache Arrow / Parquet (Apache 2.0) and the OpenMP runtime, when present at build time
+- GoogleTest 1.14.0 (BSD 3-Clause licence), tests only, not in the installed binaries
+
+Python dependencies (PyTorch, NumPy, pandas, scikit-learn, Biopython, pyrodigal, ...) are installed separately under
+their own licences (pyproject.toml).
+
+Test data: gene_finder_cpp/tests/data/v3_golden.fa holds contig sequences from the CAMI II challenge gold-standard
+assembly, and tests/regression/golden/*meta300* hold gene calls on CAMI II MEGAHIT contigs (Meyer et al., Nature
+Methods 19, 429-440 (2022); https://data.cami-challenge.org). The other test inputs are synthetic or derived from NCBI
+RefSeq / GenBank records.

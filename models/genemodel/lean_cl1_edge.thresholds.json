@@ -1,0 +1,63 @@
+{
+  "len_edges": [
+    0,
+    150,
+    240,
+    360,
+    600,
+    1000000000
+  ],
+  "length_threshold_bins": [
+    [
+      150,
+      0.6938
+    ],
+    [
+      240,
+      0.5508
+    ],
+    [
+      360,
+      0.5269
+    ],
+    [
+      600,
+      0.4554
+    ],
+    [
+      null,
+      0.3362
+    ]
+  ],
+  "n_tune": 32,
+  "length_threshold_bins_gbm": [
+    [
+      150,
+      0.0977
+    ],
+    [
+      240,
+      0.1454
+    ],
+    [
+      360,
+      0.1454
+    ],
+    [
+      600,
+      0.0738
+    ],
+    [
+      null,
+      0.0738
+    ]
+  ],
+  "gbm_tuning": {
+    "auto_gbm_min_len": 100000,
+    "min_contig": 20000,
+    "coding_reverse_offset": 0,
+    "n_tune": 32,
+    "n_gbm": 50,
+    "tune_dir": "ncbi_train_v3"
+  }
+}

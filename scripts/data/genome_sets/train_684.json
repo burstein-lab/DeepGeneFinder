@@ -1,0 +1,5478 @@
+{
+ "description": "684 table-11 training / tuning genomes (DGF_TRAIN_DIR, DGF_TUNE_DIR). Accessions from each genome GFF header; download with scripts/data/download_ncbi_ground_truth.py --organisms-json (see wiki/Genome-Sets.md).",
+ "total_organisms": 684,
+ "organisms": [
+  {
+   "accession": "GCF_013267415.1",
+   "assembly": "ASM1326741v1",
+   "name": "abiotrophia_defectiva",
+   "description": "Abiotrophia defectiva",
+   "tax_id": "46125",
+   "translation_table": 11
+  },
+  {
+   "accession": "GCF_001989575.1",
+   "assembly": "ASM198957v1",
+   "name": "abyssicoccus_albus",
+   "description": "Abyssicoccus albus",
+   "tax_id": "1817405",
+   "translation_table": 11
+  },
+  {
+   "accession": "GCF_000018105.1",
+   "assembly": "ASM1810v1",
+   "name": "acaryochloris_marina_mbic11017",
+   "description": "Acaryochloris marina MBIC11017",
+   "tax_id": "329726",
+   "translation_table": 11
+  },
+  {
+   "accession": "GCF_004359375.1",
+   "assembly": "ASM435937v1",
+   "name": "acetilactobacillus_jinshanensis",
+   "description": "Acetilactobacillus jinshanensis",
+   "tax_id": "1720083",
+   "translation_table": 11
+  },
+  {
+   "accession": "GCF_000015865.1",
+   "assembly": "ASM1586v1",
+   "name": "acetivibrio_thermocellus_atcc_27405",
+   "description": "Acetivibrio thermocellus ATCC 27405",
+   "tax_id": "203119",
+   "translation_table": 11
+  },
+  {
+   "accession": "GCF_000144695.1",
+   "assembly": "ASM14469v1",
+   "name": "acetohalobium_arabaticum_dsm_5501",
+   "description": "Acetohalobium arabaticum DSM 5501",
+   "tax_id": "574087",
+   "translation_table": 11
+  },
+  {
+   "accession": "GCF_000967915.1",
+   "assembly": "ASM96791v1",
+   "name": "acholeplasma_brassicae",
+   "description": "Acholeplasma brassicae",
+   "tax_id": "61635",
+   "translation_table": 11
+  },
+  {
+   "accession": "GCF_000025305.1",
+   "assembly": "ASM2530v1",
+   "name": "acidaminococcus_fermentans_dsm_20731",
+   "description": "Acidaminococcus fermentans DSM 20731",
+   "tax_id": "591001",
+   "translation_table": 11
+  },
+  {
+   "accession": "GCF_000202835.1",
+   "assembly": "ASM20283v1",
+   "name": "acidiphilium_multivorum_aiu301",
+   "description": "Acidiphilium multivorum AIU301",
+   "tax_id": "926570",
+   "translation_table": 11
+  },
+  {
+   "accession": "GCF_000015025.1",
+   "assembly": "ASM1502v1",
+   "name": "acidothermus_cellulolyticus_11b",
+   "description": "Acidothermus cellulolyticus 11B",
+   "tax_id": "351607",
+   "translation_table": 11
+  },
+  {
+   "accession": "GCF_000022305.1",
+   "assembly": "ASM2230v1",
+   "name": "acidovorax_ebreus_tpsy",
+   "description": "[Acidovorax] ebreus TPSY",
+   "tax_id": "535289",
+   "translation_table": 11
+  },
+  {
+   "accession": "GCF_029024105.1",
+   "assembly": "ASM2902410v1",
+   "name": "acinetobacter_lwoffii",
+   "description": "Acinetobacter lwoffii",
+   "tax_id": "28090",
+   "translation_table": 11
+  },
+  {
+   "accession": "GCF_016756395.1",
+   "assembly": "ASM1675639v1",
+   "name": "actinacidiphila_reveromycinica",
+   "description": "Actinacidiphila reveromycinica",
+   "tax_id": "659352",
+   "translation_table": 11
+  },
+  {
+   "accession": "GCF_002234535.1",
+   "assembly": "ASM223453v1",
+   "name": "actinoalloteichus_hoggarensis",
+   "description": "Actinoalloteichus hoggarensis",
+   "tax_id": "1470176",
+   "translation_table": 11
+  },
+  {
+   "accession": "GCF_041897805.1",
+   "assembly": "ASM4189780v1",
+   "name": "actinokineospora_auranticolor",
+   "description": "Actinokineospora auranticolor",
+   "tax_id": "155976",
+   "translation_table": 11
+  },
+  {
+   "accession": "GCF_019175365.1",
+   "assembly": "ASM1917536v1",
+   "name": "actinomadura_graeca",
+   "description": "Actinomadura graeca",
+   "tax_id": "2750812",
+   "translation_table": 11
+  },
+  {
+   "accession": "GCF_016127955.1",
+   "assembly": "ASM1612795v1",
+   "name": "actinomyces_oris",
+   "description": "Actinomyces oris",
+   "tax_id": "544580",
+   "translation_table": 11
+  },
+  {
+   "accession": "GCF_003711105.1",
+   "assembly": "ASM371110v1",
+   "name": "actinoplanes_teichomyceticus_atcc_31121",
+   "description": "Actinoplanes teichomyceticus ATCC 31121",
+   "tax_id": "457423",
+   "translation_table": 11
+  },
+  {
+   "accession": "GCF_002263515.1",
+   "assembly": "ASM226351v1",
+   "name": "actinopolyspora_erythraea",
+   "description": "Actinopolyspora erythraea",
+   "tax_id": "414996",
+   "translation_table": 11
+  },
+  {
+   "accession": "GCF_000023245.1",
+   "assembly": "ASM2324v1",
+   "name": "actinosynnema_mirum_dsm_43827",
+   "description": "Actinosynnema mirum DSM 43827",
+   "tax_id": "446462",
+   "translation_table": 11
+  },
+  {
+   "accession": "GCF_000724605.1",
+   "assembly": "ASM72460v1",
+   "name": "actinotignum_schaalii",
+   "description": "Actinotignum schaalii",
+   "tax_id": "59505",
+   "translation_table": 11
+  },
+  {
+   "accession": "GCF_000478885.1",
+   "assembly": "ASM47888v1",
+   "name": "adlercreutzia_equolifaciens_dsm_19450",
+   "description": "Adlercreutzia equolifaciens DSM 19450",
+   "tax_id": "1384484",
+   "translation_table": 11
+  },
+  {
+   "accession": "GCF_009910365.1",
+   "assembly": "ASM991036v1",
+   "name": "aequoribacter_fuscus",
+   "description": "Aequoribacter fuscus",
+   "tax_id": "2518989",
+   "translation_table": 11
+  },
+  {
+   "accession": "GCF_001543285.1",
+   "assembly": "ASM154328v1",
+   "name": "aerococcus_viridans",
+   "description": "Aerococcus viridans",
+   "tax_id": "1377",
+   "translation_table": 11
+  },
+  {
+   "accession": "GCF_900637545.1",
+   "assembly": "51438_G01",
+   "name": "aeromonas_encheleia",
+   "description": "Aeromonas encheleia",
+   "tax_id": "73010",
+   "translation_table": 11
+  },
+  {
+   "accession": "GCF_011046895.1",
+   "assembly": "ASM1104689v1",
+   "name": "affinirhizobium_rhizoryzae",
+   "description": "Affinirhizobium rhizoryzae",
+   "tax_id": "451876",
+   "translation_table": 11
+  },
+  {
+   "accession": "GCF_000218565.1",
+   "assembly": "ASM21856v1",
+   "name": "afipia_carboxidovorans_om5",
+   "description": "Afipia carboxidovorans OM5",
+   "tax_id": "504832",
+   "translation_table": 11
+  },
+  {
+   "accession": "GCF_019670105.1",
+   "assembly": "ASM1967010v1",
+   "name": "agarivorans_albus",
+   "description": "Agarivorans albus",
+   "tax_id": "182262",
+   "translation_table": 11
+  },
+  {
+   "accession": "GCF_022453685.1",
+   "assembly": "ASM2245368v1",
+   "name": "agathobacter_rectalis",
+   "description": "Agathobacter rectalis",
+   "tax_id": "39491",
+   "translation_table": 11
+  },
+  {
+   "accession": "GCF_016613535.2",
+   "assembly": "ASM1661353v2",
+   "name": "agrilutibacter_solisilvae",
+   "description": "Agrilutibacter solisilvae",
+   "tax_id": "2763317",
+   "translation_table": 11
+  },
+  {
+   "accession": "GCF_004135405.1",
+   "assembly": "ASM413540v1",
+   "name": "agromyces_protaetiae",
+   "description": "Agromyces protaetiae",
+   "tax_id": "2509455",
+   "translation_table": 11
+  },
+  {
+   "accession": "GCF_019343455.1",
+   "assembly": "ASM1934345v1",
+   "name": "alcaligenes_ammonioxydans",
+   "description": "Alcaligenes ammonioxydans",
+   "tax_id": "2582914",
+   "translation_table": 11
+  },
+  {
+   "accession": "GCF_000009365.1",
+   "assembly": "ASM936v1",
+   "name": "alcanivorax_borkumensis_sk2",
+   "description": "Alcanivorax borkumensis SK2",
+   "tax_id": "393595",
+   "translation_table": 11
+  },
+  {
+   "accession": "GCF_013372265.1",
+   "assembly": "ASM1337226v1",
+   "name": "aliarcobacter_cibarius",
+   "description": "Aliarcobacter cibarius",
+   "tax_id": "255507",
+   "translation_table": 11
+  },
+  {
+   "accession": "GCF_000204645.1",
+   "assembly": "ASM20464v1",
+   "name": "alicycliphilus_denitrificans_k601",
+   "description": "Alicycliphilus denitrificans K601",
+   "tax_id": "596154",
+   "translation_table": 11
+  },
+  {
+   "accession": "GCF_026651875.1",
+   "assembly": "ASM2665187v1",
+   "name": "alicyclobacillus_fastidiosus",
+   "description": "Alicyclobacillus fastidiosus",
+   "tax_id": "392011",
+   "translation_table": 11
+  },
+  {
+   "accession": "GCF_025145845.1",
+   "assembly": "ASM2514584v1",
+   "name": "alistipes_shahii_wal_8301",
+   "description": "Alistipes shahii WAL 8301",
+   "tax_id": "717959",
+   "translation_table": 11
+  },
+  {
+   "accession": "GCF_029094545.1",
+   "assembly": "ASM2909454v1",
+   "name": "alkalihalophilus_pseudofirmus",
+   "description": "Alkalihalophilus pseudofirmus",
+   "tax_id": "79885",
+   "translation_table": 11
+  },
+  {
+   "accession": "GCF_000014785.1",
+   "assembly": "ASM1478v1",
+   "name": "alkalilimnicola_ehrlichii_mlhe_1",
+   "description": "Alkalilimnicola ehrlichii MLHE-1",
+   "tax_id": "187272",
+   "translation_table": 11
+  },
+  {
+   "accession": "GCF_026427595.1",
+   "assembly": "ASM2642759v1",
+   "name": "alkalimarinus_sediminis",
+   "description": "Alkalimarinus sediminis",
+   "tax_id": "1632866",
+   "translation_table": 11
+  },
+  {
+   "accession": "GCF_000018325.1",
+   "assembly": "ASM1832v1",
+   "name": "alkaliphilus_oremlandii_ohilas",
+   "description": "Alkaliphilus oremlandii OhILAs",
+   "tax_id": "350688",
+   "translation_table": 11
+  },
+  {
+   "accession": "GCF_000300005.1",
+   "assembly": "ASM30000v1",
+   "name": "alloalcanivorax_dieselolei_b5",
+   "description": "Alloalcanivorax dieselolei B5",
+   "tax_id": "930169",
+   "translation_table": 11
+  },
+  {
+   "accession": "GCF_028743495.1",
+   "assembly": "ASM2874349v1",
+   "name": "allobacillus_halotolerans",
+   "description": "Allobacillus halotolerans",
+   "tax_id": "570278",
+   "translation_table": 11
+  },
+  {
+   "accession": "GCF_000025485.1",
+   "assembly": "ASM2548v1",
+   "name": "allochromatium_vinosum_dsm_180",
+   "description": "Allochromatium vinosum DSM 180",
+   "tax_id": "572477",
+   "translation_table": 11
+  },
+  {
+   "accession": "GCF_012222965.1",
+   "assembly": "ASM1222296v1",
+   "name": "allofrancisella_inopinata",
+   "description": "Allofrancisella inopinata",
+   "tax_id": "1085647",
+   "translation_table": 11
+  },
+  {
+   "accession": "GCF_000092125.1",
+   "assembly": "ASM9212v1",
+   "name": "allomeiothermus_silvanus_dsm_9946",
+   "description": "Allomeiothermus silvanus DSM 9946",
+   "tax_id": "526227",
+   "translation_table": 11
+  },
+  {
+   "accession": "GCF_045788535.1",
+   "assembly": "ASM4578853v1",
+   "name": "allotamlana_fucoidanivorans",
+   "description": "Allotamlana fucoidanivorans",
+   "tax_id": "2583814",
+   "translation_table": 11
+  },
+  {
+   "accession": "GCF_000968055.1",
+   "assembly": "ASM96805v1",
+   "name": "alteracholeplasma_palmae_j233",
+   "description": "Alteracholeplasma palmae J233",
+   "tax_id": "1318466",
+   "translation_table": 11
+  },
+  {
+   "accession": "GCF_001663155.1",
+   "assembly": "ASM166315v1",
+   "name": "altererythrobacter_ishigakiensis",
+   "description": "Altererythrobacter ishigakiensis",
+   "tax_id": "476157",
+   "translation_table": 11
+  },
+  {
+   "accession": "GCF_001562195.1",
+   "assembly": "ASM156219v1",
+   "name": "alteromonas_stellipolaris",
+   "description": "Alteromonas stellipolaris",
+   "tax_id": "233316",
+   "translation_table": 11
+  },
+  {
+   "accession": "GCF_020162295.1",
+   "assembly": "ASM2016229v1",
+   "name": "alysiella_filiformis_dsm_16848",
+   "description": "Alysiella filiformis DSM 16848",
+   "tax_id": "1120981",
+   "translation_table": 11
+  },
+  {
+   "accession": "GCF_010537335.1",
+   "assembly": "ASM1053733v1",
+   "name": "amedibacterium_intestinale",
+   "description": "Amedibacterium intestinale",
+   "tax_id": "2583452",
+   "translation_table": 11
+  },
+  {
+   "accession": "GCF_000025885.1",
+   "assembly": "ASM2588v1",
+   "name": "aminobacterium_colombiense_dsm_12261",
+   "description": "Aminobacterium colombiense DSM 12261",
+   "tax_id": "572547",
+   "translation_table": 11
+  },
+  {
+   "accession": "GCF_000024605.1",
+   "assembly": "ASM2460v1",
+   "name": "ammonifex_degensii_kc4",
+   "description": "Ammonifex degensii KC4",
+   "tax_id": "429009",
+   "translation_table": 11
+  },
+  {
+   "accession": "GCF_000307165.1",
+   "assembly": "ASM30716v1",
+   "name": "amphibacillus_xylanus_nbrc_15112",
+   "description": "Amphibacillus xylanus NBRC 15112",
+   "tax_id": "698758",
+   "translation_table": 11
+  },
+  {
+   "accession": "GCF_024347275.1",
+   "assembly": "ASM2434727v1",
+   "name": "amphritea_japonica",
+   "description": "Amphritea japonica",
+   "tax_id": "452627",
+   "translation_table": 11
+  },
+  {
+   "accession": "GCF_001936335.1",
+   "assembly": "ASM193633v1",
+   "name": "amylolactobacillus_amylophilus_dsm_20533",
+   "description": "Amylolactobacillus amylophilus DSM 20533 = JCM 1125",
+   "tax_id": "1423721",
+   "translation_table": 11
+  },
+  {
+   "accession": "GCF_000317695.1",
+   "assembly": "ASM31769v1",
+   "name": "anabaena_cylindrica_pcc_7122",
+   "description": "Anabaena cylindrica PCC 7122",
+   "tax_id": "272123",
+   "translation_table": 11
+  },
+  {
+   "accession": "GCF_016127475.1",
+   "assembly": "ASM1612747v1",
+   "name": "anaerococcus_vaginalis",
+   "description": "Anaerococcus vaginalis",
+   "tax_id": "33037",
+   "translation_table": 11
+  },
+  {
+   "accession": "GCF_014218335.1",
+   "assembly": "ASM1421833v1",
+   "name": "anaerocolumna_cellulosilytica",
+   "description": "Anaerocolumna cellulosilytica",
+   "tax_id": "433286",
+   "translation_table": 11
+  },
+  {
+   "accession": "GCF_002007645.1",
+   "assembly": "ASM200764v1",
+   "name": "anaerohalosphaera_lusitana",
+   "description": "Anaerohalosphaera lusitana",
+   "tax_id": "1936003",
+   "translation_table": 11
+  },
+  {
+   "accession": "GCF_000199675.1",
+   "assembly": "ASM19967v1",
+   "name": "anaerolinea_thermophila_uni_1",
+   "description": "Anaerolinea thermophila UNI-1",
+   "tax_id": "926569",
+   "translation_table": 11
+  },
+  {
+   "accession": "GCF_000022145.1",
+   "assembly": "ASM2214v1",
+   "name": "anaeromyxobacter_dehalogenans_2cp_1",
+   "description": "Anaeromyxobacter dehalogenans 2CP-1",
+   "tax_id": "455488",
+   "translation_table": 11
+  },
+  {
+   "accession": "GCF_001561955.1",
+   "assembly": "ASM156195v1",
+   "name": "anaerotignum_propionicum_dsm_1682",
+   "description": "Anaerotignum propionicum DSM 1682",
+   "tax_id": "991789",
+   "translation_table": 11
+  },
+  {
+   "accession": "GCF_025146135.1",
+   "assembly": "ASM2514613v1",
+   "name": "anaerotruncus_colihominis",
+   "description": "Anaerotruncus colihominis",
+   "tax_id": "169435",
+   "translation_table": 11
+  },
+  {
+   "accession": "GCF_000024505.1",
+   "assembly": "ASM2450v1",
+   "name": "anaplasma_centrale_str_israel",
+   "description": "Anaplasma centrale str. Israel",
+   "tax_id": "574556",
+   "translation_table": 11
+  },
+  {
+   "accession": "GCF_000092925.1",
+   "assembly": "ASM9292v1",
+   "name": "ancylobacter_novellus_dsm_506",
+   "description": "Ancylobacter novellus DSM 506",
+   "tax_id": "639283",
+   "translation_table": 11
+  },
+  {
+   "accession": "GCF_001042715.1",
+   "assembly": "ASM104271v1",
+   "name": "andreesenella_acetica",
+   "description": "Andreesenella acetica",
+   "tax_id": "84022",
+   "translation_table": 11
+  },
+  {
+   "accession": "GCF_002355375.1",
+   "assembly": "ASM235537v1",
+   "name": "aneurinibacillus_soli",
+   "description": "Aneurinibacillus soli",
+   "tax_id": "1500254",
+   "translation_table": 11
+  },
+  {
+   "accession": "GCF_001634285.1",
+   "assembly": "ASM163428v1",
+   "name": "anoxybacteroides_amylolyticum",
+   "description": "Anoxybacteroides amylolyticum",
+   "tax_id": "294699",
+   "translation_table": 11
+  },
+  {
+   "accession": "GCF_004014855.1",
+   "assembly": "ASM401485v1",
+   "name": "apibacter_raozihei",
+   "description": "Apibacter raozihei",
+   "tax_id": "2500547",
+   "translation_table": 11
+  },
+  {
+   "accession": "GCF_000008625.1",
+   "assembly": "ASM862v1",
+   "name": "aquifex_aeolicus_vf5",
+   "description": "Aquifex aeolicus VF5",
+   "tax_id": "224324",
+   "translation_table": 11
+  },
+  {
+   "accession": "GCF_008087625.1",
+   "assembly": "ASM808762v1",
+   "name": "aquisphaera_giovannonii",
+   "description": "Aquisphaera giovannonii",
+   "tax_id": "406548",
+   "translation_table": 11
+  },
+  {
+   "accession": "GCF_900637725.1",
+   "assembly": "52551_C01",
+   "name": "arachnia_propionica",
+   "description": "Arachnia propionica",
+   "tax_id": "1750",
+   "translation_table": 11
+  },
+  {
+   "accession": "GCF_029632765.1",
+   "assembly": "ASM2963276v1",
+   "name": "arcanobacterium_wilhelmae",
+   "description": "Arcanobacterium wilhelmae",
+   "tax_id": "1803177",
+   "translation_table": 11
+  },
+  {
+   "accession": "GCF_000092245.1",
+   "assembly": "ASM9224v1",
+   "name": "arcobacter_nitrofigilis_dsm_7299",
+   "description": "Arcobacter nitrofigilis DSM 7299",
+   "tax_id": "572480",
+   "translation_table": 11
+  },
+  {
+   "accession": "GCF_001547995.1",
+   "assembly": "ASM154799v1",
+   "name": "asaia_bogorensis_nbrc_16594",
+   "description": "Asaia bogorensis NBRC 16594",
+   "tax_id": "1231624",
+   "translation_table": 11
+  },
+  {
+   "accession": "GCF_000175215.2",
+   "assembly": "ASM17521v2",
+   "name": "asticcacaulis_excentricus_cb_48",
+   "description": "Asticcacaulis excentricus CB 48",
+   "tax_id": "573065",
+   "translation_table": 11
+  },
+  {
+   "accession": "GCF_016027855.1",
+   "assembly": "ASM1602785v1",
+   "name": "atlantibacter_hermannii",
+   "description": "Atlantibacter hermannii",
+   "tax_id": "565",
+   "translation_table": 11
+  },
+  {
+   "accession": "GCF_026000115.1",
+   "assembly": "ASM2600011v1",
+   "name": "aureispira_anguillae",
+   "description": "Aureispira anguillae",
+   "tax_id": "2864201",
+   "translation_table": 11
+  },
+  {
+   "accession": "GCF_001682385.1",
+   "assembly": "ASM168238v1",
+   "name": "azoarcus_olearius",
+   "description": "Azoarcus olearius",
+   "tax_id": "418699",
+   "translation_table": 11
+  },
+  {
+   "accession": "GCF_000010525.1",
+   "assembly": "ASM1052v1",
+   "name": "azorhizobium_caulinodans_ors_571",
+   "description": "Azorhizobium caulinodans ORS 571",
+   "tax_id": "438753",
+   "translation_table": 11
+  },
+  {
+   "accession": "GCF_000236665.1",
+   "assembly": "ASM23666v1",
+   "name": "azospira_oryzae_ps",
+   "description": "Azospira oryzae PS",
+   "tax_id": "640081",
+   "translation_table": 11
+  },
+  {
+   "accession": "GCF_001305595.1",
+   "assembly": "ASM130559v1",
+   "name": "azospirillum_thiophilum",
+   "description": "Azospirillum thiophilum",
+   "tax_id": "528244",
+   "translation_table": 11
+  },
+  {
+   "accession": "GCF_000093085.1",
+   "assembly": "ASM9308v1",
+   "name": "bacillus_selenitireducens_mls10",
+   "description": "[Bacillus] selenitireducens MLS10",
+   "tax_id": "439292",
+   "translation_table": 11
+  },
+  {
+   "accession": "GCF_014131755.1",
+   "assembly": "ASM1413175v1",
+   "name": "bacteroides_thetaiotaomicron",
+   "description": "Bacteroides thetaiotaomicron",
+   "tax_id": "818",
+   "translation_table": 11
+  },
+  {
+   "accession": "GCF_000512915.1",
+   "assembly": "ASM51291v1",
+   "name": "barnesiella_viscericola_dsm_18177",
+   "description": "Barnesiella viscericola DSM 18177",
+   "tax_id": "880074",
+   "translation_table": 11
+  },
+  {
+   "accession": "GCF_000196435.1",
+   "assembly": "ASM19643v1",
+   "name": "bartonella_tribocorum_cip_105476",
+   "description": "Bartonella tribocorum CIP 105476",
+   "tax_id": "382640",
+   "translation_table": 11
+  },
+  {
+   "accession": "GCF_011455875.1",
+   "assembly": "ASM1145587v1",
+   "name": "basfia_succiniciproducens",
+   "description": "Basfia succiniciproducens",
+   "tax_id": "653940",
+   "translation_table": 11
+  },
+  {
+   "accession": "GCF_000743945.1",
+   "assembly": "ASM74394v1",
+   "name": "basilea_psittacipulmonis_dsm_24701",
+   "description": "Basilea psittacipulmonis DSM 24701",
+   "tax_id": "1072685",
+   "translation_table": 11
+  },
+  {
+   "accession": "GCF_022814725.1",
+   "assembly": "ASM2281472v1",
+   "name": "bdellovibrio_reynosensis",
+   "description": "Bdellovibrio reynosensis",
+   "tax_id": "2835041",
+   "translation_table": 11
+  },
+  {
+   "accession": "GCF_001305575.3",
+   "assembly": "ASM130557v3",
+   "name": "beggiatoa_leptomitoformis",
+   "description": "Beggiatoa leptomitoformis",
+   "tax_id": "288004",
+   "translation_table": 11
+  },
+  {
+   "accession": "GCF_000019845.1",
+   "assembly": "ASM1984v1",
+   "name": "beijerinckia_indica_subsp_indica",
+   "description": "Beijerinckia indica subsp. indica ATCC 9039",
+   "tax_id": "395963",
+   "translation_table": 11
+  },
+  {
+   "accession": "GCF_000265405.1",
+   "assembly": "ASM26540v1",
+   "name": "belliella_baltica_dsm_15883",
+   "description": "Belliella baltica DSM 15883",
+   "tax_id": "866536",
+   "translation_table": 11
+  },
+  {
+   "accession": "GCF_012295615.1",
+   "assembly": "ASM1229561v1",
+   "name": "bermanella_marisrubri",
+   "description": "Bermanella marisrubri",
+   "tax_id": "207949",
+   "translation_table": 11
+  },
+  {
+   "accession": "GCF_000265505.1",
+   "assembly": "ASM26550v1",
+   "name": "bernardetia_litoralis_dsm_6794",
+   "description": "Bernardetia litoralis DSM 6794",
+   "tax_id": "880071",
+   "translation_table": 11
+  },
+  {
+   "accession": "GCF_000023105.1",
+   "assembly": "ASM2310v1",
+   "name": "beutenbergia_cavernae_dsm_12333",
+   "description": "Beutenbergia cavernae DSM 12333",
+   "tax_id": "471853",
+   "translation_table": 11
+  },
+  {
+   "accession": "GCF_001042595.1",
+   "assembly": "ASM104259v1",
+   "name": "bifidobacterium_dentium_jcm_1195",
+   "description": "Bifidobacterium dentium JCM 1195 = DSM 20436",
+   "tax_id": "1150423",
+   "translation_table": 11
+  },
+  {
+   "accession": "GCF_017868935.1",
+   "assembly": "ASM1786893v1",
+   "name": "billgrantia_antri",
+   "description": "Billgrantia antri",
+   "tax_id": "2846777",
+   "translation_table": 11
+  },
+  {
+   "accession": "GCF_025147765.1",
+   "assembly": "ASM2514776v1",
+   "name": "blautia_obeum_atcc_29174",
+   "description": "Blautia obeum ATCC 29174",
+   "tax_id": "411459",
+   "translation_table": 11
+  },
+  {
+   "accession": "GCF_020735985.1",
+   "assembly": "ASM2073598v1",
+   "name": "bordetella_holmesii",
+   "description": "Bordetella holmesii",
+   "tax_id": "35814",
+   "translation_table": 11
+  },
+  {
+   "accession": "GCF_019668505.1",
+   "assembly": "ASM1966850v1",
+   "name": "borrelia_miyamotoi",
+   "description": "Borrelia miyamotoi",
+   "tax_id": "47466",
+   "translation_table": 11
+  },
+  {
+   "accession": "GCF_000196215.1",
+   "assembly": "ASM19621v1",
+   "name": "borreliella_bavariensis_pbi",
+   "description": "Borreliella bavariensis PBi",
+   "tax_id": "290434",
+   "translation_table": 11
+  },
+  {
+   "accession": "GCF_003355475.1",
+   "assembly": "ASM335547v1",
+   "name": "brachybacterium_saurashtrense",
+   "description": "Brachybacterium saurashtrense",
+   "tax_id": "556288",
+   "translation_table": 11
+  },
+  {
+   "accession": "GCF_003258315.1",
+   "assembly": "ASM325831v1",
+   "name": "bradymonas_sediminis",
+   "description": "Bradymonas sediminis",
+   "tax_id": "1548548",
+   "translation_table": 11
+  },
+  {
+   "accession": "GCF_015291705.1",
+   "assembly": "ASM1529170v1",
+   "name": "bradyrhizobium_arachidis",
+   "description": "Bradyrhizobium arachidis",
+   "tax_id": "858423",
+   "translation_table": 11
+  },
+  {
+   "accession": "GCF_002291445.1",
+   "assembly": "ASM229144v1",
+   "name": "brenneria_goodwinii",
+   "description": "Brenneria goodwinii",
+   "tax_id": "1109412",
+   "translation_table": 11
+  },
+  {
+   "accession": "GCF_004117055.1",
+   "assembly": "ASM411705v1",
+   "name": "brevibacillus_agri",
+   "description": "Brevibacillus agri",
+   "tax_id": "51101",
+   "translation_table": 11
+  },
+  {
+   "accession": "GCF_016026595.1",
+   "assembly": "ASM1602659v1",
+   "name": "brevibacterium_casei",
+   "description": "Brevibacterium casei",
+   "tax_id": "33889",
+   "translation_table": 11
+  },
+  {
+   "accession": "GCF_046058945.1",
+   "assembly": "ASM4605894v1",
+   "name": "brochothrix_campestris",
+   "description": "Brochothrix campestris",
+   "tax_id": "2757",
+   "translation_table": 11
+  },
+  {
+   "accession": "GCF_000022745.1",
+   "assembly": "ASM2274v1",
+   "name": "brucella_microti_ccm_4915",
+   "description": "Brucella microti CCM 4915",
+   "tax_id": "568815",
+   "translation_table": 11
+  },
+  {
+   "accession": "GCF_000226565.1",
+   "assembly": "ASM22656v1",
+   "name": "brumicola_nitratireducens_fr1064",
+   "description": "Brumicola nitratireducens FR1064",
+   "tax_id": "1085623",
+   "translation_table": 11
+  },
+  {
+   "accession": "GCF_000007365.1",
+   "assembly": "ASM736v1",
+   "name": "buchnera_aphidicola_str_sg",
+   "description": "Buchnera aphidicola str. Sg (Schizaphis graminum)",
+   "tax_id": "198804",
+   "translation_table": 11
+  },
+  {
+   "accession": "GCF_037113525.1",
+   "assembly": "AgR_BfibD1_NP",
+   "name": "butyrivibrio_fibrisolvens",
+   "description": "Butyrivibrio fibrisolvens",
+   "tax_id": "831",
+   "translation_table": 11
+  },
+  {
+   "accession": "GCF_000402035.1",
+   "assembly": "ASM40203v1",
+   "name": "caballeronia_insecticola",
+   "description": "Caballeronia insecticola",
+   "tax_id": "758793",
+   "translation_table": 11
+  },
+  {
+   "accession": "GCF_003860345.1",
+   "assembly": "ASM386034v1",
+   "name": "caenibius_tardaugens_nbrc_16725",
+   "description": "Caenibius tardaugens NBRC 16725",
+   "tax_id": "1219035",
+   "translation_table": 11
+  },
+  {
+   "accession": "GCF_000007085.1",
+   "assembly": "ASM708v1",
+   "name": "caldanaerobacter_subterraneus_subsp_tengcongensis",
+   "description": "Caldanaerobacter subterraneus subsp. tengcongensis MB4",
+   "tax_id": "273068",
+   "translation_table": 11
+  },
+  {
+   "accession": "GCF_000166335.1",
+   "assembly": "ASM16633v1",
+   "name": "caldicellulosiruptor_owensensis_ol",
+   "description": "Caldicellulosiruptor owensensis OL",
+   "tax_id": "632518",
+   "translation_table": 11
+  },
+  {
+   "accession": "GCF_000281175.1",
+   "assembly": "ASM28117v1",
+   "name": "caldilinea_aerophila_dsm_14535",
+   "description": "Caldilinea aerophila DSM 14535 = NBRC 104270",
+   "tax_id": "926550",
+   "translation_table": 11
+  },
+  {
+   "accession": "GCF_000284335.1",
+   "assembly": "ASM28433v1",
+   "name": "caldisericum_exile_azm16c01",
+   "description": "Caldisericum exile AZM16c01",
+   "tax_id": "511051",
+   "translation_table": 11
+  },
+  {
+   "accession": "GCF_001886815.1",
+   "assembly": "ASM188681v1",
+   "name": "caldithrix_abyssi_dsm_13497",
+   "description": "Caldithrix abyssi DSM 13497",
+   "tax_id": "880073",
+   "translation_table": 11
+  },
+  {
+   "accession": "GCF_005843985.1",
+   "assembly": "ASM584398v1",
+   "name": "caminibacter_mediatlanticus_tb_2",
+   "description": "Caminibacter mediatlanticus TB-2",
+   "tax_id": "391592",
+   "translation_table": 11
+  },
+  {
+   "accession": "GCF_000024165.1",
+   "assembly": "ASM2416v1",
+   "name": "candidatus_accumulibacter_phosphatis",
+   "description": "Candidatus Accumulibacter phosphatis",
+   "tax_id": "327160",
+   "translation_table": 11
+  },
+  {
+   "accession": "GCF_000023285.1",
+   "assembly": "ASM2328v1",
+   "name": "capnocytophaga_ochracea_dsm_7271",
+   "description": "Capnocytophaga ochracea DSM 7271",
+   "tax_id": "521097",
+   "translation_table": 11
+  },
+  {
+   "accession": "GCF_013315815.1",
+   "assembly": "ASM1331581v1",
+   "name": "caproicibacterium_lactatifermentans",
+   "description": "Caproicibacterium lactatifermentans",
+   "tax_id": "2666138",
+   "translation_table": 11
+  },
+  {
+   "accession": "GCF_003574315.2",
+   "assembly": "ASM357431v2",
+   "name": "capsulimonas_corticalis",
+   "description": "Capsulimonas corticalis",
+   "tax_id": "2219043",
+   "translation_table": 11
+  },
+  {
+   "accession": "GCF_000012865.1",
+   "assembly": "ASM1286v1",
+   "name": "carboxydothermus_hydrogenoformans_z_2901",
+   "description": "Carboxydothermus hydrogenoformans Z-2901",
+   "tax_id": "246194",
+   "translation_table": 11
+  },
+  {
+   "accession": "GCF_000493735.1",
+   "assembly": "ASM49373v1",
+   "name": "carnobacterium_inhibens_subsp_gilichinskyi",
+   "description": "Carnobacterium inhibens subsp. gilichinskyi",
+   "tax_id": "1266845",
+   "translation_table": 11
+  },
+  {
+   "accession": "GCF_900635955.1",
+   "assembly": "36672_A01",
+   "name": "cedecea_lapagei",
+   "description": "Cedecea lapagei",
+   "tax_id": "158823",
+   "translation_table": 11
+  },
+  {
+   "accession": "GCF_000819565.1",
+   "assembly": "ASM81956v1",
+   "name": "celeribacter_indicus",
+   "description": "Celeribacter indicus",
+   "tax_id": "1208324",
+   "translation_table": 11
+  },
+  {
+   "accession": "GCF_000092865.1",
+   "assembly": "ASM9286v1",
+   "name": "cellulomonas_flavigena_dsm_20109",
+   "description": "Cellulomonas flavigena DSM 20109",
+   "tax_id": "446466",
+   "translation_table": 11
+  },
+  {
+   "accession": "GCF_000186265.1",
+   "assembly": "ASM18626v1",
+   "name": "cellulophaga_algicola_dsm_14237",
+   "description": "Cellulophaga algicola DSM 14237",
+   "tax_id": "688270",
+   "translation_table": 11
+  },
+  {
+   "accession": "GCF_000178835.2",
+   "assembly": "ASM17883v2",
+   "name": "cellulosilyticum_lentocellum_dsm_5427",
+   "description": "Cellulosilyticum lentocellum DSM 5427",
+   "tax_id": "642492",
+   "translation_table": 11
+  },
+  {
+   "accession": "GCF_000019225.1",
+   "assembly": "ASM1922v1",
+   "name": "cellvibrio_japonicus_ueda107",
+   "description": "Cellvibrio japonicus Ueda107",
+   "tax_id": "498211",
+   "translation_table": 11
+  },
+  {
+   "accession": "GCF_003324715.1",
+   "assembly": "ASM332471v1",
+   "name": "cereibacter_sphaeroides_2_4",
+   "description": "Cereibacter sphaeroides 2.4.1",
+   "tax_id": "272943",
+   "translation_table": 11
+  },
+  {
+   "accession": "GCF_000520015.2",
+   "assembly": "ASM52001v2",
+   "name": "chania_multitudinisentens_rb_25",
+   "description": "Chania multitudinisentens RB-25",
+   "tax_id": "1441930",
+   "translation_table": 11
+  },
+  {
+   "accession": "GCF_034424315.1",
+   "assembly": "ASM3442431v1",
+   "name": "chitinophaga_sancti",
+   "description": "Chitinophaga sancti",
+   "tax_id": "1004",
+   "translation_table": 11
+  },
+  {
+   "accession": "GCF_000226295.1",
+   "assembly": "ASM22629v1",
+   "name": "chloracidobacterium_thermophilum_b",
+   "description": "Chloracidobacterium thermophilum B",
+   "tax_id": "981222",
+   "translation_table": 11
+  },
+  {
+   "accession": "GCF_000006985.1",
+   "assembly": "ASM698v1",
+   "name": "chlorobaculum_tepidum_tls",
+   "description": "Chlorobaculum tepidum TLS",
+   "tax_id": "194439",
+   "translation_table": 11
+  },
+  {
+   "accession": "GCF_000015125.1",
+   "assembly": "ASM1512v1",
+   "name": "chlorobium_phaeobacteroides_dsm_266",
+   "description": "Chlorobium phaeobacteroides DSM 266",
+   "tax_id": "290317",
+   "translation_table": 11
+  },
+  {
+   "accession": "GCF_000021945.1",
+   "assembly": "ASM2194v1",
+   "name": "chloroflexus_aggregans_dsm_9485",
+   "description": "Chloroflexus aggregans DSM 9485",
+   "tax_id": "326427",
+   "translation_table": 11
+  },
+  {
+   "accession": "GCF_001189295.1",
+   "assembly": "ASM118929v1",
+   "name": "chondromyces_crocatus",
+   "description": "Chondromyces crocatus",
+   "tax_id": "52",
+   "translation_table": 11
+  },
+  {
+   "accession": "GCF_003628755.1",
+   "assembly": "ASM362875v1",
+   "name": "christensenella_minuta",
+   "description": "Christensenella minuta",
+   "tax_id": "626937",
+   "translation_table": 11
+  },
+  {
+   "accession": "GCF_000060345.1",
+   "assembly": "ASM6034v1",
+   "name": "christiangramia_forsetii_kt0803",
+   "description": "Christiangramia forsetii KT0803",
+   "tax_id": "411154",
+   "translation_table": 11
+  },
+  {
+   "accession": "GCF_000007705.1",
+   "assembly": "ASM770v1",
+   "name": "chromobacterium_violaceum_atcc_12472",
+   "description": "Chromobacterium violaceum ATCC 12472",
+   "tax_id": "243365",
+   "translation_table": 11
+  },
+  {
+   "accession": "GCF_000317125.1",
+   "assembly": "ASM31712v1",
+   "name": "chroococcidiopsis_thermalis_pcc_7203",
+   "description": "Chroococcidiopsis thermalis PCC 7203",
+   "tax_id": "251229",
+   "translation_table": 11
+  },
+  {
+   "accession": "GCF_002285635.2",
+   "assembly": "ASM228563v2",
+   "name": "chryseobacterium_piperi",
+   "description": "Chryseobacterium piperi",
+   "tax_id": "558152",
+   "translation_table": 11
+  },
+  {
+   "accession": "GCF_003589925.1",
+   "assembly": "ASM358992v1",
+   "name": "chryseolinea_soli",
+   "description": "Chryseolinea soli",
+   "tax_id": "2321403",
+   "translation_table": 11
+  },
+  {
+   "accession": "GCF_014126615.1",
+   "assembly": "ASM1412661v1",
+   "name": "ciceribacter_thiooxidans",
+   "description": "Ciceribacter thiooxidans",
+   "tax_id": "1969821",
+   "translation_table": 11
+  },
+  {
+   "accession": "GCF_000020725.1",
+   "assembly": "ASM2072v1",
+   "name": "citrifermentans_bemidjiense_bem",
+   "description": "Citrifermentans bemidjiense Bem",
+   "tax_id": "404380",
+   "translation_table": 11
+  },
+  {
+   "accession": "GCF_004353845.1",
+   "assembly": "ASM435384v1",
+   "name": "citrobacter_arsenatis",
+   "description": "Citrobacter arsenatis",
+   "tax_id": "2546350",
+   "translation_table": 11
+  },
+  {
+   "accession": "GCF_014775655.1",
+   "assembly": "ASM1477565v1",
+   "name": "clavibacter_zhangzhiyongii",
+   "description": "Clavibacter zhangzhiyongii",
+   "tax_id": "2768071",
+   "translation_table": 11
+  },
+  {
+   "accession": "GCF_003860565.1",
+   "assembly": "ASM386056v1",
+   "name": "cloacibacterium_normanense",
+   "description": "Cloacibacterium normanense",
+   "tax_id": "237258",
+   "translation_table": 11
+  },
+  {
+   "accession": "GCF_002096055.1",
+   "assembly": "ASM209605v1",
+   "name": "cnuibacter_physcomitrellae",
+   "description": "Cnuibacter physcomitrellae",
+   "tax_id": "1619308",
+   "translation_table": 11
+  },
+  {
+   "accession": "GCF_012849095.1",
+   "assembly": "ASM1284909v1",
+   "name": "cohnella_herbarum",
+   "description": "Cohnella herbarum",
+   "tax_id": "2728023",
+   "translation_table": 11
+  },
+  {
+   "accession": "GCF_001584145.1",
+   "assembly": "ASM158414v1",
+   "name": "collimonas_fungivorans",
+   "description": "Collimonas fungivorans",
+   "tax_id": "158899",
+   "translation_table": 11
+  },
+  {
+   "accession": "GCF_010509075.1",
+   "assembly": "ASM1050907v1",
+   "name": "collinsella_aerofaciens_atcc_25986",
+   "description": "Collinsella aerofaciens ATCC 25986",
+   "tax_id": "411903",
+   "translation_table": 11
+  },
+  {
+   "accession": "GCF_006740045.1",
+   "assembly": "ASM674004v1",
+   "name": "comamonas_terrigena_nbrc_13299",
+   "description": "Comamonas terrigena NBRC 13299",
+   "tax_id": "1219032",
+   "translation_table": 11
+  },
+  {
+   "accession": "GCF_022871025.1",
+   "assembly": "ASM2287102v2",
+   "name": "conchiformibius_kuhniae",
+   "description": "Conchiformibius kuhniae",
+   "tax_id": "211502",
+   "translation_table": 11
+  },
+  {
+   "accession": "GCF_000025265.1",
+   "assembly": "ASM2526v1",
+   "name": "conexibacter_woesei_dsm_14684",
+   "description": "Conexibacter woesei DSM 14684",
+   "tax_id": "469383",
+   "translation_table": 11
+  },
+  {
+   "accession": "GCF_015097275.1",
+   "assembly": "ASM1509727v1",
+   "name": "coprobacter_secundus_subsp_similis",
+   "description": "Coprobacter secundus subsp. similis",
+   "tax_id": "2751153",
+   "translation_table": 11
+  },
+  {
+   "accession": "GCF_025149915.1",
+   "assembly": "ASM2514991v1",
+   "name": "coprococcus_eutactus",
+   "description": "Coprococcus eutactus",
+   "tax_id": "33043",
+   "translation_table": 11
+  },
+  {
+   "accession": "GCF_000025905.1",
+   "assembly": "ASM2590v1",
+   "name": "coraliomargarita_akajimensis_dsm_45221",
+   "description": "Coraliomargarita akajimensis DSM 45221",
+   "tax_id": "583355",
+   "translation_table": 11
+  },
+  {
+   "accession": "GCF_000195315.1",
+   "assembly": "ASM19531v1",
+   "name": "coriobacterium_glomerans_pw2",
+   "description": "Coriobacterium glomerans PW2",
+   "tax_id": "700015",
+   "translation_table": 11
+  },
+  {
+   "accession": "GCF_030408415.1",
+   "assembly": "ASM3040841v1",
+   "name": "corynebacterium_appendicis_cip_107643",
+   "description": "Corynebacterium appendicis CIP 107643",
+   "tax_id": "1161099",
+   "translation_table": 11
+  },
+  {
+   "accession": "GCF_000196315.1",
+   "assembly": "ASM19631v1",
+   "name": "croceibacter_atlanticus_htcc2559",
+   "description": "Croceibacter atlanticus HTCC2559",
+   "tax_id": "216432",
+   "translation_table": 11
+  },
+  {
+   "accession": "GCF_001008165.2",
+   "assembly": "ASM100816v2",
+   "name": "croceibacterium_atlanticum",
+   "description": "Croceibacterium atlanticum",
+   "tax_id": "1267766",
+   "translation_table": 11
+  },
+  {
+   "accession": "GCF_001028705.1",
+   "assembly": "ASM102870v1",
+   "name": "croceicoccus_naphthovorans",
+   "description": "Croceicoccus naphthovorans",
+   "tax_id": "1348774",
+   "translation_table": 11
+  },
+  {
+   "accession": "GCF_050563455.1",
+   "assembly": "ASM5056345v1",
+   "name": "crocosphaera_watsonii_wh_8501",
+   "description": "Crocosphaera watsonii WH 8501",
+   "tax_id": "165597",
+   "translation_table": 11
+  },
+  {
+   "accession": "GCF_000023845.1",
+   "assembly": "ASM2384v1",
+   "name": "cryptobacterium_curtum_dsm_15641",
+   "description": "Cryptobacterium curtum DSM 15641",
+   "tax_id": "469378",
+   "translation_table": 11
+  },
+  {
+   "accession": "GCF_002849715.1",
+   "assembly": "ASM284971v1",
+   "name": "crystallibacter_crystallopoietes",
+   "description": "Crystallibacter crystallopoietes",
+   "tax_id": "37928",
+   "translation_table": 11
+  },
+  {
+   "accession": "GCF_006739385.1",
+   "assembly": "ASM673938v1",
+   "name": "cutibacterium_acnes_subsp_acnes",
+   "description": "Cutibacterium acnes subsp. acnes",
+   "tax_id": "1734925",
+   "translation_table": 11
+  },
+  {
+   "accession": "GCF_000317675.1",
+   "assembly": "ASM31767v1",
+   "name": "cyanobacterium_aponinum_pcc_10605",
+   "description": "Cyanobacterium aponinum PCC 10605",
+   "tax_id": "755178",
+   "translation_table": 11
+  },
+  {
+   "accession": "GCF_000316515.1",
+   "assembly": "ASM31651v1",
+   "name": "cyanobium_gracile_pcc_6307",
+   "description": "Cyanobium gracile PCC 6307",
+   "tax_id": "292564",
+   "translation_table": 11
+  },
+  {
+   "accession": "GCF_000222485.1",
+   "assembly": "ASM22248v1",
+   "name": "cyclobacterium_marinum_dsm_745",
+   "description": "Cyclobacterium marinum DSM 745",
+   "tax_id": "880070",
+   "translation_table": 11
+  },
+  {
+   "accession": "GCF_003367075.2",
+   "assembly": "ASM336707v2",
+   "name": "cylindrospermopsis_raciborskii_cr2010",
+   "description": "Cylindrospermopsis raciborskii Cr2010",
+   "tax_id": "2108055",
+   "translation_table": 11
+  },
+  {
+   "accession": "GCF_006704205.1",
+   "assembly": "ASM670420v1",
+   "name": "cytobacillus_solani",
+   "description": "Cytobacillus solani",
+   "tax_id": "1637975",
+   "translation_table": 11
+  },
+  {
+   "accession": "GCF_000317615.1",
+   "assembly": "ASM31761v1",
+   "name": "dactylococcopsis_salina_pcc_8305",
+   "description": "Dactylococcopsis salina PCC 8305",
+   "tax_id": "13035",
+   "translation_table": 11
+  },
+  {
+   "accession": "GCF_025137375.1",
+   "assembly": "ASM2513737v1",
+   "name": "dactylosporangium_fulvum",
+   "description": "Dactylosporangium fulvum",
+   "tax_id": "53359",
+   "translation_table": 11
+  },
+  {
+   "accession": "GCF_000512895.1",
+   "assembly": "ASM51289v1",
+   "name": "dehalobacter_restrictus_dsm_9455",
+   "description": "Dehalobacter restrictus DSM 9455",
+   "tax_id": "871738",
+   "translation_table": 11
+  },
+  {
+   "accession": "GCF_000011905.1",
+   "assembly": "ASM1190v1",
+   "name": "dehalococcoides_mccartyi_195",
+   "description": "Dehalococcoides mccartyi 195",
+   "tax_id": "243164",
+   "translation_table": 11
+  },
+  {
+   "accession": "GCF_040267515.1",
+   "assembly": "UMSP_Dlac_medaka1",
+   "name": "delftia_lacustris",
+   "description": "Delftia lacustris",
+   "tax_id": "558537",
+   "translation_table": 11
+  },
+  {
+   "accession": "GCF_001643775.1",
+   "assembly": "ASM164377v1",
+   "name": "denitrobacterium_detoxificans",
+   "description": "Denitrobacterium detoxificans",
+   "tax_id": "79604",
+   "translation_table": 11
+  },
+  {
+   "accession": "GCF_000025725.1",
+   "assembly": "ASM2572v1",
+   "name": "denitrovibrio_acetiphilus_dsm_12809",
+   "description": "Denitrovibrio acetiphilus DSM 12809",
+   "tax_id": "522772",
+   "translation_table": 11
+  },
+  {
+   "accession": "GCF_900187045.1",
+   "assembly": "51485_B01",
+   "name": "dermatophilus_congolensis",
+   "description": "Dermatophilus congolensis",
+   "tax_id": "1863",
+   "translation_table": 11
+  },
+  {
+   "accession": "GCF_000143965.1",
+   "assembly": "ASM14396v1",
+   "name": "desulfarculus_baarsii_dsm_2075",
+   "description": "Desulfarculus baarsii DSM 2075",
+   "tax_id": "644282",
+   "translation_table": 11
+  },
+  {
+   "accession": "GCF_000243155.2",
+   "assembly": "ASM24315v3",
+   "name": "desulfitobacterium_dehalogenans_atcc_51507",
+   "description": "Desulfitobacterium dehalogenans ATCC 51507",
+   "tax_id": "756499",
+   "translation_table": 11
+  },
+  {
+   "accession": "GCF_000195295.1",
+   "assembly": "ASM19529v1",
+   "name": "desulfobacca_acetoxidans_dsm_11109",
+   "description": "Desulfobacca acetoxidans DSM 11109",
+   "tax_id": "880072",
+   "translation_table": 11
+  },
+  {
+   "accession": "GCF_000307105.1",
+   "assembly": "ASM30710v1",
+   "name": "desulfobacula_toluolica_tol2",
+   "description": "Desulfobacula toluolica Tol2",
+   "tax_id": "651182",
+   "translation_table": 11
+  },
+  {
+   "accession": "GCF_000186885.1",
+   "assembly": "ASM18688v1",
+   "name": "desulfobulbus_propionicus_dsm_2032",
+   "description": "Desulfobulbus propionicus DSM 2032",
+   "tax_id": "577650",
+   "translation_table": 11
+  },
+  {
+   "accession": "GCF_000341395.1",
+   "assembly": "ASM34139v1",
+   "name": "desulfocapsa_sulfexigens_dsm_10523",
+   "description": "Desulfocapsa sulfexigens DSM 10523",
+   "tax_id": "1167006",
+   "translation_table": 11
+  },
+  {
+   "accession": "GCF_001854245.1",
+   "assembly": "ASM185424v1",
+   "name": "desulfococcus_multivorans",
+   "description": "Desulfococcus multivorans",
+   "tax_id": "897",
+   "translation_table": 11
+  },
+  {
+   "accession": "GCF_000024205.1",
+   "assembly": "ASM2420v1",
+   "name": "desulfofarcimen_acetoxidans_dsm_771",
+   "description": "Desulfofarcimen acetoxidans DSM 771",
+   "tax_id": "485916",
+   "translation_table": 11
+  },
+  {
+   "accession": "GCF_000214705.1",
+   "assembly": "ASM21470v1",
+   "name": "desulfofundulus_kuznetsovii_dsm_6115",
+   "description": "Desulfofundulus kuznetsovii DSM 6115",
+   "tax_id": "760568",
+   "translation_table": 11
+  },
+  {
+   "accession": "GCF_000024325.1",
+   "assembly": "ASM2432v1",
+   "name": "desulfohalobium_retbaense_dsm_5692",
+   "description": "Desulfohalobium retbaense DSM 5692",
+   "tax_id": "485915",
+   "translation_table": 11
+  },
+  {
+   "accession": "GCF_013376475.1",
+   "assembly": "ASM1337647v1",
+   "name": "desulfolutivibrio_sulfoxidireducens",
+   "description": "Desulfolutivibrio sulfoxidireducens",
+   "tax_id": "2773299",
+   "translation_table": 11
+  },
+  {
+   "accession": "GCF_001553625.1",
+   "assembly": "ASM155362v1",
+   "name": "desulfomicrobium_orale_dsm_12838",
+   "description": "Desulfomicrobium orale DSM 12838",
+   "tax_id": "888061",
+   "translation_table": 11
+  },
+  {
+   "accession": "GCF_000266945.1",
+   "assembly": "ASM26694v1",
+   "name": "desulfomonile_tiedjei_dsm_6799",
+   "description": "Desulfomonile tiedjei DSM 6799",
+   "tax_id": "706587",
+   "translation_table": 11
+  },
+  {
+   "accession": "GCF_000215085.1",
+   "assembly": "ASM21508v1",
+   "name": "desulforamulus_ruminis_dsm_2154",
+   "description": "Desulforamulus ruminis DSM 2154",
+   "tax_id": "696281",
+   "translation_table": 11
+  },
+  {
+   "accession": "GCF_000020365.1",
+   "assembly": "ASM2036v1",
+   "name": "desulforapulum_autotrophicum_hrm2",
+   "description": "Desulforapulum autotrophicum HRM2",
+   "tax_id": "177437",
+   "translation_table": 11
+  },
+  {
+   "accession": "GCF_000233715.2",
+   "assembly": "ASM23371v3",
+   "name": "desulfoscipio_gibsoniae_dsm_7213",
+   "description": "Desulfoscipio gibsoniae DSM 7213",
+   "tax_id": "767817",
+   "translation_table": 11
+  },
+  {
+   "accession": "GCF_000255115.2",
+   "assembly": "ASM25511v3",
+   "name": "desulfosporosinus_acidiphilus_sj4",
+   "description": "Desulfosporosinus acidiphilus SJ4",
+   "tax_id": "646529",
+   "translation_table": 11
+  },
+  {
+   "accession": "GCF_000018405.1",
+   "assembly": "ASM1840v1",
+   "name": "desulfosudis_oleivorans_hxd3",
+   "description": "Desulfosudis oleivorans Hxd3",
+   "tax_id": "96561",
+   "translation_table": 11
+  },
+  {
+   "accession": "GCF_000025945.1",
+   "assembly": "ASM2594v1",
+   "name": "desulfotalea_psychrophila_lsv54",
+   "description": "Desulfotalea psychrophila LSv54",
+   "tax_id": "177439",
+   "translation_table": 11
+  },
+  {
+   "accession": "GCF_000214435.1",
+   "assembly": "ASM21443v1",
+   "name": "desulfotomaculum_nigrificans_co_1",
+   "description": "Desulfotomaculum nigrificans CO-1-SRB",
+   "tax_id": "868595",
+   "translation_table": 11
+  },
+  {
+   "accession": "GCF_000177635.2",
+   "assembly": "ASM17763v2",
+   "name": "desulfurispirillum_indicum_s5",
+   "description": "Desulfurispirillum indicum S5",
+   "tax_id": "653733",
+   "translation_table": 11
+  },
+  {
+   "accession": "GCF_000191045.1",
+   "assembly": "ASM19104v1",
+   "name": "desulfurobacterium_thermolithotrophum_dsm_11699",
+   "description": "Desulfurobacterium thermolithotrophum DSM 11699",
+   "tax_id": "868864",
+   "translation_table": 11
+  },
+  {
+   "accession": "GCF_002214645.1",
+   "assembly": "ASM221464v1",
+   "name": "diaphorobacter_nitroreducens",
+   "description": "Diaphorobacter nitroreducens",
+   "tax_id": "164759",
+   "translation_table": 11
+  },
+  {
+   "accession": "GCF_007858975.2",
+   "assembly": "ASM785897v2",
+   "name": "dickeya_poaceiphila",
+   "description": "Dickeya poaceiphila",
+   "tax_id": "568768",
+   "translation_table": 11
+  },
+  {
+   "accession": "GCF_000021645.1",
+   "assembly": "ASM2164v1",
+   "name": "dictyoglomus_turgidum_dsm_6724",
+   "description": "Dictyoglomus turgidum DSM 6724",
+   "tax_id": "515635",
+   "translation_table": 11
+  },
+  {
+   "accession": "GCF_003096075.1",
+   "assembly": "ASM309607v1",
+   "name": "dietzia_lutea",
+   "description": "Dietzia lutea",
+   "tax_id": "546160",
+   "translation_table": 11
+  },
+  {
+   "accession": "GCF_001632775.1",
+   "assembly": "ASM163277v1",
+   "name": "dokdonella_koreensis_ds_123",
+   "description": "Dokdonella koreensis DS-123",
+   "tax_id": "1300342",
+   "translation_table": 11
+  },
+  {
+   "accession": "GCF_000023125.1",
+   "assembly": "ASM2312v1",
+   "name": "dyadobacter_fermentans_dsm_18053",
+   "description": "Dyadobacter fermentans DSM 18053",
+   "tax_id": "471854",
+   "translation_table": 11
+  },
+  {
+   "accession": "GCF_049532885.1",
+   "assembly": "ASM4953288v1",
+   "name": "dyella_marensis",
+   "description": "Dyella marensis",
+   "tax_id": "500610",
+   "translation_table": 11
+  },
+  {
+   "accession": "GCF_000264765.2",
+   "assembly": "ASM26476v2",
+   "name": "edwardsiella_anguillarum_et080813",
+   "description": "Edwardsiella anguillarum ET080813",
+   "tax_id": "667120",
+   "translation_table": 11
+  },
+  {
+   "accession": "GCF_048077055.1",
+   "assembly": "ASM4807705v1",
+   "name": "egbenema_bharatensis_fjbbot_2019",
+   "description": "Egbenema bharatensis FJBBOT/2019",
+   "tax_id": "3398834",
+   "translation_table": 11
+  },
+  {
+   "accession": "GCF_900187105.1",
+   "assembly": "50618_F01",
+   "name": "eikenella_corrodens",
+   "description": "Eikenella corrodens",
+   "tax_id": "539",
+   "translation_table": 11
+  },
+  {
+   "accession": "GCF_002023665.2",
+   "assembly": "ASM202366v2",
+   "name": "elizabethkingia_anophelis_r26",
+   "description": "Elizabethkingia anophelis R26",
+   "tax_id": "1246994",
+   "translation_table": 11
+  },
+  {
+   "accession": "GCF_000020145.1",
+   "assembly": "ASM2014v1",
+   "name": "elusimicrobium_minutum_pei191",
+   "description": "Elusimicrobium minutum Pei191",
+   "tax_id": "445932",
+   "translation_table": 11
+  },
+  {
+   "accession": "GCF_000263195.1",
+   "assembly": "ASM26319v1",
+   "name": "emticicia_oligotrophica_dsm_17448",
+   "description": "Emticicia oligotrophica DSM 17448",
+   "tax_id": "929562",
+   "translation_table": 11
+  },
+  {
+   "accession": "GCF_900324475.1",
+   "assembly": "EB-247",
+   "name": "enterobacter_bugandensis",
+   "description": "Enterobacter bugandensis",
+   "tax_id": "881260",
+   "translation_table": 11
+  },
+  {
+   "accession": "GCF_000164865.1",
+   "assembly": "ASM16486v1",
+   "name": "enterobacter_lignolyticus_scf1",
+   "description": "[Enterobacter] lignolyticus SCF1",
+   "tax_id": "701347",
+   "translation_table": 11
+  },
+  {
+   "accession": "GCF_900474605.1",
+   "assembly": "41594_C01",
+   "name": "enterococcus_cecorum",
+   "description": "Enterococcus cecorum",
+   "tax_id": "44008",
+   "translation_table": 11
+  },
+  {
+   "accession": "GCF_000026185.1",
+   "assembly": "ASM2618v1",
+   "name": "erwinia_tasmaniensis_et1_99",
+   "description": "Erwinia tasmaniensis Et1/99",
+   "tax_id": "465817",
+   "translation_table": 11
+  },
+  {
+   "accession": "GCF_001719165.1",
+   "assembly": "ASM171916v1",
+   "name": "erythrobacter_litoralis",
+   "description": "Erythrobacter litoralis",
+   "tax_id": "39960",
+   "translation_table": 11
+  },
+  {
+   "accession": "GCF_025148445.1",
+   "assembly": "ASM2514844v1",
+   "name": "eshraghiella_crossota",
+   "description": "Eshraghiella crossota",
+   "tax_id": "45851",
+   "translation_table": 11
+  },
+  {
+   "accession": "GCF_000178115.2",
+   "assembly": "ASM17811v2",
+   "name": "ethanoligenens_harbinense_yuan_3",
+   "description": "Ethanoligenens harbinense YUAN-3",
+   "tax_id": "663278",
+   "translation_table": 11
+  },
+  {
+   "accession": "GCF_000807675.2",
+   "assembly": "ASM80767v2",
+   "name": "eubacterium_limosum",
+   "description": "Eubacterium limosum",
+   "tax_id": "1736",
+   "translation_table": 11
+  },
+  {
+   "accession": "GCF_000019905.1",
+   "assembly": "ASM1990v1",
+   "name": "exiguobacterium_artemiae_255_15",
+   "description": "Exiguobacterium artemiae 255-15",
+   "tax_id": "262543",
+   "translation_table": 11
+  },
+  {
+   "accession": "GCF_036632915.2",
+   "assembly": "ASM3663291v2",
+   "name": "faecalibacterium_taiwanense",
+   "description": "Faecalibacterium taiwanense",
+   "tax_id": "3030638",
+   "translation_table": 11
+  },
+  {
+   "accession": "GCF_018324385.1",
+   "assembly": "ASM1832438v1",
+   "name": "ferrigenium_kumadai",
+   "description": "Ferrigenium kumadai",
+   "tax_id": "1682490",
+   "translation_table": 11
+  },
+  {
+   "accession": "GCF_000148645.1",
+   "assembly": "ASM14864v1",
+   "name": "ferrimonas_balearica_dsm_9799",
+   "description": "Ferrimonas balearica DSM 9799",
+   "tax_id": "550540",
+   "translation_table": 11
+  },
+  {
+   "accession": "GCF_030520105.1",
+   "assembly": "ASM3052010v1",
+   "name": "fervidibacter_sacchari",
+   "description": "Fervidibacter sacchari",
+   "tax_id": "1448929",
+   "translation_table": 11
+  },
+  {
+   "accession": "GCF_000017545.1",
+   "assembly": "ASM1754v1",
+   "name": "fervidobacterium_nodosum_rt17_b1",
+   "description": "Fervidobacterium nodosum Rt17-B1",
+   "tax_id": "381764",
+   "translation_table": 11
+  },
+  {
+   "accession": "GCF_000146505.1",
+   "assembly": "ASM14650v1",
+   "name": "fibrobacter_succinogenes_subsp_succinogenes",
+   "description": "Fibrobacter succinogenes subsp. succinogenes S85",
+   "tax_id": "59374",
+   "translation_table": 11
+  },
+  {
+   "accession": "GCF_000163895.2",
+   "assembly": "ASM16389v2",
+   "name": "filifactor_alocis_atcc_35896",
+   "description": "Filifactor alocis ATCC 35896",
+   "tax_id": "546269",
+   "translation_table": 11
+  },
+  {
+   "accession": "GCF_011068285.1",
+   "assembly": "ASM1106828v1",
+   "name": "flagellimonas_oceani",
+   "description": "Flagellimonas oceani",
+   "tax_id": "2698672",
+   "translation_table": 11
+  },
+  {
+   "accession": "GCF_018736065.1",
+   "assembly": "ASM1873606v1",
+   "name": "flammeovirga_kamogawensis",
+   "description": "Flammeovirga kamogawensis",
+   "tax_id": "373891",
+   "translation_table": 11
+  },
+  {
+   "accession": "GCF_003344925.1",
+   "assembly": "ASM334492v1",
+   "name": "flavobacterium_arcticum",
+   "description": "Flavobacterium arcticum",
+   "tax_id": "1784713",
+   "translation_table": 11
+  },
+  {
+   "accession": "GCF_000218625.1",
+   "assembly": "ASM21862v1",
+   "name": "flexistipes_sinusarabici_dsm_4947",
+   "description": "Flexistipes sinusarabici DSM 4947",
+   "tax_id": "717231",
+   "translation_table": 11
+  },
+  {
+   "accession": "GCF_000194605.1",
+   "assembly": "ASM19460v1",
+   "name": "fluviicola_taffensis_dsm_16823",
+   "description": "Fluviicola taffensis DSM 16823",
+   "tax_id": "755732",
+   "translation_table": 11
+  },
+  {
+   "accession": "GCF_000058485.1",
+   "assembly": "ASM5848v1",
+   "name": "frankia_alni_acn14a",
+   "description": "Frankia alni ACN14a",
+   "tax_id": "326424",
+   "translation_table": 11
+  },
+  {
+   "accession": "GCF_011455495.1",
+   "assembly": "ASM1145549v1",
+   "name": "frederiksenia_canicola",
+   "description": "Frederiksenia canicola",
+   "tax_id": "123824",
+   "translation_table": 11
+  },
+  {
+   "accession": "GCF_964642095.1",
+   "assembly": "Ff3",
+   "name": "fretibacterium_fastidiosum",
+   "description": "Fretibacterium fastidiosum",
+   "tax_id": "651822",
+   "translation_table": 11
+  },
+  {
+   "accession": "GCF_013128195.2",
+   "assembly": "ASM1312819v2",
+   "name": "frigoriglobus_tundricola",
+   "description": "Frigoriglobus tundricola",
+   "tax_id": "2774151",
+   "translation_table": 11
+  },
+  {
+   "accession": "GCF_000807275.1",
+   "assembly": "ASM80727v1",
+   "name": "frischella_perrara",
+   "description": "Frischella perrara",
+   "tax_id": "1267021",
+   "translation_table": 11
+  },
+  {
+   "accession": "GCF_001457555.1",
+   "assembly": "NCTC10562",
+   "name": "fusobacterium_polymorphum",
+   "description": "Fusobacterium polymorphum",
+   "tax_id": "76857",
+   "translation_table": 11
+  },
+  {
+   "accession": "GCF_000145255.1",
+   "assembly": "ASM14525v1",
+   "name": "gallionella_capsiferriformans_es_2",
+   "description": "Gallionella capsiferriformans ES-2",
+   "tax_id": "395494",
+   "translation_table": 11
+  },
+  {
+   "accession": "GCF_049347105.1",
+   "assembly": "ASM4934710v1",
+   "name": "gaoshiqia_hydrogeniformans",
+   "description": "Gaoshiqia hydrogeniformans",
+   "tax_id": "3290090",
+   "translation_table": 11
+  },
+  {
+   "accession": "GCF_900476045.1",
+   "assembly": "50279_D01",
+   "name": "gemella_morbillorum",
+   "description": "Gemella morbillorum",
+   "tax_id": "29391",
+   "translation_table": 11
+  },
+  {
+   "accession": "GCF_003149495.1",
+   "assembly": "ASM314949v1",
+   "name": "gemmata_obscuriglobus",
+   "description": "Gemmata obscuriglobus",
+   "tax_id": "114",
+   "translation_table": 11
+  },
+  {
+   "accession": "GCF_000010305.1",
+   "assembly": "ASM1030v1",
+   "name": "gemmatimonas_aurantiaca_t_27",
+   "description": "Gemmatimonas aurantiaca T-27",
+   "tax_id": "379066",
+   "translation_table": 11
+  },
+  {
+   "accession": "GCF_000522985.1",
+   "assembly": "ASM52298v1",
+   "name": "gemmatirosa_kalamazoonensis",
+   "description": "Gemmatirosa kalamazoonensis",
+   "tax_id": "861299",
+   "translation_table": 11
+  },
+  {
+   "accession": "GCF_001618685.1",
+   "assembly": "ASM161868v1",
+   "name": "geobacillus_subterraneus",
+   "description": "Geobacillus subterraneus",
+   "tax_id": "129338",
+   "translation_table": 11
+  },
+  {
+   "accession": "GCF_000007985.2",
+   "assembly": "ASM798v2",
+   "name": "geobacter_sulfurreducens_pca",
+   "description": "Geobacter sulfurreducens PCA",
+   "tax_id": "243231",
+   "translation_table": 11
+  },
+  {
+   "accession": "GCF_000025345.1",
+   "assembly": "ASM2534v1",
+   "name": "geodermatophilus_obscurus_dsm_43160",
+   "description": "Geodermatophilus obscurus DSM 43160",
+   "tax_id": "526225",
+   "translation_table": 11
+  },
+  {
+   "accession": "GCF_019063885.1",
+   "assembly": "ASM1906388v1",
+   "name": "geomonas_diazotrophica",
+   "description": "Geomonas diazotrophica",
+   "tax_id": "2843197",
+   "translation_table": 11
+  },
+  {
+   "accession": "GCF_000016745.1",
+   "assembly": "ASM1674v1",
+   "name": "geotalea_uraniireducens_rf4",
+   "description": "Geotalea uraniireducens Rf4",
+   "tax_id": "351605",
+   "translation_table": 11
+  },
+  {
+   "accession": "GCF_000599985.1",
+   "assembly": "ASM59998v1",
+   "name": "gilliamella_apicola",
+   "description": "Gilliamella apicola",
+   "tax_id": "1196095",
+   "translation_table": 11
+  },
+  {
+   "accession": "GCF_009720525.1",
+   "assembly": "ASM972052v1",
+   "name": "gimesia_benthica",
+   "description": "Gimesia benthica",
+   "tax_id": "2608982",
+   "translation_table": 11
+  },
+  {
+   "accession": "GCF_000011385.1",
+   "assembly": "ASM1138v1",
+   "name": "gloeobacter_violaceus_pcc_7421",
+   "description": "Gloeobacter violaceus PCC 7421",
+   "tax_id": "251221",
+   "translation_table": 11
+  },
+  {
+   "accession": "GCF_032163395.1",
+   "assembly": "ASM3216339v1",
+   "name": "gloeocapsopsis_dulcis",
+   "description": "Gloeocapsopsis dulcis",
+   "tax_id": "2859516",
+   "translation_table": 11
+  },
+  {
+   "accession": "GCF_000021325.1",
+   "assembly": "ASM2132v1",
+   "name": "gluconacetobacter_diazotrophicus_pa1_5",
+   "description": "Gluconacetobacter diazotrophicus PA1 5",
+   "tax_id": "272568",
+   "translation_table": 11
+  },
+  {
+   "accession": "GCF_000197735.1",
+   "assembly": "ASM19773v1",
+   "name": "glutamicibacter_arilaitensis_re117",
+   "description": "Glutamicibacter arilaitensis Re117",
+   "tax_id": "861360",
+   "translation_table": 11
+  },
+  {
+   "accession": "GCF_014041935.1",
+   "assembly": "ASM1404193v1",
+   "name": "gordonia_jinghuaiqii",
+   "description": "Gordonia jinghuaiqii",
+   "tax_id": "2758710",
+   "translation_table": 11
+  },
+  {
+   "accession": "GCF_000299355.1",
+   "assembly": "ASM29935v1",
+   "name": "gottschalkia_acidurici_9a",
+   "description": "Gottschalkia acidurici 9a",
+   "tax_id": "1128398",
+   "translation_table": 11
+  },
+  {
+   "accession": "GCF_019931005.1",
+   "assembly": "ASM1993100v1",
+   "name": "granulicatella_adiacens",
+   "description": "Granulicatella adiacens",
+   "tax_id": "46124",
+   "translation_table": 11
+  },
+  {
+   "accession": "GCF_000178975.2",
+   "assembly": "ASM17897v2",
+   "name": "granulicella_tundricola_mp5actx9",
+   "description": "Granulicella tundricola MP5ACTX9",
+   "tax_id": "1198114",
+   "translation_table": 11
+  },
+  {
+   "accession": "GCF_002215215.1",
+   "assembly": "ASM221521v1",
+   "name": "granulosicoccus_antarcticus_imcc3135",
+   "description": "Granulosicoccus antarcticus IMCC3135",
+   "tax_id": "1192854",
+   "translation_table": 11
+  },
+  {
+   "accession": "GCF_000012985.1",
+   "assembly": "ASM1298v1",
+   "name": "hahella_chejuensis_kctc_2396",
+   "description": "Hahella chejuensis KCTC 2396",
+   "tax_id": "349521",
+   "translation_table": 11
+  },
+  {
+   "accession": "GCF_000165465.1",
+   "assembly": "ASM16546v1",
+   "name": "halanaerobium_praevalens_dsm_2228",
+   "description": "Halanaerobium praevalens DSM 2228",
+   "tax_id": "572479",
+   "translation_table": 11
+  },
+  {
+   "accession": "GCF_006459125.1",
+   "assembly": "ASM645912v1",
+   "name": "halarcobacter_anaerophilus",
+   "description": "Halarcobacter anaerophilus",
+   "tax_id": "877500",
+   "translation_table": 11
+  },
+  {
+   "accession": "GCF_000024805.1",
+   "assembly": "ASM2480v1",
+   "name": "haliangium_ochraceum_dsm_14365",
+   "description": "Haliangium ochraceum DSM 14365",
+   "tax_id": "502025",
+   "translation_table": 11
+  },
+  {
+   "accession": "GCF_000212735.1",
+   "assembly": "ASM21273v1",
+   "name": "haliscomenobacter_hydrossis_dsm_1100",
+   "description": "Haliscomenobacter hydrossis DSM 1100",
+   "tax_id": "760192",
+   "translation_table": 11
+  },
+  {
+   "accession": "GCF_000210915.2",
+   "assembly": "ASM21091v2",
+   "name": "halobacteriovorax_marinus_sj",
+   "description": "Halobacteriovorax marinus SJ",
+   "tax_id": "862908",
+   "translation_table": 11
+  },
+  {
+   "accession": "GCF_000328625.1",
+   "assembly": "ASM32862v1",
+   "name": "halobacteroides_halobius_dsm_5150",
+   "description": "Halobacteroides halobius DSM 5150",
+   "tax_id": "748449",
+   "translation_table": 11
+  },
+  {
+   "accession": "GCF_050571805.1",
+   "assembly": "118550",
+   "name": "halodesulfovibrio_aestuarii",
+   "description": "Halodesulfovibrio aestuarii",
+   "tax_id": "126333",
+   "translation_table": 11
+  },
+  {
+   "accession": "GCF_025917315.1",
+   "assembly": "ASM2591731v1",
+   "name": "halomonas_qaidamensis",
+   "description": "Halomonas qaidamensis",
+   "tax_id": "2866211",
+   "translation_table": 11
+  },
+  {
+   "accession": "GCF_002356555.2",
+   "assembly": "HH1059_assembly_1.0",
+   "name": "halorhodospira_halochloris",
+   "description": "Halorhodospira halochloris",
+   "tax_id": "1052",
+   "translation_table": 11
+  },
+  {
+   "accession": "GCF_000024765.1",
+   "assembly": "ASM2476v1",
+   "name": "halothiobacillus_neapolitanus_c2",
+   "description": "Halothiobacillus neapolitanus c2",
+   "tax_id": "555778",
+   "translation_table": 11
+  },
+  {
+   "accession": "GCF_901482605.1",
+   "assembly": "45532_E01",
+   "name": "hathewaya_histolytica",
+   "description": "Hathewaya histolytica",
+   "tax_id": "1498",
+   "translation_table": 11
+  },
+  {
+   "accession": "GCF_001267925.1",
+   "assembly": "ASM126792v1",
+   "name": "herbaspirillum_hiltneri_n3",
+   "description": "Herbaspirillum hiltneri N3",
+   "tax_id": "1262470",
+   "translation_table": 11
+  },
+  {
+   "accession": "GCF_013113715.1",
+   "assembly": "ASM1311371v1",
+   "name": "herbiconiux_salviae",
+   "description": "Herbiconiux salviae",
+   "tax_id": "3092664",
+   "translation_table": 11
+  },
+  {
+   "accession": "GCF_000832905.1",
+   "assembly": "ASM83290v1",
+   "name": "heyndrickxia_coagulans_dsm_1",
+   "description": "Heyndrickxia coagulans DSM 1 = ATCC 7050",
+   "tax_id": "1121088",
+   "translation_table": 11
+  },
+  {
+   "accession": "GCF_000194135.1",
+   "assembly": "ASM19413v1",
+   "name": "hippea_maritima_dsm_10411",
+   "description": "Hippea maritima DSM 10411",
+   "tax_id": "760142",
+   "translation_table": 11
+  },
+  {
+   "accession": "GCF_000023785.1",
+   "assembly": "ASM2378v1",
+   "name": "hirschia_baltica_atcc_49814",
+   "description": "Hirschia baltica ATCC 49814",
+   "tax_id": "582402",
+   "translation_table": 11
+  },
+  {
+   "accession": "GCF_025151385.1",
+   "assembly": "ASM2515138v1",
+   "name": "hoylesella_buccalis_atcc_35310",
+   "description": "Hoylesella buccalis ATCC 35310",
+   "tax_id": "679190",
+   "translation_table": 11
+  },
+  {
+   "accession": "GCF_000214175.1",
+   "assembly": "ASM21417v1",
+   "name": "hoyosella_subflava_dqs3_9a1",
+   "description": "Hoyosella subflava DQS3-9A1",
+   "tax_id": "443218",
+   "translation_table": 11
+  },
+  {
+   "accession": "GCF_025149285.1",
+   "assembly": "ASM2514928v1",
+   "name": "hungatella_hathewayi",
+   "description": "Hungatella hathewayi",
+   "tax_id": "154046",
+   "translation_table": 11
+  },
+  {
+   "accession": "GCF_013340845.1",
+   "assembly": "ASM1334084v1",
+   "name": "hydrogenovibrio_marinus",
+   "description": "Hydrogenovibrio marinus",
+   "tax_id": "28885",
+   "translation_table": 11
+  },
+  {
+   "accession": "GCF_000503895.1",
+   "assembly": "ASM50389v1",
+   "name": "hyphomicrobium_nitrativorans_nl23",
+   "description": "Hyphomicrobium nitrativorans NL23",
+   "tax_id": "1029756",
+   "translation_table": 11
+  },
+  {
+   "accession": "GCF_028532485.1",
+   "assembly": "ASM2853248v1",
+   "name": "iamia_majanohamensis",
+   "description": "Iamia majanohamensis",
+   "tax_id": "467976",
+   "translation_table": 11
+  },
+  {
+   "accession": "GCF_000008465.1",
+   "assembly": "ASM846v1",
+   "name": "idiomarina_loihiensis_l2tr",
+   "description": "Idiomarina loihiensis L2TR",
+   "tax_id": "283942",
+   "translation_table": 11
+  },
+  {
+   "accession": "GCF_038500265.1",
+   "assembly": "ASM3850026v1",
+   "name": "ignatzschineria_larvae_dsm_13226",
+   "description": "Ignatzschineria larvae DSM 13226",
+   "tax_id": "1111732",
+   "translation_table": 11
+  },
+  {
+   "accession": "GCF_000258405.1",
+   "assembly": "ASM25840v1",
+   "name": "ignavibacterium_album_jcm_16511",
+   "description": "Ignavibacterium album JCM 16511",
+   "tax_id": "945713",
+   "translation_table": 11
+  },
+  {
+   "accession": "GCF_000348785.1",
+   "assembly": "ASM34878v1",
+   "name": "ilumatobacter_coccineus_ym16_304",
+   "description": "Ilumatobacter coccineus YM16-304",
+   "tax_id": "1313172",
+   "translation_table": 11
+  },
+  {
+   "accession": "GCF_000165505.1",
+   "assembly": "ASM16550v1",
+   "name": "ilyobacter_polytropus_dsm_2926",
+   "description": "Ilyobacter polytropus DSM 2926",
+   "tax_id": "572544",
+   "translation_table": 11
+  },
+  {
+   "accession": "GCF_028743515.2",
+   "assembly": "ASM2874351v2",
+   "name": "imtechella_halotolerans",
+   "description": "Imtechella halotolerans",
+   "tax_id": "1165090",
+   "translation_table": 11
+  },
+  {
+   "accession": "GCF_005952805.1",
+   "assembly": "ASM595280v1",
+   "name": "inhella_inkyongensis",
+   "description": "Inhella inkyongensis",
+   "tax_id": "392593",
+   "translation_table": 11
+  },
+  {
+   "accession": "GCF_025148965.1",
+   "assembly": "ASM2514896v1",
+   "name": "intestinibacter_bartlettii",
+   "description": "Intestinibacter bartlettii",
+   "tax_id": "261299",
+   "translation_table": 11
+  },
+  {
+   "accession": "GCF_004154955.1",
+   "assembly": "ASM415495v1",
+   "name": "intestinimonas_butyriciproducens",
+   "description": "Intestinimonas butyriciproducens",
+   "tax_id": "1297617",
+   "translation_table": 11
+  },
+  {
+   "accession": "GCF_000184685.1",
+   "assembly": "ASM18468v1",
+   "name": "intrasporangium_calvum_dsm_43043",
+   "description": "Intrasporangium calvum DSM 43043",
+   "tax_id": "710696",
+   "translation_table": 11
+  },
+  {
+   "accession": "GCF_000186345.1",
+   "assembly": "ASM18634v1",
+   "name": "isosphaera_pallida_atcc_43644",
+   "description": "Isosphaera pallida ATCC 43644",
+   "tax_id": "575540",
+   "translation_table": 11
+  },
+  {
+   "accession": "GCF_000723165.1",
+   "assembly": "JAG1",
+   "name": "janthinobacterium_agaricidamnosum_nbrc_102515",
+   "description": "Janthinobacterium agaricidamnosum NBRC 102515 = DSM 9628",
+   "tax_id": "1349767",
+   "translation_table": 11
+  },
+  {
+   "accession": "GCF_005671395.1",
+   "assembly": "ASM567139v1",
+   "name": "jejuibacter_calystegiae",
+   "description": "Jejuibacter calystegiae",
+   "tax_id": "2579935",
+   "translation_table": 11
+  },
+  {
+   "accession": "GCF_002005405.1",
+   "assembly": "ASM200540v1",
+   "name": "jeotgalibaca_dankookensis",
+   "description": "Jeotgalibaca dankookensis",
+   "tax_id": "708126",
+   "translation_table": 11
+  },
+  {
+   "accession": "GCF_900475835.1",
+   "assembly": "45232_G01",
+   "name": "jonesia_denitrificans",
+   "description": "Jonesia denitrificans",
+   "tax_id": "43674",
+   "translation_table": 11
+  },
+  {
+   "accession": "GCF_002838765.1",
+   "assembly": "ASM283876v1",
+   "name": "kangiella_profundi",
+   "description": "Kangiella profundi",
+   "tax_id": "1561924",
+   "translation_table": 11
+  },
+  {
+   "accession": "GCF_016767175.1",
+   "assembly": "ASM1676717v1",
+   "name": "keratinibaculum_paraultunense",
+   "description": "Keratinibaculum paraultunense",
+   "tax_id": "1278232",
+   "translation_table": 11
+  },
+  {
+   "accession": "GCF_002863865.1",
+   "assembly": "ASM286386v1",
+   "name": "ketobacter_alkanivorans",
+   "description": "Ketobacter alkanivorans",
+   "tax_id": "1917421",
+   "translation_table": 11
+  },
+  {
+   "accession": "GCF_001302585.1",
+   "assembly": "ASM130258v1",
+   "name": "kibdelosporangium_phytohabitans",
+   "description": "Kibdelosporangium phytohabitans",
+   "tax_id": "860235",
+   "translation_table": 11
+  },
+  {
+   "accession": "GCF_000017305.1",
+   "assembly": "ASM1730v1",
+   "name": "kineococcus_radiotolerans_srs30216_atcc",
+   "description": "Kineococcus radiotolerans SRS30216 = ATCC BAA-149",
+   "tax_id": "266940",
+   "translation_table": 11
+  },
+  {
+   "accession": "GCF_016127355.1",
+   "assembly": "ASM1612735v1",
+   "name": "kingella_denitrificans",
+   "description": "Kingella denitrificans",
+   "tax_id": "502",
+   "translation_table": 11
+  },
+  {
+   "accession": "GCF_000269985.1",
+   "assembly": "ASM26998v1",
+   "name": "kitasatospora_setae_km_6054",
+   "description": "Kitasatospora setae KM-6054",
+   "tax_id": "452652",
+   "translation_table": 11
+  },
+  {
+   "accession": "GCF_006711645.1",
+   "assembly": "ASM671164v1",
+   "name": "klebsiella_electrica",
+   "description": "Klebsiella electrica",
+   "tax_id": "1259973",
+   "translation_table": 11
+  },
+  {
+   "accession": "GCF_001482365.1",
+   "assembly": "ASM148236v1",
+   "name": "kocuria_flava",
+   "description": "Kocuria flava",
+   "tax_id": "446860",
+   "translation_table": 11
+  },
+  {
+   "accession": "GCF_007748055.1",
+   "assembly": "ASM774805v1",
+   "name": "kolteria_novifilia",
+   "description": "Kolteria novifilia",
+   "tax_id": "2527975",
+   "translation_table": 11
+  },
+  {
+   "accession": "GCF_000182745.2",
+   "assembly": "ASM18274v1",
+   "name": "komagataeibacter_medellinensis_nbrc_3288",
+   "description": "Komagataeibacter medellinensis NBRC 3288",
+   "tax_id": "634177",
+   "translation_table": 11
+  },
+  {
+   "accession": "GCF_001658025.2",
+   "assembly": "ASM165802v2",
+   "name": "kosakonia_oryzae",
+   "description": "Kosakonia oryzae",
+   "tax_id": "497725",
+   "translation_table": 11
+  },
+  {
+   "accession": "GCF_000023325.1",
+   "assembly": "ASM2332v1",
+   "name": "kosmotoga_olearia_tbf_19",
+   "description": "Kosmotoga olearia TBF 19.5.1",
+   "tax_id": "521045",
+   "translation_table": 11
+  },
+  {
+   "accession": "GCF_000024345.1",
+   "assembly": "ASM2434v1",
+   "name": "kribbella_flavida_dsm_17836",
+   "description": "Kribbella flavida DSM 17836",
+   "tax_id": "479435",
+   "translation_table": 11
+  },
+  {
+   "accession": "GCF_004208415.1",
+   "assembly": "ASM420841v1",
+   "name": "ktedonosporobacter_rubrisoli",
+   "description": "Ktedonosporobacter rubrisoli",
+   "tax_id": "2509675",
+   "translation_table": 11
+  },
+  {
+   "accession": "GCF_002157205.1",
+   "assembly": "ASM215720v1",
+   "name": "kushneria_marisflavi",
+   "description": "Kushneria marisflavi",
+   "tax_id": "157779",
+   "translation_table": 11
+  },
+  {
+   "accession": "GCF_002804065.1",
+   "assembly": "ASM280406v1",
+   "name": "kyrpidia_spormannii",
+   "description": "Kyrpidia spormannii",
+   "tax_id": "2055160",
+   "translation_table": 11
+  },
+  {
+   "accession": "GCF_001263205.1",
+   "assembly": "ASM126320v1",
+   "name": "labilithrix_luteola",
+   "description": "Labilithrix luteola",
+   "tax_id": "1391654",
+   "translation_table": 11
+  },
+  {
+   "accession": "GCF_003589745.1",
+   "assembly": "ASM358974v1",
+   "name": "lachnoanaerobaculum_umeaense",
+   "description": "Lachnoanaerobaculum umeaense",
+   "tax_id": "617123",
+   "translation_table": 11
+  },
+  {
+   "accession": "GCF_000018685.1",
+   "assembly": "ASM1868v1",
+   "name": "lachnoclostridium_phytofermentans_isdg",
+   "description": "Lachnoclostridium phytofermentans ISDg",
+   "tax_id": "357809",
+   "translation_table": 11
+  },
+  {
+   "accession": "GCF_900636965.1",
+   "assembly": "45296_G02",
+   "name": "lacticaseibacillus_rhamnosus",
+   "description": "Lacticaseibacillus rhamnosus",
+   "tax_id": "47715",
+   "translation_table": 11
+  },
+  {
+   "accession": "GCF_003641185.1",
+   "assembly": "ASM364118v1",
+   "name": "lactiplantibacillus_pentosus",
+   "description": "Lactiplantibacillus pentosus",
+   "tax_id": "1589",
+   "translation_table": 11
+  },
+  {
+   "accession": "GCF_034298135.1",
+   "assembly": "ASM3429813v1",
+   "name": "lactobacillus_acidophilus",
+   "description": "Lactobacillus acidophilus",
+   "tax_id": "1579",
+   "translation_table": 11
+  },
+  {
+   "accession": "GCF_016026695.1",
+   "assembly": "ASM1602669v1",
+   "name": "lactococcus_garvieae",
+   "description": "Lactococcus garvieae",
+   "tax_id": "1363",
+   "translation_table": 11
+  },
+  {
+   "accession": "GCF_004101845.1",
+   "assembly": "ASM410184v1",
+   "name": "latilactobacillus_curvatus_jcm_1096",
+   "description": "Latilactobacillus curvatus JCM 1096 = DSM 20019",
+   "tax_id": "1293592",
+   "translation_table": 11
+  },
+  {
+   "accession": "GCF_900637555.1",
+   "assembly": "51726_E01",
+   "name": "lautropia_mirabilis",
+   "description": "Lautropia mirabilis",
+   "tax_id": "47671",
+   "translation_table": 11
+  },
+  {
+   "accession": "GCF_000214355.1",
+   "assembly": "ASM21435v1",
+   "name": "leadbettera_azotonutricia_zas_9",
+   "description": "Leadbettera azotonutricia ZAS-9",
+   "tax_id": "545695",
+   "translation_table": 11
+  },
+  {
+   "accession": "GCF_000166395.1",
+   "assembly": "ASM16639v1",
+   "name": "leadbetterella_byssophila_dsm_17132",
+   "description": "Leadbetterella byssophila DSM 17132",
+   "tax_id": "649349",
+   "translation_table": 11
+  },
+  {
+   "accession": "GCF_017348915.1",
+   "assembly": "ASM1734891v1",
+   "name": "leclercia_pneumoniae",
+   "description": "Leclercia pneumoniae",
+   "tax_id": "2815358",
+   "translation_table": 11
+  },
+  {
+   "accession": "GCF_900478165.1",
+   "assembly": "48290_A02",
+   "name": "lederbergia_lenta",
+   "description": "Lederbergia lenta",
+   "tax_id": "1467",
+   "translation_table": 11
+  },
+  {
+   "accession": "GCF_000470775.1",
+   "assembly": "ASM47077v1",
+   "name": "leifsonia_xyli_subsp_cynodontis",
+   "description": "Leifsonia xyli subsp. cynodontis DSM 46306",
+   "tax_id": "1389489",
+   "translation_table": 11
+  },
+  {
+   "accession": "GCF_019047465.1",
+   "assembly": "ASM1904746v1",
+   "name": "lelliottia_amnigena",
+   "description": "Lelliottia amnigena",
+   "tax_id": "61646",
+   "translation_table": 11
+  },
+  {
+   "accession": "GCF_000785105.2",
+   "assembly": "ASM78510v2",
+   "name": "lentilactobacillus_curieae",
+   "description": "Lentilactobacillus curieae",
+   "tax_id": "1138822",
+   "translation_table": 11
+  },
+  {
+   "accession": "GCF_051094245.1",
+   "assembly": "ASM5109424v1",
+   "name": "lentzea_xerophila",
+   "description": "Lentzea xerophila",
+   "tax_id": "3435883",
+   "translation_table": 11
+  },
+  {
+   "accession": "GCF_000017685.1",
+   "assembly": "ASM1768v1",
+   "name": "leptospira_biflexa_serovar_patoc",
+   "description": "Leptospira biflexa serovar Patoc strain 'Patoc 1 (Paris)'",
+   "tax_id": "456481",
+   "translation_table": 11
+  },
+  {
+   "accession": "GCF_000023905.1",
+   "assembly": "ASM2390v1",
+   "name": "leptotrichia_buccalis_c_1013",
+   "description": "Leptotrichia buccalis C-1013-b",
+   "tax_id": "523794",
+   "translation_table": 11
+  },
+  {
+   "accession": "GCF_000014445.1",
+   "assembly": "ASM1444v1",
+   "name": "leuconostoc_mesenteroides_subsp_mesenteroides",
+   "description": "Leuconostoc mesenteroides subsp. mesenteroides ATCC 8293",
+   "tax_id": "203120",
+   "translation_table": 11
+  },
+  {
+   "accession": "GCF_963243745.1",
+   "assembly": "LzLMG22198_assembly",
+   "name": "levilactobacillus_zymae",
+   "description": "Levilactobacillus zymae",
+   "tax_id": "267363",
+   "translation_table": 11
+  },
+  {
+   "accession": "GCF_008254045.1",
+   "assembly": "ASM825404v1",
+   "name": "limnoglobus_roseus",
+   "description": "Limnoglobus roseus",
+   "tax_id": "2598579",
+   "translation_table": 11
+  },
+  {
+   "accession": "GCF_002706425.1",
+   "assembly": "ASM270642v1",
+   "name": "loigolactobacillus_coryniformis_subsp_coryniformis",
+   "description": "Loigolactobacillus coryniformis subsp. coryniformis KCTC 3167 = DSM 20001",
+   "tax_id": "913848",
+   "translation_table": 11
+  },
+  {
+   "accession": "GCF_001887595.1",
+   "assembly": "ASM188759v1",
+   "name": "luteibacter_rhizovicinus_dsm_16549",
+   "description": "Luteibacter rhizovicinus DSM 16549",
+   "tax_id": "1440763",
+   "translation_table": 11
+  },
+  {
+   "accession": "GCF_028877475.1",
+   "assembly": "ASM2887747v1",
+   "name": "lysinibacillus_irui",
+   "description": "Lysinibacillus irui",
+   "tax_id": "2998077",
+   "translation_table": 11
+  },
+  {
+   "accession": "GCF_014779555.2",
+   "assembly": "ASM1477955v2",
+   "name": "lysobacter_capsici",
+   "description": "Lysobacter capsici",
+   "tax_id": "435897",
+   "translation_table": 11
+  },
+  {
+   "accession": "GCF_002119805.1",
+   "assembly": "ASM211980v1",
+   "name": "macrococcoides_canis",
+   "description": "Macrococcoides canis",
+   "tax_id": "1855823",
+   "translation_table": 11
+  },
+  {
+   "accession": "GCF_000513295.1",
+   "assembly": "MGMSRv2",
+   "name": "magnetospirillum_gryphiswaldense_msr_1",
+   "description": "Magnetospirillum gryphiswaldense MSR-1 v2",
+   "tax_id": "1430440",
+   "translation_table": 11
+  },
+  {
+   "accession": "GCF_000213255.1",
+   "assembly": "ASM21325v1",
+   "name": "mahella_australiensis_50_1",
+   "description": "Mahella australiensis 50-1 BON",
+   "tax_id": "697281",
+   "translation_table": 11
+  },
+  {
+   "accession": "GCF_007747795.1",
+   "assembly": "ASM774779v1",
+   "name": "maioricimonas_rarisocia",
+   "description": "Maioricimonas rarisocia",
+   "tax_id": "2528026",
+   "translation_table": 11
+  },
+  {
+   "accession": "GCF_016725245.1",
+   "assembly": "ASM1672524v1",
+   "name": "mammaliicoccus_vitulinus",
+   "description": "Mammaliicoccus vitulinus",
+   "tax_id": "71237",
+   "translation_table": 11
+  },
+  {
+   "accession": "GCF_000007745.1",
+   "assembly": "ASM774v1",
+   "name": "mannheimia_succiniciproducens_mbel55e",
+   "description": "[Mannheimia] succiniciproducens MBEL55E",
+   "tax_id": "221988",
+   "translation_table": 11
+  },
+  {
+   "accession": "GCF_013377235.1",
+   "assembly": "ASM1337723v1",
+   "name": "mannheimia_varigena",
+   "description": "Mannheimia varigena",
+   "tax_id": "85404",
+   "translation_table": 11
+  },
+  {
+   "accession": "GCF_009762775.1",
+   "assembly": "ASM976277v1",
+   "name": "maribellus_comscasis",
+   "description": "Maribellus comscasis",
+   "tax_id": "2681766",
+   "translation_table": 11
+  },
+  {
+   "accession": "GCF_000023445.1",
+   "assembly": "ASM2344v1",
+   "name": "maridesulfovibrio_salexigens_dsm_2638",
+   "description": "Maridesulfovibrio salexigens DSM 2638",
+   "tax_id": "526222",
+   "translation_table": 11
+  },
+  {
+   "accession": "GCF_017161425.1",
+   "assembly": "ASM1716142v1",
+   "name": "marinicauda_algicola",
+   "description": "Marinicauda algicola",
+   "tax_id": "2029849",
+   "translation_table": 11
+  },
+  {
+   "accession": "GCF_000195335.1",
+   "assembly": "ASM19533v1",
+   "name": "marinithermus_hydrothermalis_dsm_14884",
+   "description": "Marinithermus hydrothermalis DSM 14884",
+   "tax_id": "869210",
+   "translation_table": 11
+  },
+  {
+   "accession": "GCF_000255135.1",
+   "assembly": "ASM25513v1",
+   "name": "marinitoga_piezophila_ka3",
+   "description": "Marinitoga piezophila KA3",
+   "tax_id": "443254",
+   "translation_table": 11
+  },
+  {
+   "accession": "GCF_000192865.1",
+   "assembly": "ASM19286v1",
+   "name": "marinomonas_mediterranea_mmb_1",
+   "description": "Marinomonas mediterranea MMB-1",
+   "tax_id": "717774",
+   "translation_table": 11
+  },
+  {
+   "accession": "GCF_003143515.1",
+   "assembly": "ASM314351v1",
+   "name": "massilia_oculi",
+   "description": "Massilia oculi",
+   "tax_id": "945844",
+   "translation_table": 11
+  },
+  {
+   "accession": "GCF_009831375.1",
+   "assembly": "ASM983137v1",
+   "name": "mediterraneibacter_gnavus_atcc_29149",
+   "description": "Mediterraneibacter gnavus ATCC 29149",
+   "tax_id": "411470",
+   "translation_table": 11
+  },
+  {
+   "accession": "GCF_900187035.1",
+   "assembly": "50279_G02",
+   "name": "megamonas_hypermegale",
+   "description": "Megamonas hypermegale",
+   "tax_id": "158847",
+   "translation_table": 11
+  },
+  {
+   "accession": "GCF_003010495.1",
+   "assembly": "ASM301049v1",
+   "name": "megasphaera_elsdenii_dsm_20460",
+   "description": "Megasphaera elsdenii DSM 20460",
+   "tax_id": "1064535",
+   "translation_table": 11
+  },
+  {
+   "accession": "GCF_000024425.1",
+   "assembly": "ASM2442v1",
+   "name": "meiothermus_ruber_dsm_1279",
+   "description": "Meiothermus ruber DSM 1279",
+   "tax_id": "504728",
+   "translation_table": 11
+  },
+  {
+   "accession": "GCF_000279145.1",
+   "assembly": "ASM27914v1",
+   "name": "melioribacter_roseus_p3m_2",
+   "description": "Melioribacter roseus P3M-2",
+   "tax_id": "1191523",
+   "translation_table": 11
+  },
+  {
+   "accession": "GCF_002305855.1",
+   "assembly": "ASM230585v1",
+   "name": "melittangium_boletus_dsm_14713",
+   "description": "Melittangium boletus DSM 14713",
+   "tax_id": "1294270",
+   "translation_table": 11
+  },
+  {
+   "accession": "GCF_000147715.2",
+   "assembly": "ASM14771v3",
+   "name": "mesotoga_prima_mesg1_ag",
+   "description": "Mesotoga prima MesG1.Ag.4.2",
+   "tax_id": "660470",
+   "translation_table": 11
+  },
+  {
+   "accession": "GCF_009720625.1",
+   "assembly": "ASM972062v1",
+   "name": "metabacillus_sediminilitoris",
+   "description": "Metabacillus sediminilitoris",
+   "tax_id": "2567941",
+   "translation_table": 11
+  },
+  {
+   "accession": "GCF_002355475.1",
+   "assembly": "ASM235547v1",
+   "name": "metapseudomonas_furukawaii",
+   "description": "Metapseudomonas furukawaii",
+   "tax_id": "1149133",
+   "translation_table": 11
+  },
+  {
+   "accession": "GCF_017310505.1",
+   "assembly": "ASM1731050v1",
+   "name": "methylacidiphilum_caldifontis",
+   "description": "Methylacidiphilum caldifontis",
+   "tax_id": "2795386",
+   "translation_table": 11
+  },
+  {
+   "accession": "GCF_000015725.1",
+   "assembly": "ASM1572v1",
+   "name": "methylibium_petroleiphilum_pm1",
+   "description": "Methylibium petroleiphilum PM1",
+   "tax_id": "420662",
+   "translation_table": 11
+  },
+  {
+   "accession": "GCF_000013705.1",
+   "assembly": "ASM1370v1",
+   "name": "methylobacillus_flagellatus_kt",
+   "description": "Methylobacillus flagellatus KT",
+   "tax_id": "265072",
+   "translation_table": 11
+  },
+  {
+   "accession": "GCF_044501185.1",
+   "assembly": "ASM4450118v1",
+   "name": "methylobacterium_bullatum",
+   "description": "Methylobacterium bullatum",
+   "tax_id": "570505",
+   "translation_table": 11
+  },
+  {
+   "accession": "GCF_003584645.1",
+   "assembly": "ASM358464v1",
+   "name": "methylocaldum_marinum",
+   "description": "Methylocaldum marinum",
+   "tax_id": "1432792",
+   "translation_table": 11
+  },
+  {
+   "accession": "GCF_000304315.1",
+   "assembly": "Msp_SC2",
+   "name": "methylocystis_hydrogenophila",
+   "description": "Methylocystis hydrogenophila",
+   "tax_id": "187303",
+   "translation_table": 11
+  },
+  {
+   "accession": "GCF_019670005.1",
+   "assembly": "ASM1967000v1",
+   "name": "methylomagnum_ishizawai",
+   "description": "Methylomagnum ishizawai",
+   "tax_id": "1760988",
+   "translation_table": 11
+  },
+  {
+   "accession": "GCF_000260985.4",
+   "assembly": "ASM26098v3",
+   "name": "methylophaga_nitratireducenticrescens",
+   "description": "Methylophaga nitratireducenticrescens",
+   "tax_id": "754476",
+   "translation_table": 11
+  },
+  {
+   "accession": "GCF_000019945.1",
+   "assembly": "ASM1994v1",
+   "name": "methylorubrum_populi_bj001",
+   "description": "Methylorubrum populi BJ001",
+   "tax_id": "441620",
+   "translation_table": 11
+  },
+  {
+   "accession": "GCF_000093025.1",
+   "assembly": "ASM9302v1",
+   "name": "methylotenera_versatilis_301",
+   "description": "Methylotenera versatilis 301",
+   "tax_id": "666681",
+   "translation_table": 11
+  },
+  {
+   "accession": "GCF_000968535.2",
+   "assembly": "ASM96853v1",
+   "name": "methylotuvimicrobium_alcaliphilum_20z",
+   "description": "Methylotuvimicrobium alcaliphilum 20Z",
+   "tax_id": "1091494",
+   "translation_table": 11
+  },
+  {
+   "accession": "GCF_004135935.1",
+   "assembly": "ASM413593v1",
+   "name": "methylovirgula_ligni",
+   "description": "Methylovirgula ligni",
+   "tax_id": "569860",
+   "translation_table": 11
+  },
+  {
+   "accession": "GCF_004564075.1",
+   "assembly": "ASM456407v1",
+   "name": "microbacterium_sediminis",
+   "description": "Microbacterium sediminis",
+   "tax_id": "904291",
+   "translation_table": 11
+  },
+  {
+   "accession": "GCF_020991125.1",
+   "assembly": "ASM2099112v1",
+   "name": "microbulbifer_celer",
+   "description": "Microbulbifer celer",
+   "tax_id": "435905",
+   "translation_table": 11
+  },
+  {
+   "accession": "GCF_000270245.1",
+   "assembly": "ASM27024v1",
+   "name": "microlunatus_phosphovorus_nm_1",
+   "description": "Microlunatus phosphovorus NM-1",
+   "tax_id": "1032480",
+   "translation_table": 11
+  },
+  {
+   "accession": "GCF_013389765.1",
+   "assembly": "ASM1338976v1",
+   "name": "micromonospora_carbonacea_subsp_aurantiaca",
+   "description": "Micromonospora carbonacea subsp. aurantiaca",
+   "tax_id": "3454472",
+   "translation_table": 11
+  },
+  {
+   "accession": "GCF_000306785.1",
+   "assembly": "ASM30678v1",
+   "name": "modestobacter_italicus",
+   "description": "Modestobacter italicus",
+   "tax_id": "2732864",
+   "translation_table": 11
+  },
+  {
+   "accession": "GCF_001636015.1",
+   "assembly": "ASM163601v1",
+   "name": "moraxella_ovis",
+   "description": "Moraxella ovis",
+   "tax_id": "29433",
+   "translation_table": 11
+  },
+  {
+   "accession": "GCF_006094455.1",
+   "assembly": "ASM609445v1",
+   "name": "morganella_morganii_subsp_morganii",
+   "description": "Morganella morganii subsp. morganii",
+   "tax_id": "180434",
+   "translation_table": 11
+  },
+  {
+   "accession": "GCF_022749515.1",
+   "assembly": "ASM2274951v1",
+   "name": "morococcus_cerebrosus",
+   "description": "Morococcus cerebrosus",
+   "tax_id": "1056807",
+   "translation_table": 11
+  },
+  {
+   "accession": "GCF_003286435.2",
+   "assembly": "ASM328643v2",
+   "name": "mucilaginibacter_metallidurans",
+   "description": "Mucilaginibacter metallidurans",
+   "tax_id": "3383180",
+   "translation_table": 11
+  },
+  {
+   "accession": "GCF_001688845.2",
+   "assembly": "ASM168884v2",
+   "name": "muribaculum_intestinale",
+   "description": "Muribaculum intestinale",
+   "tax_id": "1796646",
+   "translation_table": 11
+  },
+  {
+   "accession": "GCF_003966915.1",
+   "assembly": "ASM396691v1",
+   "name": "mycoavidus_cysteinexigens",
+   "description": "Mycoavidus cysteinexigens",
+   "tax_id": "1553431",
+   "translation_table": 11
+  },
+  {
+   "accession": "GCF_001632805.1",
+   "assembly": "ASM163280v1",
+   "name": "mycobacteroides_chelonae_ccug_47445",
+   "description": "Mycobacteroides chelonae CCUG 47445",
+   "tax_id": "1460372",
+   "translation_table": 11
+  },
+  {
+   "accession": "GCF_010727125.1",
+   "assembly": "ASM1072712v1",
+   "name": "mycolicibacter_terrae",
+   "description": "Mycolicibacter terrae",
+   "tax_id": "1788",
+   "translation_table": 11
+  },
+  {
+   "accession": "GCF_900187065.1",
+   "assembly": "50465_H02",
+   "name": "mycolicibacterium_thermoresistibile",
+   "description": "Mycolicibacterium thermoresistibile",
+   "tax_id": "1797",
+   "translation_table": 11
+  },
+  {
+   "accession": "GCF_000833025.1",
+   "assembly": "ASM83302v1",
+   "name": "myroides_profundi",
+   "description": "Myroides profundi",
+   "tax_id": "480520",
+   "translation_table": 11
+  },
+  {
+   "accession": "GCF_050039385.1",
+   "assembly": "ASM5003938v1",
+   "name": "myxococcus_faecalis",
+   "description": "Myxococcus faecalis",
+   "tax_id": "3115646",
+   "translation_table": 11
+  },
+  {
+   "accession": "GCF_000024365.1",
+   "assembly": "ASM2436v1",
+   "name": "nakamurella_multipartita_dsm_44233",
+   "description": "Nakamurella multipartita DSM 44233",
+   "tax_id": "479431",
+   "translation_table": 11
+  },
+  {
+   "accession": "GCF_026965555.1",
+   "assembly": "ASM2696555v1",
+   "name": "nannocystis_punicea",
+   "description": "Nannocystis punicea",
+   "tax_id": "2995304",
+   "translation_table": 11
+  },
+  {
+   "accession": "GCF_000020005.1",
+   "assembly": "ASM2000v1",
+   "name": "natranaerobius_thermophilus_jw_nm",
+   "description": "Natranaerobius thermophilus JW/NM-WN-LF",
+   "tax_id": "457570",
+   "translation_table": 11
+  },
+  {
+   "accession": "GCF_000021725.1",
+   "assembly": "ASM2172v1",
+   "name": "nautilia_profundicola_amh",
+   "description": "Nautilia profundicola AmH",
+   "tax_id": "598659",
+   "translation_table": 11
+  },
+  {
+   "accession": "GCF_006542335.1",
+   "assembly": "ASM654233v1",
+   "name": "neokomagataea_tanensis",
+   "description": "Neokomagataea tanensis",
+   "tax_id": "661191",
+   "translation_table": 11
+  },
+  {
+   "accession": "GCF_001267435.1",
+   "assembly": "ASM126743v1",
+   "name": "neomoorella_thermoacetica",
+   "description": "Neomoorella thermoacetica",
+   "tax_id": "1525",
+   "translation_table": 11
+  },
+  {
+   "accession": "GCF_000731315.1",
+   "assembly": "RG540_Ch_pA",
+   "name": "neorhizobium_galegae_bv_orientalis",
+   "description": "Neorhizobium galegae bv. orientalis str. HAMBI 540",
+   "tax_id": "1028800",
+   "translation_table": 11
+  },
+  {
+   "accession": "GCF_000632985.1",
+   "assembly": "ASM63298v1",
+   "name": "neorickettsia_helminthoeca_str_oregon",
+   "description": "Neorickettsia helminthoeca str. Oregon",
+   "tax_id": "1286528",
+   "translation_table": 11
+  },
+  {
+   "accession": "GCF_008630635.1",
+   "assembly": "ASM863063v1",
+   "name": "neptunomonas_concharum",
+   "description": "Neptunomonas concharum",
+   "tax_id": "1031538",
+   "translation_table": 11
+  },
+  {
+   "accession": "GCF_000246855.1",
+   "assembly": "ASM24685v1",
+   "name": "niastella_koreensis_gr20_10",
+   "description": "Niastella koreensis GR20-10",
+   "tax_id": "700598",
+   "translation_table": 11
+  },
+  {
+   "accession": "GCF_002310495.1",
+   "assembly": "ASM231049v1",
+   "name": "nibricoccus_aquaticus",
+   "description": "Nibricoccus aquaticus",
+   "tax_id": "2576891",
+   "translation_table": 11
+  },
+  {
+   "accession": "GCF_027946175.1",
+   "assembly": "ASM2794617v1",
+   "name": "nitratiruptor_tergarcus_dsm_16512",
+   "description": "Nitratiruptor tergarcus DSM 16512",
+   "tax_id": "1069081",
+   "translation_table": 11
+  },
+  {
+   "accession": "GCF_000013885.1",
+   "assembly": "ASM1388v1",
+   "name": "nitrobacter_hamburgensis_x14",
+   "description": "Nitrobacter hamburgensis X14",
+   "tax_id": "323097",
+   "translation_table": 11
+  },
+  {
+   "accession": "GCF_010983895.1",
+   "assembly": "ASM1098389v1",
+   "name": "nitrogeniibacter_mangrovi",
+   "description": "Nitrogeniibacter mangrovi",
+   "tax_id": "2016596",
+   "translation_table": 11
+  },
+  {
+   "accession": "GCF_000012805.1",
+   "assembly": "ASM1280v1",
+   "name": "nitrosococcus_oceani_atcc_19707",
+   "description": "Nitrosococcus oceani ATCC 19707",
+   "tax_id": "323261",
+   "translation_table": 11
+  },
+  {
+   "accession": "GCF_001007935.1",
+   "assembly": "ASM100793v1",
+   "name": "nitrosomonas_communis",
+   "description": "Nitrosomonas communis",
+   "tax_id": "44574",
+   "translation_table": 11
+  },
+  {
+   "accession": "GCF_000355765.4",
+   "assembly": "ASM35576v4",
+   "name": "nitrosospira_lacus",
+   "description": "Nitrosospira lacus",
+   "tax_id": "1288494",
+   "translation_table": 11
+  },
+  {
+   "accession": "GCF_001273775.1",
+   "assembly": "ASM127377v1",
+   "name": "nitrospira_moscoviensis",
+   "description": "Nitrospira moscoviensis",
+   "tax_id": "42253",
+   "translation_table": 11
+  },
+  {
+   "accession": "GCF_052474395.1",
+   "assembly": "ASM5247439v1",
+   "name": "niveispirillum_fermenti",
+   "description": "Niveispirillum fermenti",
+   "tax_id": "1233113",
+   "translation_table": 11
+  },
+  {
+   "accession": "GCF_013744875.1",
+   "assembly": "ASM1374487v1",
+   "name": "nocardia_huaxiensis",
+   "description": "Nocardia huaxiensis",
+   "tax_id": "2755382",
+   "translation_table": 11
+  },
+  {
+   "accession": "GCF_001653335.1",
+   "assembly": "ASM165333v1",
+   "name": "nocardioides_dokdonensis_fr1436",
+   "description": "Nocardioides dokdonensis FR1436",
+   "tax_id": "1300347",
+   "translation_table": 11
+  },
+  {
+   "accession": "GCF_018316655.1",
+   "assembly": "ASM1831665v1",
+   "name": "nocardiopsis_changdeensis",
+   "description": "Nocardiopsis changdeensis",
+   "tax_id": "2831969",
+   "translation_table": 11
+  },
+  {
+   "accession": "GCF_002117085.1",
+   "assembly": "ASM211708v1",
+   "name": "nonlabens_tegetincola",
+   "description": "Nonlabens tegetincola",
+   "tax_id": "323273",
+   "translation_table": 11
+  },
+  {
+   "accession": "GCF_000767465.1",
+   "assembly": "ASM76746v1",
+   "name": "novosphingobium_pentaromativorans_us6_1",
+   "description": "Novosphingobium pentaromativorans US6-1",
+   "tax_id": "1088721",
+   "translation_table": 11
+  },
+  {
+   "accession": "GCF_014334095.1",
+   "assembly": "ASM1433409v1",
+   "name": "novosphingopyxis_iocasae",
+   "description": "Novosphingopyxis iocasae",
+   "tax_id": "2762729",
+   "translation_table": 11
+  },
+  {
+   "accession": "GCF_000183745.1",
+   "assembly": "ASM18374v1",
+   "name": "oceanithermus_profundus_dsm_14977",
+   "description": "Oceanithermus profundus DSM 14977",
+   "tax_id": "670487",
+   "translation_table": 11
+  },
+  {
+   "accession": "GCF_002278035.1",
+   "assembly": "ASM227803v1",
+   "name": "ochrobactrum_quorumnocens",
+   "description": "Ochrobactrum quorumnocens",
+   "tax_id": "271865",
+   "translation_table": 11
+  },
+  {
+   "accession": "GCF_001187845.1",
+   "assembly": "ASM118784v1",
+   "name": "octadecabacter_temperatus",
+   "description": "Octadecabacter temperatus",
+   "tax_id": "1458307",
+   "translation_table": 11
+  },
+  {
+   "accession": "GCF_900187175.1",
+   "assembly": "51342_A02",
+   "name": "odoribacter_splanchnicus",
+   "description": "Odoribacter splanchnicus",
+   "tax_id": "28118",
+   "translation_table": 11
+  },
+  {
+   "accession": "GCF_004102045.2",
+   "assembly": "ASM410204v2",
+   "name": "oenococcus_sicerae",
+   "description": "Oenococcus sicerae",
+   "tax_id": "2203724",
+   "translation_table": 11
+  },
+  {
+   "accession": "GCF_002162375.1",
+   "assembly": "ASM216237v1",
+   "name": "oleiphilus_messinensis",
+   "description": "Oleiphilus messinensis",
+   "tax_id": "141451",
+   "translation_table": 11
+  },
+  {
+   "accession": "GCF_016028735.1",
+   "assembly": "ASM1602873v1",
+   "name": "oligella_ureolytica",
+   "description": "Oligella ureolytica",
+   "tax_id": "90244",
+   "translation_table": 11
+  },
+  {
+   "accession": "GCF_000143845.1",
+   "assembly": "ASM14384v1",
+   "name": "olsenella_uli_dsm_7084",
+   "description": "Olsenella uli DSM 7084",
+   "tax_id": "633147",
+   "translation_table": 11
+  },
+  {
+   "accession": "GCF_000019965.1",
+   "assembly": "ASM1996v1",
+   "name": "opitutus_terrae_pb90_1",
+   "description": "Opitutus terrae PB90-1",
+   "tax_id": "452637",
+   "translation_table": 11
+  },
+  {
+   "accession": "GCF_050821495.1",
+   "assembly": "O_caeni",
+   "name": "ottowia_caeni",
+   "description": "Ottowia caeni",
+   "tax_id": "2870339",
+   "translation_table": 11
+  },
+  {
+   "accession": "GCF_000236705.1",
+   "assembly": "ASM23670v1",
+   "name": "owenweeksia_hongkongensis_dsm_17368",
+   "description": "Owenweeksia hongkongensis DSM 17368",
+   "tax_id": "926562",
+   "translation_table": 11
+  },
+  {
+   "accession": "GCF_002504165.1",
+   "assembly": "ASM250416v1",
+   "name": "pacificitalea_manganoxidans",
+   "description": "Pacificitalea manganoxidans",
+   "tax_id": "1411902",
+   "translation_table": 11
+  },
+  {
+   "accession": "GCF_027557445.1",
+   "assembly": "ASM2755744v1",
+   "name": "paenalcaligenes_faecalis",
+   "description": "Paenalcaligenes faecalis",
+   "tax_id": "2980099",
+   "translation_table": 11
+  },
+  {
+   "accession": "GCF_021919345.1",
+   "assembly": "ASM2191934v1",
+   "name": "paenarthrobacter_nicotinovorans",
+   "description": "Paenarthrobacter nicotinovorans",
+   "tax_id": "29320",
+   "translation_table": 11
+  },
+  {
+   "accession": "GCF_028606985.1",
+   "assembly": "ASM2860698v1",
+   "name": "paenibacillus_kyungheensis",
+   "description": "Paenibacillus kyungheensis",
+   "tax_id": "1452732",
+   "translation_table": 11
+  },
+  {
+   "accession": "GCF_003534205.1",
+   "assembly": "Lweihen2.0",
+   "name": "paenilisteria_weihenstephanensis",
+   "description": "Paenilisteria weihenstephanensis",
+   "tax_id": "1006155",
+   "translation_table": 11
+  },
+  {
+   "accession": "GCF_000183135.1",
+   "assembly": "ASM18313v1",
+   "name": "paludibacter_propionicigenes_wb4",
+   "description": "Paludibacter propionicigenes WB4",
+   "tax_id": "694427",
+   "translation_table": 11
+  },
+  {
+   "accession": "GCF_015277775.1",
+   "assembly": "ASM1527777v1",
+   "name": "paludibaculum_fermentans",
+   "description": "Paludibaculum fermentans",
+   "tax_id": "1473598",
+   "translation_table": 11
+  },
+  {
+   "accession": "GCF_001956985.1",
+   "assembly": "ASM195698v1",
+   "name": "paludisphaera_borealis",
+   "description": "Paludisphaera borealis",
+   "tax_id": "1387353",
+   "translation_table": 11
+  },
+  {
+   "accession": "GCF_001017775.3",
+   "assembly": "ASM101777v3",
+   "name": "pandoraea_thiooxydans",
+   "description": "Pandoraea thiooxydans",
+   "tax_id": "445709",
+   "translation_table": 11
+  },
+  {
+   "accession": "GCF_019048385.1",
+   "assembly": "ASM1904838v1",
+   "name": "pantoea_agglomerans",
+   "description": "Pantoea agglomerans",
+   "tax_id": "549",
+   "translation_table": 11
+  },
+  {
+   "accession": "GCF_002278075.1",
+   "assembly": "ASM227807v1",
+   "name": "paraburkholderia_aromaticivorans",
+   "description": "Paraburkholderia aromaticivorans",
+   "tax_id": "2026199",
+   "translation_table": 11
+  },
+  {
+   "accession": "GCF_000176855.2",
+   "assembly": "ASM17685v2",
+   "name": "paracidovorax_avenae_atcc_19860",
+   "description": "Paracidovorax avenae ATCC 19860",
+   "tax_id": "643561",
+   "translation_table": 11
+  },
+  {
+   "accession": "GCF_019916025.1",
+   "assembly": "ASM1991602v1",
+   "name": "paraclostridium_bifermentans",
+   "description": "Paraclostridium bifermentans",
+   "tax_id": "1490",
+   "translation_table": 11
+  },
+  {
+   "accession": "GCF_028553745.1",
+   "assembly": "ASM2855374v1",
+   "name": "paracoccus_seriniphilus",
+   "description": "Paracoccus seriniphilus",
+   "tax_id": "184748",
+   "translation_table": 11
+  },
+  {
+   "accession": "GCF_016801025.1",
+   "assembly": "ASM1680102v1",
+   "name": "paradevosia_shaoguanensis",
+   "description": "Paradevosia shaoguanensis",
+   "tax_id": "1335043",
+   "translation_table": 11
+  },
+  {
+   "accession": "GCF_003555545.1",
+   "assembly": "ASM355554v1",
+   "name": "paraflavitalea_soli",
+   "description": "Paraflavitalea soli",
+   "tax_id": "2315862",
+   "translation_table": 11
+  },
+  {
+   "accession": "GCF_001700985.1",
+   "assembly": "ASM170098v1",
+   "name": "parageobacillus_thermoglucosidasius",
+   "description": "Parageobacillus thermoglucosidasius",
+   "tax_id": "1426",
+   "translation_table": 11
+  },
+  {
+   "accession": "GCF_001042675.1",
+   "assembly": "ASM104267v1",
+   "name": "parascardovia_denticolens_dsm_10105",
+   "description": "Parascardovia denticolens DSM 10105 = JCM 12538",
+   "tax_id": "864564",
+   "translation_table": 11
+  },
+  {
+   "accession": "GCF_004358345.1",
+   "assembly": "ASM435834v1",
+   "name": "parashewanella_spongiae",
+   "description": "Parashewanella spongiae",
+   "tax_id": "342950",
+   "translation_table": 11
+  },
+  {
+   "accession": "GCF_000195975.1",
+   "assembly": "ASM19597v1",
+   "name": "parasynechococcus_marenigrum_wh_8102",
+   "description": "Parasynechococcus marenigrum WH 8102",
+   "tax_id": "84588",
+   "translation_table": 11
+  },
+  {
+   "accession": "GCF_000017565.1",
+   "assembly": "ASM1756v1",
+   "name": "parvibaculum_lavamentivorans_ds_1",
+   "description": "Parvibaculum lavamentivorans DS-1",
+   "tax_id": "402881",
+   "translation_table": 11
+  },
+  {
+   "accession": "GCF_900637905.1",
+   "assembly": "52756_G01",
+   "name": "parvimonas_micra",
+   "description": "Parvimonas micra",
+   "tax_id": "33033",
+   "translation_table": 11
+  },
+  {
+   "accession": "GCF_000152825.2",
+   "assembly": "ASM15282v2",
+   "name": "parvularcula_bermudensis_htcc2503",
+   "description": "Parvularcula bermudensis HTCC2503",
+   "tax_id": "314260",
+   "translation_table": 11
+  },
+  {
+   "accession": "GCF_900186835.1",
+   "assembly": "49950_F01",
+   "name": "pasteurella_dagmatis",
+   "description": "Pasteurella dagmatis",
+   "tax_id": "754",
+   "translation_table": 11
+  },
+  {
+   "accession": "GCF_000829395.1",
+   "assembly": "ASM82939v1",
+   "name": "paucilactobacillus_hokkaidonensis_jcm_18461",
+   "description": "Paucilactobacillus hokkaidonensis JCM 18461",
+   "tax_id": "1291742",
+   "translation_table": 11
+  },
+  {
+   "accession": "GCF_001742145.1",
+   "assembly": "ASM174214v1",
+   "name": "pectobacterium_parmentieri",
+   "description": "Pectobacterium parmentieri",
+   "tax_id": "1905730",
+   "translation_table": 11
+  },
+  {
+   "accession": "GCF_016134045.1",
+   "assembly": "ASM1613404v1",
+   "name": "pelagovum_pacificum",
+   "description": "Pelagovum pacificum",
+   "tax_id": "2588711",
+   "translation_table": 11
+  },
+  {
+   "accession": "GCF_000020645.1",
+   "assembly": "ASM2064v1",
+   "name": "pelodictyon_phaeoclathratiforme_bu_1",
+   "description": "Pelodictyon phaeoclathratiforme BU-1",
+   "tax_id": "324925",
+   "translation_table": 11
+  },
+  {
+   "accession": "GCF_003966975.1",
+   "assembly": "ASM396697v1",
+   "name": "pelolinea_submarina",
+   "description": "Pelolinea submarina",
+   "tax_id": "913107",
+   "translation_table": 11
+  },
+  {
+   "accession": "GCF_037157775.1",
+   "assembly": "ASM3715777v1",
+   "name": "pendulispora_brunnea",
+   "description": "Pendulispora brunnea",
+   "tax_id": "2905690",
+   "translation_table": 11
+  },
+  {
+   "accession": "GCF_008151785.1",
+   "assembly": "ASM815178v1",
+   "name": "peptacetobacter_hiranonis",
+   "description": "Peptacetobacter hiranonis",
+   "tax_id": "89152",
+   "translation_table": 11
+  },
+  {
+   "accession": "GCF_002243645.1",
+   "assembly": "ASM224364v1",
+   "name": "peribacillus_simplex_nbrc_15720",
+   "description": "Peribacillus simplex NBRC 15720 = DSM 1321",
+   "tax_id": "1349754",
+   "translation_table": 11
+  },
+  {
+   "accession": "GCF_009756665.1",
+   "assembly": "ASM975666v1",
+   "name": "permianibacter_aggregans",
+   "description": "Permianibacter aggregans",
+   "tax_id": "1510150",
+   "translation_table": 11
+  },
+  {
+   "accession": "GCF_000021565.1",
+   "assembly": "ASM2156v1",
+   "name": "persephonella_marina_ex_h1",
+   "description": "Persephonella marina EX-H1",
+   "tax_id": "123214",
+   "translation_table": 11
+  },
+  {
+   "accession": "GCF_007993775.1",
+   "assembly": "ASM799377v1",
+   "name": "persicimonas_caeni",
+   "description": "Persicimonas caeni",
+   "tax_id": "2292766",
+   "translation_table": 11
+  },
+  {
+   "accession": "GCF_042466665.1",
+   "assembly": "ASM4246666v1",
+   "name": "peterkaempfera_podocarpi",
+   "description": "Peterkaempfera podocarpi",
+   "tax_id": "3232308",
+   "translation_table": 11
+  },
+  {
+   "accession": "GCF_000018605.1",
+   "assembly": "ASM1860v1",
+   "name": "petrotoga_mobilis_sj95",
+   "description": "Petrotoga mobilis SJ95",
+   "tax_id": "403833",
+   "translation_table": 11
+  },
+  {
+   "accession": "GCF_000511385.1",
+   "assembly": "ASM51138v1",
+   "name": "phaeobacter_gallaeciensis_dsm_26640",
+   "description": "Phaeobacter gallaeciensis DSM 26640",
+   "tax_id": "1423144",
+   "translation_table": 11
+  },
+  {
+   "accession": "GCF_000017265.1",
+   "assembly": "ASM1726v1",
+   "name": "phenylobacterium_zucineum_hlk1",
+   "description": "Phenylobacterium zucineum HLK1",
+   "tax_id": "450851",
+   "translation_table": 11
+  },
+  {
+   "accession": "GCF_000317475.1",
+   "assembly": "ASM31747v1",
+   "name": "phormidium_nigroviride_pcc_7112",
+   "description": "Phormidium nigroviride PCC 7112",
+   "tax_id": "179408",
+   "translation_table": 11
+  },
+  {
+   "accession": "GCF_003343245.1",
+   "assembly": "ASM334324v1",
+   "name": "photorhabdus_laumondii_subsp_laumondii",
+   "description": "Photorhabdus laumondii subsp. laumondii",
+   "tax_id": "141679",
+   "translation_table": 11
+  },
+  {
+   "accession": "GCF_011764565.1",
+   "assembly": "ASM1176456v1",
+   "name": "phytohabitans_suffuscus",
+   "description": "Phytohabitans suffuscus",
+   "tax_id": "624315",
+   "translation_table": 11
+  },
+  {
+   "accession": "GCF_002762215.1",
+   "assembly": "ASM276221v1",
+   "name": "piscinibacter_gummiphilus",
+   "description": "Piscinibacter gummiphilus",
+   "tax_id": "946333",
+   "translation_table": 11
+  },
+  {
+   "accession": "GCF_000092105.1",
+   "assembly": "ASM9210v1",
+   "name": "planctopirus_limnophila_dsm_3776",
+   "description": "Planctopirus limnophila DSM 3776",
+   "tax_id": "521674",
+   "translation_table": 11
+  },
+  {
+   "accession": "GCF_001687665.2",
+   "assembly": "ASM168766v2",
+   "name": "planococcus_donghaensis",
+   "description": "Planococcus donghaensis",
+   "tax_id": "414778",
+   "translation_table": 11
+  },
+  {
+   "accession": "GCF_046844695.1",
+   "assembly": "ASM4684469v1",
+   "name": "pokkaliibacter_plantistimulans",
+   "description": "Pokkaliibacter plantistimulans",
+   "tax_id": "1635171",
+   "translation_table": 11
+  },
+  {
+   "accession": "GCF_038024045.1",
+   "assembly": "ASM3802404v1",
+   "name": "polaribacter_staleyi",
+   "description": "Polaribacter staleyi",
+   "tax_id": "2022337",
+   "translation_table": 11
+  },
+  {
+   "accession": "GCF_000015505.1",
+   "assembly": "ASM1550v1",
+   "name": "polaromonas_naphthalenivorans_cj2",
+   "description": "Polaromonas naphthalenivorans CJ2",
+   "tax_id": "365044",
+   "translation_table": 11
+  },
+  {
+   "accession": "GCF_005144635.2",
+   "assembly": "ASM514463v2",
+   "name": "polyangium_aurulentum",
+   "description": "Polyangium aurulentum",
+   "tax_id": "2567896",
+   "translation_table": 11
+  },
+  {
+   "accession": "GCF_018324255.1",
+   "assembly": "ASM1832425v1",
+   "name": "polymorphospora_rubra",
+   "description": "Polymorphospora rubra",
+   "tax_id": "338584",
+   "translation_table": 11
+  },
+  {
+   "accession": "GCF_000192745.1",
+   "assembly": "ASM19274v1",
+   "name": "polymorphum_gilvum_sl003b_26a1",
+   "description": "Polymorphum gilvum SL003B-26A1",
+   "tax_id": "991905",
+   "translation_table": 11
+  },
+  {
+   "accession": "GCF_000016345.1",
+   "assembly": "ASM1634v1",
+   "name": "polynucleobacter_asymbioticus_qlw_p1dmwa",
+   "description": "Polynucleobacter asymbioticus QLW-P1DMWA-1",
+   "tax_id": "312153",
+   "translation_table": 11
+  },
+  {
+   "accession": "GCF_000973725.1",
+   "assembly": "ASM97372v1",
+   "name": "pontibacter_korlensis",
+   "description": "Pontibacter korlensis",
+   "tax_id": "400092",
+   "translation_table": 11
+  },
+  {
+   "accession": "GCF_000010505.1",
+   "assembly": "ASM1050v1",
+   "name": "porphyromonas_gingivalis_atcc_33277",
+   "description": "Porphyromonas gingivalis ATCC 33277",
+   "tax_id": "431947",
+   "translation_table": 11
+  },
+  {
+   "accession": "GCF_013283835.1",
+   "assembly": "ASM1328383v1",
+   "name": "poseidonibacter_lekithochrous",
+   "description": "Poseidonibacter lekithochrous",
+   "tax_id": "1904463",
+   "translation_table": 11
+  },
+  {
+   "accession": "GCF_002240355.1",
+   "assembly": "ASM224035v1",
+   "name": "prauserella_marina",
+   "description": "Prauserella marina",
+   "tax_id": "530584",
+   "translation_table": 11
+  },
+  {
+   "accession": "GCF_000144405.1",
+   "assembly": "ASM14440v1",
+   "name": "prevotella_melaninogenica_atcc_25845",
+   "description": "Prevotella melaninogenica ATCC 25845",
+   "tax_id": "553174",
+   "translation_table": 11
+  },
+  {
+   "accession": "GCF_000940845.1",
+   "assembly": "ASM94084v1",
+   "name": "propionibacterium_freudenreichii_subsp_freudenreichii",
+   "description": "Propionibacterium freudenreichii subsp. freudenreichii",
+   "tax_id": "66712",
+   "translation_table": 11
+  },
+  {
+   "accession": "GCF_000020625.1",
+   "assembly": "ASM2062v1",
+   "name": "prosthecochloris_aestuarii_dsm_271",
+   "description": "Prosthecochloris aestuarii DSM 271",
+   "tax_id": "290512",
+   "translation_table": 11
+  },
+  {
+   "accession": "GCF_029193595.2",
+   "assembly": "ASM2919359v2",
+   "name": "providencia_hangzhouensis",
+   "description": "Providencia hangzhouensis",
+   "tax_id": "3031799",
+   "translation_table": 11
+  },
+  {
+   "accession": "GCF_000022025.1",
+   "assembly": "ASM2202v1",
+   "name": "pseudarthrobacter_chlorophenolicus_a6",
+   "description": "Pseudarthrobacter chlorophenolicus A6",
+   "tax_id": "452863",
+   "translation_table": 11
+  },
+  {
+   "accession": "GCF_007970185.1",
+   "assembly": "ASM797018v1",
+   "name": "pseudobacter_ginsenosidimutans",
+   "description": "Pseudobacter ginsenosidimutans",
+   "tax_id": "661488",
+   "translation_table": 11
+  },
+  {
+   "accession": "GCF_000348725.1",
+   "assembly": "ASM34872v1",
+   "name": "pseudobdellovibrio_exovorus_jss",
+   "description": "Pseudobdellovibrio exovorus JSS",
+   "tax_id": "1184267",
+   "translation_table": 11
+  },
+  {
+   "accession": "GCF_030406725.1",
+   "assembly": "ASM3040672v1",
+   "name": "pseudoblastomonas_flavescens",
+   "description": "Pseudoblastomonas flavescens",
+   "tax_id": "3053610",
+   "translation_table": 11
+  },
+  {
+   "accession": "GCF_021172065.1",
+   "assembly": "ASM2117206v1",
+   "name": "pseudocitrobacter_corydidari",
+   "description": "Pseudocitrobacter corydidari",
+   "tax_id": "2891570",
+   "translation_table": 11
+  },
+  {
+   "accession": "GCF_000176915.2",
+   "assembly": "ASM17691v2",
+   "name": "pseudodesulfovibrio_aespoeensis_aspo_2",
+   "description": "Pseudodesulfovibrio aespoeensis Aspo-2",
+   "tax_id": "643562",
+   "translation_table": 11
+  },
+  {
+   "accession": "GCF_000166135.1",
+   "assembly": "ASM16613v1",
+   "name": "pseudofrankia_inefficax",
+   "description": "Pseudofrankia inefficax",
+   "tax_id": "298654",
+   "translation_table": 11
+  },
+  {
+   "accession": "GCF_010669245.1",
+   "assembly": "ASM1066924v1",
+   "name": "pseudolactococcus_raffinolactis",
+   "description": "Pseudolactococcus raffinolactis",
+   "tax_id": "1366",
+   "translation_table": 11
+  },
+  {
+   "accession": "GCF_007990505.1",
+   "assembly": "ASM799050v1",
+   "name": "pseudoleptotrichia_goodfellowii",
+   "description": "Pseudoleptotrichia goodfellowii",
+   "tax_id": "157692",
+   "translation_table": 11
+  },
+  {
+   "accession": "GCF_003945385.1",
+   "assembly": "ASM394538v1",
+   "name": "pseudonocardia_autotrophica",
+   "description": "Pseudonocardia autotrophica",
+   "tax_id": "2074",
+   "translation_table": 11
+  },
+  {
+   "accession": "GCF_003590145.2",
+   "assembly": "ASM359014v2",
+   "name": "pseudooceanicola_algae",
+   "description": "Pseudooceanicola algae",
+   "tax_id": "1537215",
+   "translation_table": 11
+  },
+  {
+   "accession": "GCF_000190735.1",
+   "assembly": "ASM19073v2",
+   "name": "pseudopedobacter_saltans_dsm_12145",
+   "description": "Pseudopedobacter saltans DSM 12145",
+   "tax_id": "762903",
+   "translation_table": 11
+  },
+  {
+   "accession": "GCF_002119765.1",
+   "assembly": "ASM211976v1",
+   "name": "pseudorhodoplanes_sinuspersici",
+   "description": "Pseudorhodoplanes sinuspersici",
+   "tax_id": "1235591",
+   "translation_table": 11
+  },
+  {
+   "accession": "GCF_022631235.3",
+   "assembly": "ASM2263123v3",
+   "name": "psychrobacter_raelei",
+   "description": "Psychrobacter raelei",
+   "tax_id": "2565531",
+   "translation_table": 11
+  },
+  {
+   "accession": "GCF_000153485.2",
+   "assembly": "ASM15348v2",
+   "name": "psychroflexus_torquis_atcc_700755",
+   "description": "Psychroflexus torquis ATCC 700755",
+   "tax_id": "313595",
+   "translation_table": 11
+  },
+  {
+   "accession": "GCF_003008555.2",
+   "assembly": "ASM300855v2",
+   "name": "pukyongiella_litopenaei",
+   "description": "Pukyongiella litopenaei",
+   "tax_id": "2605946",
+   "translation_table": 11
+  },
+  {
+   "accession": "GCF_012848855.1",
+   "assembly": "ASM1284885v1",
+   "name": "pyruvatibacter_mobilis",
+   "description": "Pyruvatibacter mobilis",
+   "tax_id": "1712261",
+   "translation_table": 11
+  },
+  {
+   "accession": "GCF_021173085.2",
+   "assembly": "ASM2117308v2",
+   "name": "ralstonia_wenshanensis",
+   "description": "Ralstonia wenshanensis",
+   "tax_id": "2842456",
+   "translation_table": 11
+  },
+  {
+   "accession": "GCF_004011135.1",
+   "assembly": "ASM401113v1",
+   "name": "rathayibacter_festucae_dsm_15932",
+   "description": "Rathayibacter festucae DSM 15932",
+   "tax_id": "1328866",
+   "translation_table": 11
+  },
+  {
+   "accession": "GCF_052828705.1",
+   "assembly": "ASM5282870v1",
+   "name": "reella_acinonychis",
+   "description": "Reella acinonychis",
+   "tax_id": "3414265",
+   "translation_table": 11
+  },
+  {
+   "accession": "GCF_000018885.1",
+   "assembly": "ASM1888v1",
+   "name": "renibacterium_salmoninarum_atcc_33209",
+   "description": "Renibacterium salmoninarum ATCC 33209",
+   "tax_id": "288705",
+   "translation_table": 11
+  },
+  {
+   "accession": "GCF_002355275.1",
+   "assembly": "ASM235527v1",
+   "name": "rhizorhabdus_dicambivorans",
+   "description": "Rhizorhabdus dicambivorans",
+   "tax_id": "1850238",
+   "translation_table": 11
+  },
+  {
+   "accession": "GCF_003130705.1",
+   "assembly": "ASM313070v1",
+   "name": "rhodococcus_oxybenzonivorans",
+   "description": "Rhodococcus oxybenzonivorans",
+   "tax_id": "1990687",
+   "translation_table": 11
+  },
+  {
+   "accession": "GCF_010119975.1",
+   "assembly": "ASM1011997v1",
+   "name": "rhodocytophaga_rosea",
+   "description": "Rhodocytophaga rosea",
+   "tax_id": "2704465",
+   "translation_table": 11
+  },
+  {
+   "accession": "GCF_001955715.1",
+   "assembly": "ASM195571v1",
+   "name": "rhodoferax_saidenbachensis",
+   "description": "Rhodoferax saidenbachensis",
+   "tax_id": "1484693",
+   "translation_table": 11
+  },
+  {
+   "accession": "GCF_000699505.1",
+   "assembly": "ASM69950v1",
+   "name": "rhodoluna_lacicola",
+   "description": "Rhodoluna lacicola",
+   "tax_id": "529884",
+   "translation_table": 11
+  },
+  {
+   "accession": "GCF_000196115.1",
+   "assembly": "ASM19611v1",
+   "name": "rhodopirellula_baltica_sh_1",
+   "description": "Rhodopirellula baltica SH 1",
+   "tax_id": "243090",
+   "translation_table": 11
+  },
+  {
+   "accession": "GCF_000024845.1",
+   "assembly": "ASM2484v1",
+   "name": "rhodothermus_marinus_dsm_4252",
+   "description": "Rhodothermus marinus DSM 4252",
+   "tax_id": "518766",
+   "translation_table": 11
+  },
+  {
+   "accession": "GCF_937425535.1",
+   "assembly": "Rhodovastum_atsumiense_G2-11",
+   "name": "rhodovastum_atsumiense",
+   "description": "Rhodovastum atsumiense",
+   "tax_id": "504468",
+   "translation_table": 11
+  },
+  {
+   "accession": "GCF_001633165.1",
+   "assembly": "ASM163316v1",
+   "name": "rhodovulum_sulfidophilum_dsm_1374",
+   "description": "Rhodovulum sulfidophilum DSM 1374",
+   "tax_id": "1188256",
+   "translation_table": 11
+  },
+  {
+   "accession": "GCF_000021805.1",
+   "assembly": "ASM2180v1",
+   "name": "rippkaea_orientalis_pcc_8801",
+   "description": "Rippkaea orientalis PCC 8801",
+   "tax_id": "41431",
+   "translation_table": 11
+  },
+  {
+   "accession": "GCF_045061065.1",
+   "assembly": "ASM4506106v1",
+   "name": "roseburia_faecis",
+   "description": "Roseburia faecis",
+   "tax_id": "301302",
+   "translation_table": 11
+  },
+  {
+   "accession": "GCF_001999245.1",
+   "assembly": "ASM199924v1",
+   "name": "roseibium_algicola",
+   "description": "Roseibium algicola",
+   "tax_id": "2857014",
+   "translation_table": 11
+  },
+  {
+   "accession": "GCF_014681765.1",
+   "assembly": "ASM1468176v1",
+   "name": "roseicitreum_antarcticum",
+   "description": "Roseicitreum antarcticum",
+   "tax_id": "564137",
+   "translation_table": 11
+  },
+  {
+   "accession": "GCF_008065135.1",
+   "assembly": "ASM806513v1",
+   "name": "roseimaritima_ulvae",
+   "description": "Roseimaritima ulvae",
+   "tax_id": "980254",
+   "translation_table": 11
+  },
+  {
+   "accession": "GCF_001870665.2",
+   "assembly": "ASM187066v2",
+   "name": "roseinatronobacter_bogoriensis_subsp_barguzinensis",
+   "description": "Roseinatronobacter bogoriensis subsp. barguzinensis",
+   "tax_id": "441209",
+   "translation_table": 11
+  },
+  {
+   "accession": "GCF_000154785.2",
+   "assembly": "ASM15478v2",
+   "name": "roseobacter_litoralis_och_149",
+   "description": "Roseobacter litoralis Och 149",
+   "tax_id": "391595",
+   "translation_table": 11
+  },
+  {
+   "accession": "GCF_008728195.1",
+   "assembly": "ASM872819v1",
+   "name": "roseovarius_indicus",
+   "description": "Roseovarius indicus",
+   "tax_id": "540747",
+   "translation_table": 11
+  },
+  {
+   "accession": "GCF_016028855.1",
+   "assembly": "ASM1602885v1",
+   "name": "rothia_kristinae",
+   "description": "Rothia kristinae",
+   "tax_id": "37923",
+   "translation_table": 11
+  },
+  {
+   "accession": "GCF_007741535.1",
+   "assembly": "ASM774153v1",
+   "name": "rubripirellula_lacrimiformis",
+   "description": "Rubripirellula lacrimiformis",
+   "tax_id": "1930273",
+   "translation_table": 11
+  },
+  {
+   "accession": "GCF_000011965.2",
+   "assembly": "ASM1196v2",
+   "name": "ruegeria_pomeroyi_dss_3",
+   "description": "Ruegeria pomeroyi DSS-3",
+   "tax_id": "246200",
+   "translation_table": 11
+  },
+  {
+   "accession": "GCF_001579845.1",
+   "assembly": "ASM157984v1",
+   "name": "rugositalea_oryzae",
+   "description": "Rugositalea oryzae",
+   "tax_id": "674703",
+   "translation_table": 11
+  },
+  {
+   "accession": "GCF_029318685.1",
+   "assembly": "ASM2931868v1",
+   "name": "ruminiclostridium_papyrosolvens_dsm_2782",
+   "description": "Ruminiclostridium papyrosolvens DSM 2782",
+   "tax_id": "588581",
+   "translation_table": 11
+  },
+  {
+   "accession": "GCF_049562855.1",
+   "assembly": "ASM4956285v1",
+   "name": "ruminococcus_callidus",
+   "description": "Ruminococcus callidus",
+   "tax_id": "40519",
+   "translation_table": 11
+  },
+  {
+   "accession": "GCF_025152405.1",
+   "assembly": "ASM2515240v1",
+   "name": "ruminococcus_lactaris_atcc_29176",
+   "description": "[Ruminococcus] lactaris ATCC 29176",
+   "tax_id": "471875",
+   "translation_table": 11
+  },
+  {
+   "accession": "GCF_000218895.1",
+   "assembly": "ASM21889v1",
+   "name": "runella_slithyformis_dsm_19594",
+   "description": "Runella slithyformis DSM 19594",
+   "tax_id": "761193",
+   "translation_table": 11
+  },
+  {
+   "accession": "GCF_006542275.1",
+   "assembly": "ASM654227v1",
+   "name": "saccharibacillus_brassicae",
+   "description": "Saccharibacillus brassicae",
+   "tax_id": "2583377",
+   "translation_table": 11
+  },
+  {
+   "accession": "GCF_000023865.1",
+   "assembly": "ASM2386v1",
+   "name": "saccharomonospora_viridis_dsm_43017",
+   "description": "Saccharomonospora viridis DSM 43017",
+   "tax_id": "471857",
+   "translation_table": 11
+  },
+  {
+   "accession": "GCF_000013665.1",
+   "assembly": "ASM1366v1",
+   "name": "saccharophagus_degradans_2_40",
+   "description": "Saccharophagus degradans 2-40",
+   "tax_id": "203122",
+   "translation_table": 11
+  },
+  {
+   "accession": "GCF_049200415.1",
+   "assembly": "ASM4920041v1",
+   "name": "saccharopolyspora_spinosa_nrrl_18395",
+   "description": "Saccharopolyspora spinosa NRRL 18395",
+   "tax_id": "994479",
+   "translation_table": 11
+  },
+  {
+   "accession": "GCF_003367315.1",
+   "assembly": "ASM336731v1",
+   "name": "saccharospirillum_mangrovi",
+   "description": "Saccharospirillum mangrovi",
+   "tax_id": "2161747",
+   "translation_table": 11
+  },
+  {
+   "accession": "GCF_000328705.1",
+   "assembly": "ASM32870v1",
+   "name": "saccharothrix_espanaensis_dsm_44229",
+   "description": "Saccharothrix espanaensis DSM 44229",
+   "tax_id": "1179773",
+   "translation_table": 11
+  },
+  {
+   "accession": "GCF_039724765.1",
+   "assembly": "E37_hybrid",
+   "name": "sagittula_stellata_e_37",
+   "description": "Sagittula stellata E-37",
+   "tax_id": "388399",
+   "translation_table": 11
+  },
+  {
+   "accession": "GCF_001685435.2",
+   "assembly": "ASM168543v3",
+   "name": "salimicrobium_jeotgali",
+   "description": "Salimicrobium jeotgali",
+   "tax_id": "1230341",
+   "translation_table": 11
+  },
+  {
+   "accession": "GCF_003006155.1",
+   "assembly": "ASM300615v1",
+   "name": "salinicola_tamaricis",
+   "description": "Salinicola tamaricis",
+   "tax_id": "1771309",
+   "translation_table": 11
+  },
+  {
+   "accession": "GCF_000507245.1",
+   "assembly": "ASM50724v1",
+   "name": "salinispira_pacifica",
+   "description": "Salinispira pacifica",
+   "tax_id": "1307761",
+   "translation_table": 11
+  },
+  {
+   "accession": "GCF_000016425.1",
+   "assembly": "ASM1642v1",
+   "name": "salinispora_tropica_cnb_440",
+   "description": "Salinispora tropica CNB-440",
+   "tax_id": "369723",
+   "translation_table": 11
+  },
+  {
+   "accession": "GCF_005280275.1",
+   "assembly": "ASM528027v1",
+   "name": "salinivibrio_kushneri",
+   "description": "Salinivibrio kushneri",
+   "tax_id": "1908198",
+   "translation_table": 11
+  },
+  {
+   "accession": "GCF_001969385.1",
+   "assembly": "ASM196938v1",
+   "name": "salipiger_profundus",
+   "description": "Salipiger profundus",
+   "tax_id": "1229727",
+   "translation_table": 11
+  },
+  {
+   "accession": "GCF_000737325.1",
+   "assembly": "ASM73732v2",
+   "name": "sandaracinus_amylolyticus",
+   "description": "Sandaracinus amylolyticus",
+   "tax_id": "927083",
+   "translation_table": 11
+  },
+  {
+   "accession": "GCF_000024925.1",
+   "assembly": "ASM2492v1",
+   "name": "sanguibacter_keddieii_dsm_10542",
+   "description": "Sanguibacter keddieii DSM 10542",
+   "tax_id": "446469",
+   "translation_table": 11
+  },
+  {
+   "accession": "GCF_001042695.1",
+   "assembly": "ASM104269v1",
+   "name": "scardovia_inopinata_jcm_12537",
+   "description": "Scardovia inopinata JCM 12537",
+   "tax_id": "1150468",
+   "translation_table": 11
+  },
+  {
+   "accession": "GCF_031191545.1",
+   "assembly": "ASM3119154v1",
+   "name": "schaalia_odontolytica",
+   "description": "Schaalia odontolytica",
+   "tax_id": "1660",
+   "translation_table": 11
+  },
+  {
+   "accession": "GCF_000024405.1",
+   "assembly": "ASM2440v1",
+   "name": "sebaldella_termitidis_atcc_33386",
+   "description": "Sebaldella termitidis ATCC 33386",
+   "tax_id": "526218",
+   "translation_table": 11
+  },
+  {
+   "accession": "GCF_002117005.1",
+   "assembly": "ASM211700v1",
+   "name": "sedimentisphaera_salicampi",
+   "description": "Sedimentisphaera salicampi",
+   "tax_id": "1941349",
+   "translation_table": 11
+  },
+  {
+   "accession": "GCF_033547095.1",
+   "assembly": "ASM3354709v1",
+   "name": "sediminicoccus_rosea",
+   "description": "Sediminicoccus rosea",
+   "tax_id": "1225128",
+   "translation_table": 11
+  },
+  {
+   "accession": "GCF_000143985.1",
+   "assembly": "ASM14398v1",
+   "name": "sediminispirochaeta_smaragdinae_dsm_11293",
+   "description": "Sediminispirochaeta smaragdinae DSM 11293",
+   "tax_id": "573413",
+   "translation_table": 11
+  },
+  {
+   "accession": "GCF_900637655.1",
+   "assembly": "52295_B01",
+   "name": "segatella_oris",
+   "description": "Segatella oris",
+   "tax_id": "28135",
+   "translation_table": 11
+  },
+  {
+   "accession": "GCF_000092825.1",
+   "assembly": "ASM9282v1",
+   "name": "segniliparus_rotundus_dsm_44985",
+   "description": "Segniliparus rotundus DSM 44985",
+   "tax_id": "640132",
+   "translation_table": 11
+  },
+  {
+   "accession": "GCF_000208405.1",
+   "assembly": "ASM20840v1",
+   "name": "selenomonas_sputigena_atcc_35185",
+   "description": "Selenomonas sputigena ATCC 35185",
+   "tax_id": "546271",
+   "translation_table": 11
+  },
+  {
+   "accession": "GCF_045038405.1",
+   "assembly": "ASM4503840v1",
+   "name": "sellimonas_caecigallum",
+   "description": "Sellimonas caecigallum",
+   "tax_id": "2592333",
+   "translation_table": 11
+  },
+  {
+   "accession": "GCF_006337125.1",
+   "assembly": "ASM633712v1",
+   "name": "serinicoccus_chungangensis",
+   "description": "Serinicoccus chungangensis",
+   "tax_id": "767452",
+   "translation_table": 11
+  },
+  {
+   "accession": "GCF_000828915.1",
+   "assembly": "ASM82891v1",
+   "name": "serpentinimonas_maccroryi",
+   "description": "Serpentinimonas maccroryi",
+   "tax_id": "1458426",
+   "translation_table": 11
+  },
+  {
+   "accession": "GCF_001642805.2",
+   "assembly": "ASM164280v2",
+   "name": "serratia_surfactantfaciens",
+   "description": "Serratia surfactantfaciens",
+   "tax_id": "2741499",
+   "translation_table": 11
+  },
+  {
+   "accession": "GCF_000262305.1",
+   "assembly": "ASM26230v1",
+   "name": "shimwellia_blattae_dsm_4481",
+   "description": "Shimwellia blattae DSM 4481 = NBRC 105725",
+   "tax_id": "630626",
+   "translation_table": 11
+  },
+  {
+   "accession": "GCF_020883495.1",
+   "assembly": "ASM2088349v1",
+   "name": "shinella_zoogloeoides",
+   "description": "Shinella zoogloeoides",
+   "tax_id": "352475",
+   "translation_table": 11
+  },
+  {
+   "accession": "GCF_000025705.1",
+   "assembly": "ASM2570v1",
+   "name": "sideroxydans_lithotrophicus_es_1",
+   "description": "Sideroxydans lithotrophicus ES-1",
+   "tax_id": "580332",
+   "translation_table": 11
+  },
+  {
+   "accession": "GCF_003970735.1",
+   "assembly": "ASM397073v1",
+   "name": "silicimonas_algicola",
+   "description": "Silicimonas algicola",
+   "tax_id": "1826607",
+   "translation_table": 11
+  },
+  {
+   "accession": "GCF_000237205.1",
+   "assembly": "ASM23720v1",
+   "name": "simkania_negevensis_z",
+   "description": "Simkania negevensis Z",
+   "tax_id": "331113",
+   "translation_table": 11
+  },
+  {
+   "accession": "GCF_002951835.1",
+   "assembly": "ASM295183v1",
+   "name": "simonsiella_muelleri_atcc_29453",
+   "description": "Simonsiella muelleri ATCC 29453",
+   "tax_id": "641147",
+   "translation_table": 11
+  },
+  {
+   "accession": "GCF_001577305.1",
+   "assembly": "ASM157730v1",
+   "name": "sinomonas_atrocyanea",
+   "description": "Sinomonas atrocyanea",
+   "tax_id": "37927",
+   "translation_table": 11
+  },
+  {
+   "accession": "GCF_900637575.1",
+   "assembly": "52006_A02",
+   "name": "slackia_heliotrinireducens",
+   "description": "Slackia heliotrinireducens",
+   "tax_id": "84110",
+   "translation_table": 11
+  },
+  {
+   "accession": "GCF_000973085.1",
+   "assembly": "ASM97308v1",
+   "name": "sneathia_vaginalis",
+   "description": "Sneathia vaginalis",
+   "tax_id": "187101",
+   "translation_table": 11
+  },
+  {
+   "accession": "GCF_026409565.1",
+   "assembly": "ASM2640956v1",
+   "name": "sneathiella_aquimaris",
+   "description": "Sneathiella aquimaris",
+   "tax_id": "2599305",
+   "translation_table": 11
+  },
+  {
+   "accession": "GCF_000600005.1",
+   "assembly": "ASM60000v1",
+   "name": "snodgrassella_alvi_wkb2",
+   "description": "Snodgrassella alvi wkB2",
+   "tax_id": "1196094",
+   "translation_table": 11
+  },
+  {
+   "accession": "GCF_000242635.2",
+   "assembly": "ASM24263v3",
+   "name": "solitalea_canadensis_dsm_3403",
+   "description": "Solitalea canadensis DSM 3403",
+   "tax_id": "929556",
+   "translation_table": 11
+  },
+  {
+   "accession": "GCF_036323475.1",
+   "assembly": "ASM3632347v1",
+   "name": "solobacterium_moorei",
+   "description": "Solobacterium moorei",
+   "tax_id": "102148",
+   "translation_table": 11
+  },
+  {
+   "accession": "GCF_000024985.1",
+   "assembly": "ASM2498v1",
+   "name": "sphaerobacter_thermophilus_dsm_20745",
+   "description": "Sphaerobacter thermophilus DSM 20745",
+   "tax_id": "479434",
+   "translation_table": 11
+  },
+  {
+   "accession": "GCF_022869165.1",
+   "assembly": "ASM2286916v1",
+   "name": "sphaerochaeta_associata",
+   "description": "Sphaerochaeta associata",
+   "tax_id": "1129264",
+   "translation_table": 11
+  },
+  {
+   "accession": "GCF_011046555.1",
+   "assembly": "ASM1104655v1",
+   "name": "sphingobacterium_lactis",
+   "description": "Sphingobacterium lactis",
+   "tax_id": "797291",
+   "translation_table": 11
+  },
+  {
+   "accession": "GCF_000091125.1",
+   "assembly": "ASM9112v1",
+   "name": "sphingobium_indicum_ut26s",
+   "description": "Sphingobium indicum UT26S",
+   "tax_id": "452662",
+   "translation_table": 11
+  },
+  {
+   "accession": "GCF_000764535.1",
+   "assembly": "ASM76453v1",
+   "name": "sphingomonas_taxi",
+   "description": "Sphingomonas taxi",
+   "tax_id": "1549858",
+   "translation_table": 11
+  },
+  {
+   "accession": "GCF_000319575.2",
+   "assembly": "ASM31957v2",
+   "name": "spiribacter_salinus_m19_40",
+   "description": "Spiribacter salinus M19-40",
+   "tax_id": "1260251",
+   "translation_table": 11
+  },
+  {
+   "accession": "GCF_000242595.2",
+   "assembly": "ASM24259v3",
+   "name": "spirochaeta_africana_dsm_8902",
+   "description": "Spirochaeta africana DSM 8902",
+   "tax_id": "889378",
+   "translation_table": 11
+  },
+  {
+   "accession": "GCF_011604685.1",
+   "assembly": "ASM1160468v1",
+   "name": "spirosoma_aureum",
+   "description": "Spirosoma aureum",
+   "tax_id": "2692134",
+   "translation_table": 11
+  },
+  {
+   "accession": "GCF_001941975.2",
+   "assembly": "SSP",
+   "name": "sporomusa_sphaeroides_dsm_2875",
+   "description": "Sporomusa sphaeroides DSM 2875",
+   "tax_id": "1337886",
+   "translation_table": 11
+  },
+  {
+   "accession": "GCF_000024545.1",
+   "assembly": "ASM2454v1",
+   "name": "stackebrandtia_nassauensis_dsm_44728",
+   "description": "Stackebrandtia nassauensis DSM 44728",
+   "tax_id": "446470",
+   "translation_table": 11
+  },
+  {
+   "accession": "GCF_028752115.1",
+   "assembly": "ASM2875211v1",
+   "name": "stenotrophomonas_forensis",
+   "description": "Stenotrophomonas forensis",
+   "tax_id": "2871169",
+   "translation_table": 11
+  },
+  {
+   "accession": "GCF_038443385.1",
+   "assembly": "ASM3844338v1",
+   "name": "stieleria_varia",
+   "description": "Stieleria varia",
+   "tax_id": "2528005",
+   "translation_table": 11
+  },
+  {
+   "accession": "GCF_052936015.1",
+   "assembly": "119423",
+   "name": "streptomyces_rosealbus",
+   "description": "Streptomyces rosealbus",
+   "tax_id": "225049",
+   "translation_table": 11
+  },
+  {
+   "accession": "GCF_016028515.1",
+   "assembly": "ASM1602851v1",
+   "name": "stutzerimonas_frequens",
+   "description": "Stutzerimonas frequens",
+   "tax_id": "2968969",
+   "translation_table": 11
+  },
+  {
+   "accession": "GCF_017498545.1",
+   "assembly": "ASM1749854v1",
+   "name": "sulfidibacter_corallicola",
+   "description": "Sulfidibacter corallicola",
+   "tax_id": "2818388",
+   "translation_table": 11
+  },
+  {
+   "accession": "GCF_000297055.2",
+   "assembly": "ASM29705v2",
+   "name": "sulfuricella_denitrificans_skb26",
+   "description": "Sulfuricella denitrificans skB26",
+   "tax_id": "1163617",
+   "translation_table": 11
+  },
+  {
+   "accession": "GCF_000183725.1",
+   "assembly": "ASM18372v1",
+   "name": "sulfuricurvum_kujiense_dsm_16994",
+   "description": "Sulfuricurvum kujiense DSM 16994",
+   "tax_id": "709032",
+   "translation_table": 11
+  },
+  {
+   "accession": "GCF_000021545.1",
+   "assembly": "ASM2154v1",
+   "name": "sulfurihydrogenibium_azorense_az_fu1",
+   "description": "Sulfurihydrogenibium azorense Az-Fu1",
+   "tax_id": "204536",
+   "translation_table": 11
+  },
+  {
+   "accession": "GCF_000242915.1",
+   "assembly": "ASM24291v2",
+   "name": "sulfurimonas_gotlandica_gd1",
+   "description": "Sulfurimonas gotlandica GD1",
+   "tax_id": "929558",
+   "translation_table": 11
+  },
+  {
+   "accession": "GCF_001723605.1",
+   "assembly": "ASM172360v1",
+   "name": "sulfurospirillum_halorespirans_dsm_13726",
+   "description": "Sulfurospirillum halorespirans DSM 13726",
+   "tax_id": "1193502",
+   "translation_table": 11
+  },
+  {
+   "accession": "GCF_002250055.1",
+   "assembly": "ASM225005v1",
+   "name": "sutcliffiella_cohnii",
+   "description": "Sutcliffiella cohnii",
+   "tax_id": "33932",
+   "translation_table": 11
+  },
+  {
+   "accession": "GCF_000009905.1",
+   "assembly": "ASM990v1",
+   "name": "symbiobacterium_thermophilum_iam_14863",
+   "description": "Symbiobacterium thermophilum IAM 14863",
+   "tax_id": "292459",
+   "translation_table": 11
+  },
+  {
+   "accession": "GCF_019797845.1",
+   "assembly": "ASM1979784v1",
+   "name": "symbiopectobacterium_purcellii",
+   "description": "Symbiopectobacterium purcellii",
+   "tax_id": "2871826",
+   "translation_table": 11
+  },
+  {
+   "accession": "GCF_007747995.1",
+   "assembly": "ASM774799v1",
+   "name": "symmachiella_dynata",
+   "description": "Symmachiella dynata",
+   "tax_id": "2527995",
+   "translation_table": 11
+  },
+  {
+   "accession": "GCF_022984195.1",
+   "assembly": "ASM2298419v1",
+   "name": "synechococcus_elongatus_pcc_6301",
+   "description": "Synechococcus elongatus PCC 6301",
+   "tax_id": "269084",
+   "translation_table": 11
+  },
+  {
+   "accession": "GCF_000014965.1",
+   "assembly": "ASM1496v1",
+   "name": "syntrophobacter_fumaroxidans_mpob",
+   "description": "Syntrophobacter fumaroxidans MPOB",
+   "tax_id": "335543",
+   "translation_table": 11
+  },
+  {
+   "accession": "GCF_000190635.1",
+   "assembly": "ASM19063v1",
+   "name": "syntrophobotulus_glycolicus_dsm_8271",
+   "description": "Syntrophobotulus glycolicus DSM 8271",
+   "tax_id": "645991",
+   "translation_table": 11
+  },
+  {
+   "accession": "GCF_000014725.1",
+   "assembly": "ASM1472v1",
+   "name": "syntrophomonas_wolfei_subsp_wolfei",
+   "description": "Syntrophomonas wolfei subsp. wolfei str. Goettingen G311",
+   "tax_id": "335541",
+   "translation_table": 11
+  },
+  {
+   "accession": "GCF_000092405.1",
+   "assembly": "ASM9240v1",
+   "name": "syntrophothermus_lipocalidus_dsm_12680",
+   "description": "Syntrophothermus lipocalidus DSM 12680",
+   "tax_id": "643648",
+   "translation_table": 11
+  },
+  {
+   "accession": "GCF_000013405.1",
+   "assembly": "ASM1340v1",
+   "name": "syntrophus_aciditrophicus_sb",
+   "description": "Syntrophus aciditrophicus SB",
+   "tax_id": "56780",
+   "translation_table": 11
+  },
+  {
+   "accession": "GCF_002163585.1",
+   "assembly": "ASM216358v1",
+   "name": "tatumella_citrea",
+   "description": "Tatumella citrea",
+   "tax_id": "53336",
+   "translation_table": 11
+  },
+  {
+   "accession": "GCF_900637125.1",
+   "assembly": "48853_G02",
+   "name": "taylorella_equigenitalis_atcc_35865",
+   "description": "Taylorella equigenitalis ATCC 35865",
+   "tax_id": "743973",
+   "translation_table": 11
+  },
+  {
+   "accession": "GCF_029223865.1",
+   "assembly": "ASM2922386v1",
+   "name": "telluria_mixta",
+   "description": "Telluria mixta",
+   "tax_id": "34071",
+   "translation_table": 11
+  },
+  {
+   "accession": "GCF_900119795.1",
+   "assembly": "MARIT_PRJEB17743",
+   "name": "tenacibaculum_maritimum_ncimb_2154",
+   "description": "Tenacibaculum maritimum NCIMB 2154",
+   "tax_id": "1349785",
+   "translation_table": 11
+  },
+  {
+   "accession": "GCF_000213235.1",
+   "assembly": "ASM21323v1",
+   "name": "tepidanaerobacter_acetatoxydans_re1",
+   "description": "Tepidanaerobacter acetatoxydans Re1",
+   "tax_id": "1209989",
+   "translation_table": 11
+  },
+  {
+   "accession": "GCF_008838325.1",
+   "assembly": "ASM883832v1",
+   "name": "tepidiforma_bonchosmolovskayae",
+   "description": "Tepidiforma bonchosmolovskayae",
+   "tax_id": "2601677",
+   "translation_table": 11
+  },
+  {
+   "accession": "GCF_020162115.1",
+   "assembly": "ASM2016211v1",
+   "name": "tepidimonas_taiwanensis",
+   "description": "Tepidimonas taiwanensis",
+   "tax_id": "307486",
+   "translation_table": 11
+  },
+  {
+   "accession": "GCF_037935975.1",
+   "assembly": "ASM3793597v1",
+   "name": "teredinibacter_turnerae",
+   "description": "Teredinibacter turnerae",
+   "tax_id": "2426",
+   "translation_table": 11
+  },
+  {
+   "accession": "GCF_038725785.1",
+   "assembly": "ASM3872578v1",
+   "name": "termitidicoccus_mucosus",
+   "description": "Termitidicoccus mucosus",
+   "tax_id": "1184151",
+   "translation_table": 11
+  },
+  {
+   "accession": "GCF_000265425.1",
+   "assembly": "ASM26542v1",
+   "name": "terriglobus_roseus_dsm_18391",
+   "description": "Terriglobus roseus DSM 18391",
+   "tax_id": "926566",
+   "translation_table": 11
+  },
+  {
+   "accession": "GCF_032598785.1",
+   "assembly": "ASM3259878v1",
+   "name": "terrisporobacter_petrolearius",
+   "description": "Terrisporobacter petrolearius",
+   "tax_id": "1460447",
+   "translation_table": 11
+  },
+  {
+   "accession": "GCF_001997295.1",
+   "assembly": "ASM199729v1",
+   "name": "tessaracoccus_flavus",
+   "description": "Tessaracoccus flavus",
+   "tax_id": "1610493",
+   "translation_table": 11
+  },
+  {
+   "accession": "GCF_003795145.1",
+   "assembly": "ASM379514v1",
+   "name": "tetragenococcus_koreensis",
+   "description": "Tetragenococcus koreensis",
+   "tax_id": "290335",
+   "translation_table": 11
+  },
+  {
+   "accession": "GCF_000355675.1",
+   "assembly": "ASM35567v1",
+   "name": "thalassolituus_oleivorans_mil_1",
+   "description": "Thalassolituus oleivorans MIL-1",
+   "tax_id": "1298593",
+   "translation_table": 11
+  },
+  {
+   "accession": "GCF_000300235.2",
+   "assembly": "ASM30023v2",
+   "name": "thalassospira_xiamenensis_m_5",
+   "description": "Thalassospira xiamenensis M-5 = DSM 17429",
+   "tax_id": "1123366",
+   "translation_table": 11
+  },
+  {
+   "accession": "GCF_030295935.1",
+   "assembly": "ASM3029593v1",
+   "name": "thalassotalea_piscium",
+   "description": "Thalassotalea piscium",
+   "tax_id": "1230533",
+   "translation_table": 11
+  },
+  {
+   "accession": "GCF_003030465.1",
+   "assembly": "ASM303046v1",
+   "name": "thauera_aromatica_k172",
+   "description": "Thauera aromatica K172",
+   "tax_id": "44139",
+   "translation_table": 11
+  },
+  {
+   "accession": "GCF_000184705.1",
+   "assembly": "ASM18470v1",
+   "name": "thermaerobacter_marianensis_dsm_12885",
+   "description": "Thermaerobacter marianensis DSM 12885",
+   "tax_id": "644966",
+   "translation_table": 11
+  },
+  {
+   "accession": "GCF_000024905.1",
+   "assembly": "ASM2490v1",
+   "name": "thermanaerovibrio_acidaminovorans_dsm_6589",
+   "description": "Thermanaerovibrio acidaminovorans DSM 6589",
+   "tax_id": "525903",
+   "translation_table": 11
+  },
+  {
+   "accession": "GCF_048300925.1",
+   "assembly": "TTP_v4",
+   "name": "thermithiobacillus_tepidarius_dsm_3134",
+   "description": "Thermithiobacillus tepidarius DSM 3134",
+   "tax_id": "1123368",
+   "translation_table": 11
+  },
+  {
+   "accession": "GCF_000019085.1",
+   "assembly": "ASM1908v1",
+   "name": "thermoanaerobacter_pseudethanolicus_atcc_33223",
+   "description": "Thermoanaerobacter pseudethanolicus ATCC 33223",
+   "tax_id": "340099",
+   "translation_table": 11
+  },
+  {
+   "accession": "GCF_000189775.2",
+   "assembly": "ASM18977v3",
+   "name": "thermoanaerobacterium_xylanolyticum_lx_11",
+   "description": "Thermoanaerobacterium xylanolyticum LX-11",
+   "tax_id": "858215",
+   "translation_table": 11
+  },
+  {
+   "accession": "GCF_000227705.2",
+   "assembly": "ASM22770v3",
+   "name": "thermobacillus_composti_kwc4",
+   "description": "Thermobacillus composti KWC4",
+   "tax_id": "717605",
+   "translation_table": 11
+  },
+  {
+   "accession": "GCF_000025005.1",
+   "assembly": "ASM2500v1",
+   "name": "thermobaculum_terrenum_atcc_baa",
+   "description": "Thermobaculum terrenum ATCC BAA-798",
+   "tax_id": "525904",
+   "translation_table": 11
+  },
+  {
+   "accession": "GCF_003574835.2",
+   "assembly": "ASM357483v2",
+   "name": "thermobifida_halotolerans",
+   "description": "Thermobifida halotolerans",
+   "tax_id": "483545",
+   "translation_table": 11
+  },
+  {
+   "accession": "GCF_000092645.1",
+   "assembly": "ASM9264v1",
+   "name": "thermobispora_bispora_dsm_43833",
+   "description": "Thermobispora bispora DSM 43833",
+   "tax_id": "469371",
+   "translation_table": 11
+  },
+  {
+   "accession": "GCF_000331995.1",
+   "assembly": "ASM33199v1",
+   "name": "thermoclostridium_stercorarium_subsp_stercorarium",
+   "description": "Thermoclostridium stercorarium subsp. stercorarium DSM 8532",
+   "tax_id": "1121335",
+   "translation_table": 11
+  },
+  {
+   "accession": "GCF_000217795.1",
+   "assembly": "ASM21779v1",
+   "name": "thermodesulfatator_indicus_dsm_15286",
+   "description": "Thermodesulfatator indicus DSM 15286",
+   "tax_id": "667014",
+   "translation_table": 11
+  },
+  {
+   "accession": "GCF_000734015.1",
+   "assembly": "ASM73401v1",
+   "name": "thermodesulfobacterium_commune_dsm_2178",
+   "description": "Thermodesulfobacterium commune DSM 2178",
+   "tax_id": "289377",
+   "translation_table": 11
+  },
+  {
+   "accession": "GCF_000212395.1",
+   "assembly": "ASM21239v1",
+   "name": "thermodesulfobium_narugense_dsm_14796",
+   "description": "Thermodesulfobium narugense DSM 14796",
+   "tax_id": "747365",
+   "translation_table": 11
+  },
+  {
+   "accession": "GCF_000020985.1",
+   "assembly": "ASM2098v1",
+   "name": "thermodesulfovibrio_yellowstonii_dsm_11347",
+   "description": "Thermodesulfovibrio yellowstonii DSM 11347",
+   "tax_id": "289376",
+   "translation_table": 11
+  },
+  {
+   "accession": "GCF_013177315.1",
+   "assembly": "ASM1317731v1",
+   "name": "thermoleptolyngbya_sichuanensis_a183",
+   "description": "Thermoleptolyngbya sichuanensis A183",
+   "tax_id": "2737172",
+   "translation_table": 11
+  },
+  {
+   "accession": "GCF_000024385.1",
+   "assembly": "ASM2438v1",
+   "name": "thermomonospora_curvata_dsm_43183",
+   "description": "Thermomonospora curvata DSM 43183",
+   "tax_id": "471852",
+   "translation_table": 11
+  },
+  {
+   "accession": "GCF_000144645.1",
+   "assembly": "ASM14464v1",
+   "name": "thermosediminibacter_oceani_dsm_16646",
+   "description": "Thermosediminibacter oceani DSM 16646",
+   "tax_id": "555079",
+   "translation_table": 11
+  },
+  {
+   "accession": "GCF_000016905.1",
+   "assembly": "ASM1690v1",
+   "name": "thermosipho_melanesiensis_bi429",
+   "description": "Thermosipho melanesiensis BI429",
+   "tax_id": "391009",
+   "translation_table": 11
+  },
+  {
+   "accession": "GCF_011207455.1",
+   "assembly": "ASM1120745v1",
+   "name": "thermosulfuriphilus_ammonigenes",
+   "description": "Thermosulfuriphilus ammonigenes",
+   "tax_id": "1936021",
+   "translation_table": 11
+  },
+  {
+   "accession": "GCF_000011345.1",
+   "assembly": "ASM1134v1",
+   "name": "thermosynechococcus_vestitus_bp_1",
+   "description": "Thermosynechococcus vestitus BP-1",
+   "tax_id": "197221",
+   "translation_table": 11
+  },
+  {
+   "accession": "GCF_000321415.2",
+   "assembly": "ASM32141v2",
+   "name": "thioalkalivibrio_nitratireducens_dsm_14787",
+   "description": "Thioalkalivibrio nitratireducens DSM 14787",
+   "tax_id": "1255043",
+   "translation_table": 11
+  },
+  {
+   "accession": "GCF_001940525.2",
+   "assembly": "ASM194052v2",
+   "name": "thioclava_nitratireducens",
+   "description": "Thioclava nitratireducens",
+   "tax_id": "1915078",
+   "translation_table": 11
+  },
+  {
+   "accession": "GCF_000327045.1",
+   "assembly": "ASM32704v1",
+   "name": "thioflavicoccus_mobilis_8321",
+   "description": "Thioflavicoccus mobilis 8321",
+   "tax_id": "765912",
+   "translation_table": 11
+  },
+  {
+   "accession": "GCF_004293625.1",
+   "assembly": "ASM429362v1",
+   "name": "thiomicrorhabdus_indica",
+   "description": "Thiomicrorhabdus indica",
+   "tax_id": "2267253",
+   "translation_table": 11
+  },
+  {
+   "accession": "GCF_000214825.1",
+   "assembly": "ASM21482v1",
+   "name": "thiomicrospira_cyclica_alm1",
+   "description": "Thiomicrospira cyclica ALM1",
+   "tax_id": "717773",
+   "translation_table": 11
+  },
+  {
+   "accession": "GCF_002028405.1",
+   "assembly": "ASM202840v1",
+   "name": "thiomonas_intermedia",
+   "description": "Thiomonas intermedia",
+   "tax_id": "926",
+   "translation_table": 11
+  },
+  {
+   "accession": "GCF_036208045.1",
+   "assembly": "ASM3620804v1",
+   "name": "thiorhodovibrio_winogradskyi",
+   "description": "Thiorhodovibrio winogradskyi",
+   "tax_id": "77007",
+   "translation_table": 11
+  },
+  {
+   "accession": "GCF_025149465.1",
+   "assembly": "ASM2514946v1",
+   "name": "thomasclavelia_spiroformis_dsm_1552",
+   "description": "Thomasclavelia spiroformis DSM 1552",
+   "tax_id": "428126",
+   "translation_table": 11
+  },
+  {
+   "accession": "GCF_000023065.1",
+   "assembly": "ASM2306v1",
+   "name": "tolumonas_auensis_dsm_9187",
+   "description": "Tolumonas auensis DSM 9187",
+   "tax_id": "595494",
+   "translation_table": 11
+  },
+  {
+   "accession": "GCF_000020385.1",
+   "assembly": "ASM2038v1",
+   "name": "trichlorobacter_lovleyi_sz",
+   "description": "Trichlorobacter lovleyi SZ",
+   "tax_id": "398767",
+   "translation_table": 11
+  },
+  {
+   "accession": "GCF_000092425.1",
+   "assembly": "ASM9242v1",
+   "name": "truepera_radiovictrix_dsm_17093",
+   "description": "Truepera radiovictrix DSM 17093",
+   "tax_id": "649638",
+   "translation_table": 11
+  },
+  {
+   "accession": "GCF_000092225.1",
+   "assembly": "ASM9222v1",
+   "name": "tsukamurella_paurometabola_dsm_20162",
+   "description": "Tsukamurella paurometabola DSM 20162",
+   "tax_id": "521096",
+   "translation_table": 11
+  },
+  {
+   "accession": "GCF_016126655.1",
+   "assembly": "ASM1612665v1",
+   "name": "tuanshanicoccus_lijuaniae",
+   "description": "Tuanshanicoccus lijuaniae",
+   "tax_id": "2774330",
+   "translation_table": 11
+  },
+  {
+   "accession": "GCF_000266885.1",
+   "assembly": "ASM26688v1",
+   "name": "turneriella_parva_dsm_21527",
+   "description": "Turneriella parva DSM 21527",
+   "tax_id": "869212",
+   "translation_table": 11
+  },
+  {
+   "accession": "GCF_007747215.1",
+   "assembly": "ASM774721v1",
+   "name": "urbifossiella_limnaea",
+   "description": "Urbifossiella limnaea",
+   "tax_id": "2528023",
+   "translation_table": 11
+  },
+  {
+   "accession": "GCF_014397115.1",
+   "assembly": "ASM1439711v1",
+   "name": "vagococcus_carniphilus",
+   "description": "Vagococcus carniphilus",
+   "tax_id": "218144",
+   "translation_table": 11
+  },
+  {
+   "accession": "GCF_002355335.1",
+   "assembly": "ASM235533v1",
+   "name": "variibacter_gotjawalensis",
+   "description": "Variibacter gotjawalensis",
+   "tax_id": "1333996",
+   "translation_table": 11
+  },
+  {
+   "accession": "GCF_048305125.1",
+   "assembly": "ASM4830512v1",
+   "name": "variovorax_paradoxus_nbrc_15149",
+   "description": "Variovorax paradoxus NBRC 15149",
+   "tax_id": "1321610",
+   "translation_table": 11
+  },
+  {
+   "accession": "GCF_000015565.1",
+   "assembly": "ASM1556v1",
+   "name": "verminephrobacter_eiseniae_ef01_2",
+   "description": "Verminephrobacter eiseniae EF01-2",
+   "tax_id": "391735",
+   "translation_table": 11
+  },
+  {
+   "accession": "GCF_026013645.1",
+   "assembly": "ASM2601364v1",
+   "name": "virgibacillus_natechei",
+   "description": "Virgibacillus natechei",
+   "tax_id": "1216297",
+   "translation_table": 11
+  },
+  {
+   "accession": "GCF_022870945.1",
+   "assembly": "ASM2287094v1",
+   "name": "vitreoscilla_stercoraria",
+   "description": "Vitreoscilla stercoraria",
+   "tax_id": "61",
+   "translation_table": 11
+  },
+  {
+   "accession": "GCF_000092785.1",
+   "assembly": "ASM9278v1",
+   "name": "waddlia_chondrophila_wsu_86",
+   "description": "Waddlia chondrophila WSU 86-1044",
+   "tax_id": "716544",
+   "translation_table": 11
+  },
+  {
+   "accession": "GCF_900637795.1",
+   "assembly": "52592_H02",
+   "name": "weeksella_virosa",
+   "description": "Weeksella virosa",
+   "tax_id": "1014",
+   "translation_table": 11
+  },
+  {
+   "accession": "GCF_018394055.1",
+   "assembly": "ASM1839405v1",
+   "name": "weissella_ceti",
+   "description": "Weissella ceti",
+   "tax_id": "759620",
+   "translation_table": 11
+  },
+  {
+   "accession": "GCF_000184345.1",
+   "assembly": "ASM18434v2",
+   "name": "winmispira_thermophila_dsm_6578",
+   "description": "Winmispira thermophila DSM 6578",
+   "tax_id": "869211",
+   "translation_table": 11
+  },
+  {
+   "accession": "GCF_900637325.1",
+   "assembly": "50569_E01",
+   "name": "wolinella_succinogenes",
+   "description": "Wolinella succinogenes",
+   "tax_id": "844",
+   "translation_table": 11
+  },
+  {
+   "accession": "GCF_900183975.1",
+   "assembly": "PD885.1",
+   "name": "xanthomonas_fragariae",
+   "description": "Xanthomonas fragariae",
+   "tax_id": "48664",
+   "translation_table": 11
+  },
+  {
+   "accession": "GCF_000968195.1",
+   "assembly": "ASM96819v1",
+   "name": "xenorhabdus_doucetiae",
+   "description": "Xenorhabdus doucetiae",
+   "tax_id": "351671",
+   "translation_table": 11
+  },
+  {
+   "accession": "GCF_017945865.1",
+   "assembly": "ASM1794586v1",
+   "name": "xiamenia_xianingshaonis",
+   "description": "Xiamenia xianingshaonis",
+   "tax_id": "2682776",
+   "translation_table": 11
+  },
+  {
+   "accession": "GCF_000025925.1",
+   "assembly": "ASM2592v1",
+   "name": "xylanibacter_ruminicola_23",
+   "description": "Xylanibacter ruminicola 23",
+   "tax_id": "264731",
+   "translation_table": 11
+  },
+  {
+   "accession": "GCF_013177435.1",
+   "assembly": "ASM1317743v1",
+   "name": "xylella_taiwanensis",
+   "description": "Xylella taiwanensis",
+   "tax_id": "1444770",
+   "translation_table": 11
+  },
+  {
+   "accession": "GCF_000973105.1",
+   "assembly": "ASM97310v1",
+   "name": "zobellia_galactanivorans",
+   "description": "Zobellia galactanivorans",
+   "tax_id": "63186",
+   "translation_table": 11
+  },
+  {
+   "accession": "GCF_003610015.1",
+   "assembly": "ASM361001v1",
+   "name": "zymobacter_palmae",
+   "description": "Zymobacter palmae",
+   "tax_id": "33074",
+   "translation_table": 11
+  }
+ ]
+}

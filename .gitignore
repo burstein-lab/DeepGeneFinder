@@ -1,0 +1,35 @@
+# Data, results, builds - not versioned
+/work/
+/data/
+/outputs/
+/cache/
+/predictions/
+# models: the manifest and the default model are in git; the other models are downloaded separately
+/models/*
+!/models/MANIFEST.sha256
+!/models/LICENSE.md
+!/models/genemodel/
+/models/genemodel/*
+!/models/genemodel/lean_cl1_edge.pt
+!/models/genemodel/lean_cl1_edge.thresholds.json
+!/models/genemodel/lean_cl1_edge.reranker.bin
+!/models/genemodel/lean_cl1_edge.reranker.pkl
+!/models/genemodel/lean_cl1_edge.partial/
+gene_finder_cpp/build*/
+__pycache__/
+*.pyc
+.pytest_cache/
+.ruff_cache/
+*.log
+._*
+.DS_Store
+*.xlsx
+
+
+# packaging build artefacts
+*.egg-info/
+/build/
+/dist/
+
+# local environments, secrets, tool state
+.venv/

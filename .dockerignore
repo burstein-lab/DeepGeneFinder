@@ -1,0 +1,46 @@
+# Keep the Docker build context small: only the package source, the C++ engine source and scripts/ are needed. Everything below is huge, regenerated, or mounted at runtime.
+#
+# NOTE: .dockerignore patterns are anchored at the context root. Patterns meant for any depth must start with `**/`.
+
+# Version control / tooling
+.git
+**/.git
+.gitignore
+
+# Large data, caches and run artifacts (mounted or regenerated; never baked in)
+work
+outputs
+cache
+predictions
+models
+build
+**/*.log
+
+# Big binary artifacts, wherever they sit
+**/*.pt
+**/*.engine
+**/*.onnx
+**/*.npz
+**/*.h5
+**/*.hdf5
+
+# C++ build trees (build/ and every build_*/ variant; the image configures its own)
+gene_finder_cpp/build*
+
+# Python build/caches
+**/__pycache__
+**/*.py[cod]
+**/*.egg-info
+**/.pytest_cache
+**/.ruff_cache
+.venv
+venv
+dist
+
+# OS litter (macOS resource forks on exFAT, Finder files)
+**/._*
+**/.DS_Store
+
+# Wiki / tests aren't needed in the runtime image
+wiki
+tests

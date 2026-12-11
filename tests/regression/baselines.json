@@ -1,0 +1,1272 @@
+{
+ "schema": 1,
+ "note": "Regression baselines for `gene-finder regression` (wiki/Testing.md). Rewrite only with --record, deliberately, when an intended change lands.",
+ "quick": {
+  "checks": {
+   "identity/lean_cl1_edge": {
+    "genome/input_sha256": {
+     "value": "519cb8bfe36be1abc9f787da2c045ec350120f942a3fe1641bebc4323271b9f7",
+     "tol": 0.0,
+     "mode": "exact"
+    },
+    "genome_complete/gff3": {
+     "value": "f9f256a50c004e06f1af70433940968fb8efef4f9c9b3bb01ffa43ef2c402b2b",
+     "tol": 0.0,
+     "mode": "exact"
+    },
+    "genome_complete/faa": {
+     "value": "edf5a55251738cdb7a961928388382d84ae8ba224c4b77b6916795994b444d14",
+     "tol": 0.0,
+     "mode": "exact"
+    },
+    "genome_complete/ffn": {
+     "value": "5b6faccac3599130a109dc3724a5da5ef45f80ccea07a721491464380e75fa4d",
+     "tol": 0.0,
+     "mode": "exact"
+    },
+    "genome_partial/gff3": {
+     "value": "f9f256a50c004e06f1af70433940968fb8efef4f9c9b3bb01ffa43ef2c402b2b",
+     "tol": 0.0,
+     "mode": "exact"
+    },
+    "genome_partial/faa": {
+     "value": "edf5a55251738cdb7a961928388382d84ae8ba224c4b77b6916795994b444d14",
+     "tol": 0.0,
+     "mode": "exact"
+    },
+    "genome_partial/ffn": {
+     "value": "5b6faccac3599130a109dc3724a5da5ef45f80ccea07a721491464380e75fa4d",
+     "tol": 0.0,
+     "mode": "exact"
+    },
+    "meta300/input_sha256": {
+     "value": "6ad02b9c09f0c163c2bd1a7408ec474160c533ae4e61596ffd7c929e95204ad2",
+     "tol": 0.0,
+     "mode": "exact"
+    },
+    "meta300_complete/gff3": {
+     "value": "e7d05bd1d1e49f5b9667f6deb0a0c0b1391a089628e1816eaebc2063b1fbcd1e",
+     "tol": 0.0,
+     "mode": "exact"
+    },
+    "meta300_complete/faa": {
+     "value": "f89ac5159407bd2bf2bd520961a2c1757fb03d8453bbafda26c3351613d2f8fd",
+     "tol": 0.0,
+     "mode": "exact"
+    },
+    "meta300_complete/ffn": {
+     "value": "52d71f737d8ad9c023f5306dabc08d4daf235f29178d655cec1d9742831b211d",
+     "tol": 0.0,
+     "mode": "exact"
+    },
+    "meta300_partial/gff3": {
+     "value": "93692ddc7129a6ffab46a5917629009288a3df6e7adcdc40bb4eba414782cbc2",
+     "tol": 0.0,
+     "mode": "exact"
+    },
+    "meta300_partial/faa": {
+     "value": "6aa2ce81f691e82d68234520037428cf6a2bf7b67f26263c12ad86abc72c36ae",
+     "tol": 0.0,
+     "mode": "exact"
+    },
+    "meta300_partial/ffn": {
+     "value": "410c295146fbb417fa3a7dd7af2da8516d411007511c41edaceb8ef5125348c0",
+     "tol": 0.0,
+     "mode": "exact"
+    },
+    "golden/input_sha256": {
+     "value": "bf24d58541ba6c4d262e7684854f9a5cb02954c8f73f2afb48f85396d57f3eb7",
+     "tol": 0.0,
+     "mode": "exact"
+    },
+    "golden_complete/gff3": {
+     "value": "b7519e27b9417a8f8c97e6824469d0f46a4650ef461bc950e6e0c9579439bf7a",
+     "tol": 0.0,
+     "mode": "exact"
+    },
+    "golden_complete/faa": {
+     "value": "94dc4d30fbab5668881372f2fd5b73540d90d42d519fcc34db340fad767c1546",
+     "tol": 0.0,
+     "mode": "exact"
+    },
+    "golden_complete/ffn": {
+     "value": "367cdb8f4e24402f809a1b9a6a801480479b247248aa2ef8c5e129f15c0d2e71",
+     "tol": 0.0,
+     "mode": "exact"
+    },
+    "golden_partial/gff3": {
+     "value": "eff2d09b2f19ff31b59e6a32224598c01fb70261e3803a29f0372a738903d83c",
+     "tol": 0.0,
+     "mode": "exact"
+    },
+    "golden_partial/faa": {
+     "value": "b2ea3fde98c9838aebe3a7c571724a17a2962c0c4fbc9ef90a5ee10681ecf878",
+     "tol": 0.0,
+     "mode": "exact"
+    },
+    "golden_partial/ffn": {
+     "value": "8147dc5f01713f33b8941b759bf6a6a55a9bcfa267fb1471bc0dc91592f9bc01",
+     "tol": 0.0,
+     "mode": "exact"
+    }
+   },
+   "gcode_cpp_cpu": {
+    "picks": {
+     "value": {
+      "phage/NC_000866.4": 11,
+      "phage/NC_000924.1": 11,
+      "phage/NC_000929.1": 11,
+      "phage/NC_000935.1": 11,
+      "phage/NC_001317.1": 11,
+      "phage/NC_001335.1": 11,
+      "phage/NC_001416.1": 11,
+      "phage/NC_001421.2": 11,
+      "phage/NC_001422.1": 11,
+      "phage/NC_001423.1": 11,
+      "phage/NC_001604.1": 11,
+      "phage/NC_001609.1": 11,
+      "phage/NC_001697.1": 11,
+      "phage/NC_001835.1": 11,
+      "phage/NC_001884.1": 11,
+      "phage/NC_001895.1": 11,
+      "phage/NC_001900.2": 11,
+      "phage/NC_001901.1": 11,
+      "phage/NC_002166.1": 11,
+      "phage/NC_002167.1": 11,
+      "phage/NC_002371.2": 11,
+      "phage/NC_003298.1": 11,
+      "phage/NC_004165.1": 11,
+      "phage/NC_004166.2": 11,
+      "phage/NC_004167.1": 11,
+      "phage/NC_004629.1": 11,
+      "phage/NC_004928.1": 11,
+      "phage/NC_005045.1": 11,
+      "phage/NC_005083.2": 11,
+      "phage/NC_005856.1": 11,
+      "phage/NC_005859.1": 11,
+      "phage/NC_011048.1": 11,
+      "phage/NC_011421.1": 11,
+      "phage/NC_013594.1": 11,
+      "phage/NC_021190.1": 11,
+      "phage/NC_027399.1": 11,
+      "phage/NC_029080.1": 11,
+      "phage/NC_049977.1": 11,
+      "phage/NC_054907.1": 11,
+      "phage/NC_054931.1": 11,
+      "t4/GCF_000008205.1": 4,
+      "t4/GCF_000008305.1": 4,
+      "t4/GCF_000008365.1": 4,
+      "t4/GCF_000011225.1": 4,
+      "t4/GCF_000012765.1": 4,
+      "t4/GCF_000025845.1": 4,
+      "t4/GCF_000026765.1": 4,
+      "t4/GCF_000183365.1": 4,
+      "t4/GCF_000183385.1": 4,
+      "t4/GCF_000186005.1": 4,
+      "t4/GCF_000400935.1": 4,
+      "t4/GCF_000400955.1": 4,
+      "t4/GCF_000439435.1": 4,
+      "t4/GCF_000524555.1": 4,
+      "t4/GCF_000565215.1": 4,
+      "t4/GCF_000723365.1": 4,
+      "t4/GCF_000767725.1": 4,
+      "t4/GCF_000815065.1": 4,
+      "t4/GCF_000828855.1": 4,
+      "t4/GCF_000941075.1": 4,
+      "t25/GCF_018420025.1": 25,
+      "t25/GCF_021057185.1": 25,
+      "t25/GCA_003638805.1": 25,
+      "t25/GCA_003638815.1": 25,
+      "t25/GCA_010119095.1": 25,
+      "t11/acidipropionibacterium_acidipropionici": 11,
+      "t11/acidithiobacillus_ferrooxidans_atcc_23270": 11,
+      "t11/acidobacterium_capsulatum_atcc_51196": 11,
+      "t11/acidocella_aluminiidurans": 11,
+      "t11/actinobacillus_succinogenes_130z": 11,
+      "t11/actinomadura_parvosata_subsp_kistnae": 11,
+      "t11/advenella_mimigardefordensis_dpn7": 11,
+      "t11/alkalitalea_saponilacus": 11,
+      "t11/amycolatopsis_bartoniae": 11,
+      "t11/aromatoleum_bremense": 11,
+      "t11/aureliella_helgolandensis": 11,
+      "t11/brachyspira_murdochii_dsm_12563": 11,
+      "t11/caldimonas_brevitalea": 11,
+      "t11/cardiobacterium_hominis": 11,
+      "t11/catenibacterium_mitsuokai": 11,
+      "t11/clostridium_diolis": 11,
+      "t11/clostridium_innocuum": 11,
+      "t11/cobetia_marina": 11,
+      "t11/companilactobacillus_zhachilii": 11,
+      "t11/coprothermobacter_proteolyticus_dsm_5265": 11
+     },
+     "tol": 0.0,
+     "mode": "exact"
+    },
+    "n_expected_table": {
+     "value": 85,
+     "tol": 0.0,
+     "mode": "exact"
+    }
+   },
+   "gcode_cpp_gpu": {
+    "picks": {
+     "value": {
+      "phage/NC_000866.4": 11,
+      "phage/NC_000924.1": 11,
+      "phage/NC_000929.1": 11,
+      "phage/NC_000935.1": 11,
+      "phage/NC_001317.1": 11,
+      "phage/NC_001335.1": 11,
+      "phage/NC_001416.1": 11,
+      "phage/NC_001421.2": 11,
+      "phage/NC_001422.1": 11,
+      "phage/NC_001423.1": 11,
+      "phage/NC_001604.1": 11,
+      "phage/NC_001609.1": 11,
+      "phage/NC_001697.1": 11,
+      "phage/NC_001835.1": 11,
+      "phage/NC_001884.1": 11,
+      "phage/NC_001895.1": 11,
+      "phage/NC_001900.2": 11,
+      "phage/NC_001901.1": 11,
+      "phage/NC_002166.1": 11,
+      "phage/NC_002167.1": 11,
+      "phage/NC_002371.2": 11,
+      "phage/NC_003298.1": 11,
+      "phage/NC_004165.1": 11,
+      "phage/NC_004166.2": 11,
+      "phage/NC_004167.1": 11,
+      "phage/NC_004629.1": 11,
+      "phage/NC_004928.1": 11,
+      "phage/NC_005045.1": 11,
+      "phage/NC_005083.2": 11,
+      "phage/NC_005856.1": 11,
+      "phage/NC_005859.1": 11,
+      "phage/NC_011048.1": 11,
+      "phage/NC_011421.1": 11,
+      "phage/NC_013594.1": 11,
+      "phage/NC_021190.1": 11,
+      "phage/NC_027399.1": 11,
+      "phage/NC_029080.1": 11,
+      "phage/NC_049977.1": 11,
+      "phage/NC_054907.1": 11,
+      "phage/NC_054931.1": 11,
+      "t4/GCF_000008205.1": 4,
+      "t4/GCF_000008305.1": 4,
+      "t4/GCF_000008365.1": 4,
+      "t4/GCF_000011225.1": 4,
+      "t4/GCF_000012765.1": 4,
+      "t4/GCF_000025845.1": 4,
+      "t4/GCF_000026765.1": 4,
+      "t4/GCF_000183365.1": 4,
+      "t4/GCF_000183385.1": 4,
+      "t4/GCF_000186005.1": 4,
+      "t4/GCF_000400935.1": 4,
+      "t4/GCF_000400955.1": 4,
+      "t4/GCF_000439435.1": 4,
+      "t4/GCF_000524555.1": 4,
+      "t4/GCF_000565215.1": 4,
+      "t4/GCF_000723365.1": 4,
+      "t4/GCF_000767725.1": 4,
+      "t4/GCF_000815065.1": 4,
+      "t4/GCF_000828855.1": 4,
+      "t4/GCF_000941075.1": 4,
+      "t25/GCF_018420025.1": 25,
+      "t25/GCF_021057185.1": 25,
+      "t25/GCA_003638805.1": 25,
+      "t25/GCA_003638815.1": 25,
+      "t25/GCA_010119095.1": 25,
+      "t11/acidipropionibacterium_acidipropionici": 11,
+      "t11/acidithiobacillus_ferrooxidans_atcc_23270": 11,
+      "t11/acidobacterium_capsulatum_atcc_51196": 11,
+      "t11/acidocella_aluminiidurans": 11,
+      "t11/actinobacillus_succinogenes_130z": 11,
+      "t11/actinomadura_parvosata_subsp_kistnae": 11,
+      "t11/advenella_mimigardefordensis_dpn7": 11,
+      "t11/alkalitalea_saponilacus": 11,
+      "t11/amycolatopsis_bartoniae": 11,
+      "t11/aromatoleum_bremense": 11,
+      "t11/aureliella_helgolandensis": 11,
+      "t11/brachyspira_murdochii_dsm_12563": 11,
+      "t11/caldimonas_brevitalea": 11,
+      "t11/cardiobacterium_hominis": 11,
+      "t11/catenibacterium_mitsuokai": 11,
+      "t11/clostridium_diolis": 11,
+      "t11/clostridium_innocuum": 11,
+      "t11/cobetia_marina": 11,
+      "t11/companilactobacillus_zhachilii": 11,
+      "t11/coprothermobacter_proteolyticus_dsm_5265": 11
+     },
+     "tol": 0.0,
+     "mode": "exact"
+    },
+    "n_expected_table": {
+     "value": 85,
+     "tol": 0.0,
+     "mode": "exact"
+    }
+   },
+   "metagenome_300x3/lean_cl1_edge/complete": {
+    "L1000_P0_f1": {
+     "value": 0.808511,
+     "tol": 0.0005,
+     "mode": "abs"
+    },
+    "L1000_P1_f1": {
+     "value": 0.820144,
+     "tol": 0.0005,
+     "mode": "abs"
+    },
+    "L1000_P2_f1": {
+     "value": 0.226054,
+     "tol": 0.0005,
+     "mode": "abs"
+    },
+    "L5000_P0_f1": {
+     "value": 0.853497,
+     "tol": 0.0005,
+     "mode": "abs"
+    },
+    "L5000_P1_f1": {
+     "value": 0.857957,
+     "tol": 0.0005,
+     "mode": "abs"
+    },
+    "L5000_P2_f1": {
+     "value": 0.70711,
+     "tol": 0.0005,
+     "mode": "abs"
+    },
+    "L20000_P0_f1": {
+     "value": 0.861563,
+     "tol": 0.0005,
+     "mode": "abs"
+    },
+    "L20000_P1_f1": {
+     "value": 0.862675,
+     "tol": 0.0005,
+     "mode": "abs"
+    },
+    "L20000_P2_f1": {
+     "value": 0.826854,
+     "tol": 0.0005,
+     "mode": "abs"
+    }
+   },
+   "metagenome_300x3/lean_cl1_edge/partial": {
+    "L1000_P0_f1": {
+     "value": 0.205776,
+     "tol": 0.0005,
+     "mode": "abs"
+    },
+    "L1000_P1_f1": {
+     "value": 0.876923,
+     "tol": 0.0005,
+     "mode": "abs"
+    },
+    "L1000_P2_f1": {
+     "value": 0.920993,
+     "tol": 0.0005,
+     "mode": "abs"
+    },
+    "L5000_P0_f1": {
+     "value": 0.704368,
+     "tol": 0.0005,
+     "mode": "abs"
+    },
+    "L5000_P1_f1": {
+     "value": 0.86041,
+     "tol": 0.0005,
+     "mode": "abs"
+    },
+    "L5000_P2_f1": {
+     "value": 0.885667,
+     "tol": 0.0005,
+     "mode": "abs"
+    },
+    "L20000_P0_f1": {
+     "value": 0.826405,
+     "tol": 0.0005,
+     "mode": "abs"
+    },
+    "L20000_P1_f1": {
+     "value": 0.862675,
+     "tol": 0.0005,
+     "mode": "abs"
+    },
+    "L20000_P2_f1": {
+     "value": 0.866697,
+     "tol": 0.0005,
+     "mode": "abs"
+    }
+   },
+   "f1_10genomes/lean_cl1_edge": {
+    "micro_f1": {
+     "value": 0.885639,
+     "tol": 0.0005,
+     "mode": "abs"
+    },
+    "macro_f1": {
+     "value": 0.883895,
+     "tol": 0.0005,
+     "mode": "abs"
+    },
+    "n_gt": {
+     "value": 34195,
+     "tol": 0.0,
+     "mode": "exact"
+    }
+   }
+  },
+  "provenance": {
+   "date": "2026-10-27T00:59:57+00:00",
+   "tier": "quick",
+   "host": "dev-laptop",
+   "python": "3.12.3",
+   "gpu": {
+    "name": "NVIDIA GeForce RTX 4080 Laptop GPU",
+    "driver": "580.178.04",
+    "power_limit": "[N/A]",
+    "enforced_power_limit": "159.40 W",
+    "clocks_max_sm": "3105 MHz",
+    "memory_total": "12282 MiB",
+    "platform_profile": "performance"
+   },
+   "engine_root": "outputs/rt_engines/NVIDIA_GeForce_RTX_4080_Laptop_GPU_sm89_trt10.8.0.43",
+   "dgf_infer_sha256": "d52d30d80aec4fd13e14c20effea95e34a5245b6f2df0af4adbdc6fc17b3b190",
+   "model_sha256": {
+    "lean_cl1_edge": "be6a6606eda350254285cf84a3c9e3f41733acd2ed300edd3dc6cd8c6b069e5d"
+   },
+   "engine_sidecar_sha256": {
+    "outputs/rt_engines/NVIDIA_GeForce_RTX_4080_Laptop_GPU_sm89_trt10.8.0.43/lean_cl1_edge/lean_cl1_edge.singlepass.json": {
+     "sidecar": "67311ee1656c7ab36965c46a145accb8a1c80666e549a1ce81f14d4f822c029c",
+     "bundle": "9e68480e87bee631c8e6ce89f77055bbdaac9326821f1ce9e3d16990e9792118"
+    }
+   }
+  }
+ },
+ "full": {
+  "provenance": {
+   "date": "2026-10-27T00:59:55+00:00",
+   "tier": "full",
+   "host": "dev-laptop",
+   "python": "3.12.3",
+   "gpu": {
+    "name": "NVIDIA GeForce RTX 4080 Laptop GPU",
+    "driver": "580.178.04",
+    "power_limit": "[N/A]",
+    "enforced_power_limit": "163.59 W",
+    "clocks_max_sm": "3105 MHz",
+    "memory_total": "12282 MiB",
+    "platform_profile": "performance"
+   },
+   "engine_root": "outputs/rt_engines/NVIDIA_GeForce_RTX_4080_Laptop_GPU_sm89_trt10.8.0.43",
+   "dgf_infer_sha256": "d52d30d80aec4fd13e14c20effea95e34a5245b6f2df0af4adbdc6fc17b3b190",
+   "model_sha256": {
+    "lean_cl1_edge": "be6a6606eda350254285cf84a3c9e3f41733acd2ed300edd3dc6cd8c6b069e5d"
+   },
+   "engine_sidecar_sha256": {
+    "outputs/rt_engines/NVIDIA_GeForce_RTX_4080_Laptop_GPU_sm89_trt10.8.0.43/lean_cl1_edge/lean_cl1_edge.singlepass.json": {
+     "sidecar": "67311ee1656c7ab36965c46a145accb8a1c80666e549a1ce81f14d4f822c029c",
+     "bundle": "9e68480e87bee631c8e6ce89f77055bbdaac9326821f1ce9e3d16990e9792118"
+    }
+   }
+  },
+  "checks": {
+   "f1_98genomes/lean_cl1_edge": {
+    "micro_f1": {
+     "value": 0.890121,
+     "tol": 0.0005,
+     "mode": "abs"
+    },
+    "macro_f1": {
+     "value": 0.895214,
+     "tol": 0.0005,
+     "mode": "abs"
+    },
+    "n_gt": {
+     "value": 392607,
+     "tol": 0,
+     "mode": "exact"
+    }
+   },
+   "f1_98genomes/lean_cl1_edge_fast_c048": {
+    "micro_f1": {
+     "value": 0.885667,
+     "tol": 0.0005,
+     "mode": "abs"
+    },
+    "macro_f1": {
+     "value": 0.891256,
+     "tol": 0.0005,
+     "mode": "abs"
+    },
+    "n_gt": {
+     "value": 392607,
+     "tol": 0,
+     "mode": "exact"
+    }
+   },
+   "f1_98genomes/lean_cl1_edge_fast_c032": {
+    "micro_f1": {
+     "value": 0.884906,
+     "tol": 0.0005,
+     "mode": "abs"
+    },
+    "macro_f1": {
+     "value": 0.890466,
+     "tol": 0.0005,
+     "mode": "abs"
+    },
+    "n_gt": {
+     "value": 392607,
+     "tol": 0,
+     "mode": "exact"
+    }
+   },
+   "f1_98genomes/lean_cl1_edge_fast_c016w24": {
+    "micro_f1": {
+     "value": 0.875222,
+     "tol": 0.0005,
+     "mode": "abs"
+    },
+    "macro_f1": {
+     "value": 0.881309,
+     "tol": 0.0005,
+     "mode": "abs"
+    },
+    "n_gt": {
+     "value": 392607,
+     "tol": 0,
+     "mode": "exact"
+    }
+   },
+   "f1_98genomes/lean_cl1_edge_fast_c008w24": {
+    "micro_f1": {
+     "value": 0.863636,
+     "tol": 0.0005,
+     "mode": "abs"
+    },
+    "macro_f1": {
+     "value": 0.870277,
+     "tol": 0.0005,
+     "mode": "abs"
+    },
+    "n_gt": {
+     "value": 392607,
+     "tol": 0,
+     "mode": "exact"
+    }
+   },
+   "f1_98genomes/lean_cl1_edge_fast_c008w12": {
+    "micro_f1": {
+     "value": 0.864945,
+     "tol": 0.0005,
+     "mode": "abs"
+    },
+    "macro_f1": {
+     "value": 0.871783,
+     "tol": 0.0005,
+     "mode": "abs"
+    },
+    "n_gt": {
+     "value": 392607,
+     "tol": 0,
+     "mode": "exact"
+    }
+   },
+   "f1_98genomes/lean_cl1_edge_fast_c004w16": {
+    "micro_f1": {
+     "value": 0.852216,
+     "tol": 0.0005,
+     "mode": "abs"
+    },
+    "macro_f1": {
+     "value": 0.859653,
+     "tol": 0.0005,
+     "mode": "abs"
+    },
+    "n_gt": {
+     "value": 392607,
+     "tol": 0,
+     "mode": "exact"
+    }
+   },
+   "altcode_python_t4/lean_cl1_edge": {
+    "micro_f1_default": {
+     "value": 0.916301,
+     "tol": 0.0005,
+     "mode": "abs"
+    },
+    "macro_f1_default": {
+     "value": 0.917671,
+     "tol": 0.0005,
+     "mode": "abs"
+    }
+   },
+   "altcode_python_t25/lean_cl1_edge": {
+    "micro_f1_default": {
+     "value": 0.853411,
+     "tol": 0.0005,
+     "mode": "abs"
+    },
+    "macro_f1_default": {
+     "value": 0.853561,
+     "tol": 0.0005,
+     "mode": "abs"
+    }
+   },
+   "identity/lean_cl1_edge": {
+    "genome/input_sha256": {
+     "value": "519cb8bfe36be1abc9f787da2c045ec350120f942a3fe1641bebc4323271b9f7",
+     "tol": 0.0,
+     "mode": "exact"
+    },
+    "genome_complete/gff3": {
+     "value": "f9f256a50c004e06f1af70433940968fb8efef4f9c9b3bb01ffa43ef2c402b2b",
+     "tol": 0.0,
+     "mode": "exact"
+    },
+    "genome_complete/faa": {
+     "value": "edf5a55251738cdb7a961928388382d84ae8ba224c4b77b6916795994b444d14",
+     "tol": 0.0,
+     "mode": "exact"
+    },
+    "genome_complete/ffn": {
+     "value": "5b6faccac3599130a109dc3724a5da5ef45f80ccea07a721491464380e75fa4d",
+     "tol": 0.0,
+     "mode": "exact"
+    },
+    "genome_partial/gff3": {
+     "value": "f9f256a50c004e06f1af70433940968fb8efef4f9c9b3bb01ffa43ef2c402b2b",
+     "tol": 0.0,
+     "mode": "exact"
+    },
+    "genome_partial/faa": {
+     "value": "edf5a55251738cdb7a961928388382d84ae8ba224c4b77b6916795994b444d14",
+     "tol": 0.0,
+     "mode": "exact"
+    },
+    "genome_partial/ffn": {
+     "value": "5b6faccac3599130a109dc3724a5da5ef45f80ccea07a721491464380e75fa4d",
+     "tol": 0.0,
+     "mode": "exact"
+    },
+    "meta300/input_sha256": {
+     "value": "6ad02b9c09f0c163c2bd1a7408ec474160c533ae4e61596ffd7c929e95204ad2",
+     "tol": 0.0,
+     "mode": "exact"
+    },
+    "meta300_complete/gff3": {
+     "value": "e7d05bd1d1e49f5b9667f6deb0a0c0b1391a089628e1816eaebc2063b1fbcd1e",
+     "tol": 0.0,
+     "mode": "exact"
+    },
+    "meta300_complete/faa": {
+     "value": "f89ac5159407bd2bf2bd520961a2c1757fb03d8453bbafda26c3351613d2f8fd",
+     "tol": 0.0,
+     "mode": "exact"
+    },
+    "meta300_complete/ffn": {
+     "value": "52d71f737d8ad9c023f5306dabc08d4daf235f29178d655cec1d9742831b211d",
+     "tol": 0.0,
+     "mode": "exact"
+    },
+    "meta300_partial/gff3": {
+     "value": "93692ddc7129a6ffab46a5917629009288a3df6e7adcdc40bb4eba414782cbc2",
+     "tol": 0.0,
+     "mode": "exact"
+    },
+    "meta300_partial/faa": {
+     "value": "6aa2ce81f691e82d68234520037428cf6a2bf7b67f26263c12ad86abc72c36ae",
+     "tol": 0.0,
+     "mode": "exact"
+    },
+    "meta300_partial/ffn": {
+     "value": "410c295146fbb417fa3a7dd7af2da8516d411007511c41edaceb8ef5125348c0",
+     "tol": 0.0,
+     "mode": "exact"
+    },
+    "golden/input_sha256": {
+     "value": "bf24d58541ba6c4d262e7684854f9a5cb02954c8f73f2afb48f85396d57f3eb7",
+     "tol": 0.0,
+     "mode": "exact"
+    },
+    "golden_complete/gff3": {
+     "value": "b7519e27b9417a8f8c97e6824469d0f46a4650ef461bc950e6e0c9579439bf7a",
+     "tol": 0.0,
+     "mode": "exact"
+    },
+    "golden_complete/faa": {
+     "value": "94dc4d30fbab5668881372f2fd5b73540d90d42d519fcc34db340fad767c1546",
+     "tol": 0.0,
+     "mode": "exact"
+    },
+    "golden_complete/ffn": {
+     "value": "367cdb8f4e24402f809a1b9a6a801480479b247248aa2ef8c5e129f15c0d2e71",
+     "tol": 0.0,
+     "mode": "exact"
+    },
+    "golden_partial/gff3": {
+     "value": "eff2d09b2f19ff31b59e6a32224598c01fb70261e3803a29f0372a738903d83c",
+     "tol": 0.0,
+     "mode": "exact"
+    },
+    "golden_partial/faa": {
+     "value": "b2ea3fde98c9838aebe3a7c571724a17a2962c0c4fbc9ef90a5ee10681ecf878",
+     "tol": 0.0,
+     "mode": "exact"
+    },
+    "golden_partial/ffn": {
+     "value": "8147dc5f01713f33b8941b759bf6a6a55a9bcfa267fb1471bc0dc91592f9bc01",
+     "tol": 0.0,
+     "mode": "exact"
+    }
+   },
+   "altcode_cpp_t4/lean_cl1_edge": {
+    "micro_f1": {
+     "value": 0.923304,
+     "tol": 0.0005,
+     "mode": "abs"
+    },
+    "macro_f1": {
+     "value": 0.924492,
+     "tol": 0.0005,
+     "mode": "abs"
+    },
+    "n_gt": {
+     "value": 54745,
+     "tol": 0.0,
+     "mode": "exact"
+    }
+   },
+   "altcode_cpp_t25/lean_cl1_edge": {
+    "micro_f1": {
+     "value": 0.860044,
+     "tol": 0.0005,
+     "mode": "abs"
+    },
+    "macro_f1": {
+     "value": 0.860218,
+     "tol": 0.0005,
+     "mode": "abs"
+    },
+    "n_gt": {
+     "value": 2144,
+     "tol": 0.0,
+     "mode": "exact"
+    }
+   },
+   "metagenome_1000x3/lean_cl1_edge/complete": {
+    "L1000_P0_f1": {
+     "value": 0.761506,
+     "tol": 0.0005,
+     "mode": "abs"
+    },
+    "L1000_P1_f1": {
+     "value": 0.782796,
+     "tol": 0.0005,
+     "mode": "abs"
+    },
+    "L1000_P2_f1": {
+     "value": 0.234943,
+     "tol": 0.0005,
+     "mode": "abs"
+    },
+    "L5000_P0_f1": {
+     "value": 0.854613,
+     "tol": 0.0005,
+     "mode": "abs"
+    },
+    "L5000_P1_f1": {
+     "value": 0.859129,
+     "tol": 0.0005,
+     "mode": "abs"
+    },
+    "L5000_P2_f1": {
+     "value": 0.713472,
+     "tol": 0.0005,
+     "mode": "abs"
+    },
+    "L20000_P0_f1": {
+     "value": 0.871853,
+     "tol": 0.0005,
+     "mode": "abs"
+    },
+    "L20000_P1_f1": {
+     "value": 0.873068,
+     "tol": 0.0005,
+     "mode": "abs"
+    },
+    "L20000_P2_f1": {
+     "value": 0.836089,
+     "tol": 0.0005,
+     "mode": "abs"
+    }
+   },
+   "metagenome_1000x3/lean_cl1_edge/partial": {
+    "L1000_P0_f1": {
+     "value": 0.200772,
+     "tol": 0.0005,
+     "mode": "abs"
+    },
+    "L1000_P1_f1": {
+     "value": 0.825397,
+     "tol": 0.0005,
+     "mode": "abs"
+    },
+    "L1000_P2_f1": {
+     "value": 0.915423,
+     "tol": 0.0005,
+     "mode": "abs"
+    },
+    "L5000_P0_f1": {
+     "value": 0.710048,
+     "tol": 0.0005,
+     "mode": "abs"
+    },
+    "L5000_P1_f1": {
+     "value": 0.86257,
+     "tol": 0.0005,
+     "mode": "abs"
+    },
+    "L5000_P2_f1": {
+     "value": 0.885393,
+     "tol": 0.0005,
+     "mode": "abs"
+    },
+    "L20000_P0_f1": {
+     "value": 0.835424,
+     "tol": 0.0005,
+     "mode": "abs"
+    },
+    "L20000_P1_f1": {
+     "value": 0.873068,
+     "tol": 0.0005,
+     "mode": "abs"
+    },
+    "L20000_P2_f1": {
+     "value": 0.876834,
+     "tol": 0.0005,
+     "mode": "abs"
+    }
+   },
+   "gcode_cpp_cpu": {
+    "picks": {
+     "value": {
+      "phage/NC_000866.4": 11,
+      "phage/NC_000924.1": 11,
+      "phage/NC_000929.1": 11,
+      "phage/NC_000935.1": 11,
+      "phage/NC_001317.1": 11,
+      "phage/NC_001335.1": 11,
+      "phage/NC_001416.1": 11,
+      "phage/NC_001421.2": 11,
+      "phage/NC_001422.1": 11,
+      "phage/NC_001423.1": 11,
+      "phage/NC_001604.1": 11,
+      "phage/NC_001609.1": 11,
+      "phage/NC_001697.1": 11,
+      "phage/NC_001835.1": 11,
+      "phage/NC_001884.1": 11,
+      "phage/NC_001895.1": 11,
+      "phage/NC_001900.2": 11,
+      "phage/NC_001901.1": 11,
+      "phage/NC_002166.1": 11,
+      "phage/NC_002167.1": 11,
+      "phage/NC_002371.2": 11,
+      "phage/NC_003298.1": 11,
+      "phage/NC_004165.1": 11,
+      "phage/NC_004166.2": 11,
+      "phage/NC_004167.1": 11,
+      "phage/NC_004629.1": 11,
+      "phage/NC_004928.1": 11,
+      "phage/NC_005045.1": 11,
+      "phage/NC_005083.2": 11,
+      "phage/NC_005856.1": 11,
+      "phage/NC_005859.1": 11,
+      "phage/NC_011048.1": 11,
+      "phage/NC_011421.1": 11,
+      "phage/NC_013594.1": 11,
+      "phage/NC_021190.1": 11,
+      "phage/NC_027399.1": 11,
+      "phage/NC_029080.1": 11,
+      "phage/NC_049977.1": 11,
+      "phage/NC_054907.1": 11,
+      "phage/NC_054931.1": 11,
+      "t4/GCF_000008205.1": 4,
+      "t4/GCF_000008305.1": 4,
+      "t4/GCF_000008365.1": 4,
+      "t4/GCF_000011225.1": 4,
+      "t4/GCF_000012765.1": 4,
+      "t4/GCF_000025845.1": 4,
+      "t4/GCF_000026765.1": 4,
+      "t4/GCF_000183365.1": 4,
+      "t4/GCF_000183385.1": 4,
+      "t4/GCF_000186005.1": 4,
+      "t4/GCF_000400935.1": 4,
+      "t4/GCF_000400955.1": 4,
+      "t4/GCF_000439435.1": 4,
+      "t4/GCF_000524555.1": 4,
+      "t4/GCF_000565215.1": 4,
+      "t4/GCF_000723365.1": 4,
+      "t4/GCF_000767725.1": 4,
+      "t4/GCF_000815065.1": 4,
+      "t4/GCF_000828855.1": 4,
+      "t4/GCF_000941075.1": 4,
+      "t25/GCF_018420025.1": 25,
+      "t25/GCF_021057185.1": 25,
+      "t25/GCA_003638805.1": 25,
+      "t25/GCA_003638815.1": 25,
+      "t25/GCA_010119095.1": 25,
+      "t11/acidipropionibacterium_acidipropionici": 11,
+      "t11/acidithiobacillus_ferrooxidans_atcc_23270": 11,
+      "t11/acidobacterium_capsulatum_atcc_51196": 11,
+      "t11/acidocella_aluminiidurans": 11,
+      "t11/actinobacillus_succinogenes_130z": 11,
+      "t11/actinomadura_parvosata_subsp_kistnae": 11,
+      "t11/advenella_mimigardefordensis_dpn7": 11,
+      "t11/alkalitalea_saponilacus": 11,
+      "t11/amycolatopsis_bartoniae": 11,
+      "t11/aromatoleum_bremense": 11,
+      "t11/aureliella_helgolandensis": 11,
+      "t11/brachyspira_murdochii_dsm_12563": 11,
+      "t11/caldimonas_brevitalea": 11,
+      "t11/cardiobacterium_hominis": 11,
+      "t11/catenibacterium_mitsuokai": 11,
+      "t11/clostridium_diolis": 11,
+      "t11/clostridium_innocuum": 11,
+      "t11/cobetia_marina": 11,
+      "t11/companilactobacillus_zhachilii": 11,
+      "t11/coprothermobacter_proteolyticus_dsm_5265": 11
+     },
+     "tol": 0.0,
+     "mode": "exact"
+    },
+    "n_expected_table": {
+     "value": 85,
+     "tol": 0.0,
+     "mode": "exact"
+    }
+   },
+   "gcode_cpp_gpu": {
+    "picks": {
+     "value": {
+      "phage/NC_000866.4": 11,
+      "phage/NC_000924.1": 11,
+      "phage/NC_000929.1": 11,
+      "phage/NC_000935.1": 11,
+      "phage/NC_001317.1": 11,
+      "phage/NC_001335.1": 11,
+      "phage/NC_001416.1": 11,
+      "phage/NC_001421.2": 11,
+      "phage/NC_001422.1": 11,
+      "phage/NC_001423.1": 11,
+      "phage/NC_001604.1": 11,
+      "phage/NC_001609.1": 11,
+      "phage/NC_001697.1": 11,
+      "phage/NC_001835.1": 11,
+      "phage/NC_001884.1": 11,
+      "phage/NC_001895.1": 11,
+      "phage/NC_001900.2": 11,
+      "phage/NC_001901.1": 11,
+      "phage/NC_002166.1": 11,
+      "phage/NC_002167.1": 11,
+      "phage/NC_002371.2": 11,
+      "phage/NC_003298.1": 11,
+      "phage/NC_004165.1": 11,
+      "phage/NC_004166.2": 11,
+      "phage/NC_004167.1": 11,
+      "phage/NC_004629.1": 11,
+      "phage/NC_004928.1": 11,
+      "phage/NC_005045.1": 11,
+      "phage/NC_005083.2": 11,
+      "phage/NC_005856.1": 11,
+      "phage/NC_005859.1": 11,
+      "phage/NC_011048.1": 11,
+      "phage/NC_011421.1": 11,
+      "phage/NC_013594.1": 11,
+      "phage/NC_021190.1": 11,
+      "phage/NC_027399.1": 11,
+      "phage/NC_029080.1": 11,
+      "phage/NC_049977.1": 11,
+      "phage/NC_054907.1": 11,
+      "phage/NC_054931.1": 11,
+      "t4/GCF_000008205.1": 4,
+      "t4/GCF_000008305.1": 4,
+      "t4/GCF_000008365.1": 4,
+      "t4/GCF_000011225.1": 4,
+      "t4/GCF_000012765.1": 4,
+      "t4/GCF_000025845.1": 4,
+      "t4/GCF_000026765.1": 4,
+      "t4/GCF_000183365.1": 4,
+      "t4/GCF_000183385.1": 4,
+      "t4/GCF_000186005.1": 4,
+      "t4/GCF_000400935.1": 4,
+      "t4/GCF_000400955.1": 4,
+      "t4/GCF_000439435.1": 4,
+      "t4/GCF_000524555.1": 4,
+      "t4/GCF_000565215.1": 4,
+      "t4/GCF_000723365.1": 4,
+      "t4/GCF_000767725.1": 4,
+      "t4/GCF_000815065.1": 4,
+      "t4/GCF_000828855.1": 4,
+      "t4/GCF_000941075.1": 4,
+      "t25/GCF_018420025.1": 25,
+      "t25/GCF_021057185.1": 25,
+      "t25/GCA_003638805.1": 25,
+      "t25/GCA_003638815.1": 25,
+      "t25/GCA_010119095.1": 25,
+      "t11/acidipropionibacterium_acidipropionici": 11,
+      "t11/acidithiobacillus_ferrooxidans_atcc_23270": 11,
+      "t11/acidobacterium_capsulatum_atcc_51196": 11,
+      "t11/acidocella_aluminiidurans": 11,
+      "t11/actinobacillus_succinogenes_130z": 11,
+      "t11/actinomadura_parvosata_subsp_kistnae": 11,
+      "t11/advenella_mimigardefordensis_dpn7": 11,
+      "t11/alkalitalea_saponilacus": 11,
+      "t11/amycolatopsis_bartoniae": 11,
+      "t11/aromatoleum_bremense": 11,
+      "t11/aureliella_helgolandensis": 11,
+      "t11/brachyspira_murdochii_dsm_12563": 11,
+      "t11/caldimonas_brevitalea": 11,
+      "t11/cardiobacterium_hominis": 11,
+      "t11/catenibacterium_mitsuokai": 11,
+      "t11/clostridium_diolis": 11,
+      "t11/clostridium_innocuum": 11,
+      "t11/cobetia_marina": 11,
+      "t11/companilactobacillus_zhachilii": 11,
+      "t11/coprothermobacter_proteolyticus_dsm_5265": 11
+     },
+     "tol": 0.0,
+     "mode": "exact"
+    },
+    "n_expected_table": {
+     "value": 85,
+     "tol": 0.0,
+     "mode": "exact"
+    }
+   },
+   "gcode_python": {
+    "picks": {
+     "value": {
+      "phage/NC_000866.4": 11,
+      "phage/NC_000924.1": 11,
+      "phage/NC_000929.1": 11,
+      "phage/NC_000935.1": 11,
+      "phage/NC_001317.1": 11,
+      "phage/NC_001335.1": 11,
+      "phage/NC_001416.1": 11,
+      "phage/NC_001421.2": 11,
+      "phage/NC_001422.1": 11,
+      "phage/NC_001423.1": 11,
+      "phage/NC_001604.1": 11,
+      "phage/NC_001609.1": 11,
+      "phage/NC_001697.1": 11,
+      "phage/NC_001835.1": 11,
+      "phage/NC_001884.1": 11,
+      "phage/NC_001895.1": 11,
+      "phage/NC_001900.2": 11,
+      "phage/NC_001901.1": 11,
+      "phage/NC_002166.1": 11,
+      "phage/NC_002167.1": 11,
+      "phage/NC_002371.2": 11,
+      "phage/NC_003298.1": 11,
+      "phage/NC_004165.1": 11,
+      "phage/NC_004166.2": 11,
+      "phage/NC_004167.1": 11,
+      "phage/NC_004629.1": 11,
+      "phage/NC_004928.1": 11,
+      "phage/NC_005045.1": 11,
+      "phage/NC_005083.2": 11,
+      "phage/NC_005856.1": 11,
+      "phage/NC_005859.1": 11,
+      "phage/NC_011048.1": 11,
+      "phage/NC_011421.1": 11,
+      "phage/NC_013594.1": 11,
+      "phage/NC_021190.1": 11,
+      "phage/NC_027399.1": 11,
+      "phage/NC_029080.1": 11,
+      "phage/NC_049977.1": 11,
+      "phage/NC_054907.1": 11,
+      "phage/NC_054931.1": 11,
+      "t4/GCF_000008205.1": 4,
+      "t4/GCF_000008305.1": 4,
+      "t4/GCF_000008365.1": 4,
+      "t4/GCF_000011225.1": 4,
+      "t4/GCF_000012765.1": 4,
+      "t4/GCF_000025845.1": 4,
+      "t4/GCF_000026765.1": 4,
+      "t4/GCF_000183365.1": 4,
+      "t4/GCF_000183385.1": 4,
+      "t4/GCF_000186005.1": 4,
+      "t4/GCF_000400935.1": 4,
+      "t4/GCF_000400955.1": 4,
+      "t4/GCF_000439435.1": 4,
+      "t4/GCF_000524555.1": 4,
+      "t4/GCF_000565215.1": 4,
+      "t4/GCF_000723365.1": 4,
+      "t4/GCF_000767725.1": 4,
+      "t4/GCF_000815065.1": 4,
+      "t4/GCF_000828855.1": 4,
+      "t4/GCF_000941075.1": 4,
+      "t25/GCF_018420025.1": 25,
+      "t25/GCF_021057185.1": 25,
+      "t25/GCA_003638805.1": 25,
+      "t25/GCA_003638815.1": 25,
+      "t25/GCA_010119095.1": 25,
+      "t11/acidipropionibacterium_acidipropionici": 11,
+      "t11/acidithiobacillus_ferrooxidans_atcc_23270": 11,
+      "t11/acidobacterium_capsulatum_atcc_51196": 11,
+      "t11/acidocella_aluminiidurans": 11,
+      "t11/actinobacillus_succinogenes_130z": 11,
+      "t11/actinomadura_parvosata_subsp_kistnae": 11,
+      "t11/advenella_mimigardefordensis_dpn7": 11,
+      "t11/alkalitalea_saponilacus": 11,
+      "t11/amycolatopsis_bartoniae": 11,
+      "t11/aromatoleum_bremense": 11,
+      "t11/aureliella_helgolandensis": 11,
+      "t11/brachyspira_murdochii_dsm_12563": 11,
+      "t11/caldimonas_brevitalea": 11,
+      "t11/cardiobacterium_hominis": 11,
+      "t11/catenibacterium_mitsuokai": 11,
+      "t11/clostridium_diolis": 11,
+      "t11/clostridium_innocuum": 11,
+      "t11/cobetia_marina": 11,
+      "t11/companilactobacillus_zhachilii": 11,
+      "t11/coprothermobacter_proteolyticus_dsm_5265": 11
+     },
+     "tol": 0.0,
+     "mode": "exact"
+    },
+    "n_expected_table": {
+     "value": 85,
+     "tol": 0.0,
+     "mode": "exact"
+    }
+   },
+   "parity/lean_cl1_edge/streptobacillus_moniliformis_dsm_12112": {
+    "diff_frac": {
+     "value": 0.0,
+     "tol": 0.001,
+     "mode": "abs"
+    }
+   }
+  }
+ },
+ "runtime": {
+  "performance": {
+   "provenance": {
+    "date": "2026-10-27T19:37:58+00:00",
+    "tier": "runtime",
+    "host": "dev-laptop",
+    "python": "3.12.3",
+    "gpu": {
+     "name": "NVIDIA GeForce RTX 4080 Laptop GPU",
+     "driver": "580.178.04",
+     "power_limit": "[N/A]",
+     "enforced_power_limit": "158.91 W",
+     "clocks_max_sm": "3105 MHz",
+     "memory_total": "12282 MiB",
+     "platform_profile": "performance"
+    },
+    "engine_root": "outputs/rt_engines/NVIDIA_GeForce_RTX_4080_Laptop_GPU_sm89_trt10.8.0.43",
+    "dgf_infer_sha256": "9a54f7f3cd68e2e8725d81036c99a666f10ab14e411f1daaeaf3eba5e73926b1",
+    "model_sha256": {
+     "lean_cl1_edge": "be6a6606eda350254285cf84a3c9e3f41733acd2ed300edd3dc6cd8c6b069e5d",
+     "lean_cl1_edge_fast_c004w16": "96dd2d54e6e6e1e6d355223013699eb99d0b79c66f9ae341e4418112995f0565",
+     "lean_cl1_edge_fast_c016w24": "1bb12843914019bedfd88b411013e37d1bf2fe7d9e3b1fc48cd07c205918b169"
+    },
+    "engine_sidecar_sha256": {
+     "outputs/rt_engines/NVIDIA_GeForce_RTX_4080_Laptop_GPU_sm89_trt10.8.0.43/lean_cl1_edge/lean_cl1_edge.norr.singlepass.json": {
+      "sidecar": "91db282a1f507f52cc7db4e80285db4a72f66d17ef751633d59d242417539fac",
+      "bundle": "ad8038f33f0c0304a729130a354c085f3ff98847fc36b43fc26d16b73f74244d"
+     },
+     "outputs/rt_engines/NVIDIA_GeForce_RTX_4080_Laptop_GPU_sm89_trt10.8.0.43/lean_cl1_edge_fast_c004w16/lean_cl1_edge_fast_c004w16.norr.singlepass.json": {
+      "sidecar": "8376c1f165a895a06f3512fb309e768518ff7302585fd1d072e2fef76c3ad59e",
+      "bundle": "fd92c3edda9638f16971baf6c90655b714abf689c07c70e576e13dc1dc6b1e0e"
+     },
+     "outputs/rt_engines/NVIDIA_GeForce_RTX_4080_Laptop_GPU_sm89_trt10.8.0.43/lean_cl1_edge_fast_c016w24/lean_cl1_edge_fast_c016w24.norr.singlepass.json": {
+      "sidecar": "3e2ba9e4fc1adf26a38a82b2f0e40c55e7ce7d6af6aa4c25daebbd7a73e3a90d",
+      "bundle": "df5f50871ff7b3c6e3a165f0140f3e051e9d93add018fec90569ad3f7c591a59"
+     }
+    },
+    "note": "slowest of 3 consecutive --runtime-only --record runs (2026-10-27; persistence mode off)"
+   },
+   "checks": {
+    "runtime/rep_genome/lean_cl1_edge": {
+     "total_ms": {
+      "value": 51.2,
+      "tol": 0.1,
+      "mode": "slowdown"
+     },
+     "wall_ms": {
+      "value": 250.0,
+      "tol": 0.1,
+      "mode": "slowdown"
+     }
+    },
+    "runtime/rep_genome/lean_cl1_edge_fast_c016w24": {
+     "total_ms": {
+      "value": 11.1,
+      "tol": 0.1,
+      "mode": "slowdown"
+     },
+     "wall_ms": {
+      "value": 163.1,
+      "tol": 0.1,
+      "mode": "slowdown"
+     }
+    },
+    "runtime/rep_genome/lean_cl1_edge_fast_c004w16": {
+     "total_ms": {
+      "value": 6.4,
+      "tol": 0.1,
+      "mode": "slowdown"
+     },
+     "wall_ms": {
+      "value": 149.4,
+      "tol": 0.1,
+      "mode": "slowdown"
+     }
+    },
+    "runtime/megahit/lean_cl1_edge": {
+     "total_ms": {
+      "value": 5617.1,
+      "tol": 0.1,
+      "mode": "slowdown"
+     },
+     "wall_ms": {
+      "value": 5973.5,
+      "tol": 0.1,
+      "mode": "slowdown"
+     }
+    },
+    "runtime/megahit/lean_cl1_edge_fast_c016w24": {
+     "total_ms": {
+      "value": 912.1,
+      "tol": 0.1,
+      "mode": "slowdown"
+     },
+     "wall_ms": {
+      "value": 1221.5,
+      "tol": 0.1,
+      "mode": "slowdown"
+     }
+    },
+    "runtime/megahit/lean_cl1_edge_fast_c004w16": {
+     "total_ms": {
+      "value": 378.8,
+      "tol": 0.1,
+      "mode": "slowdown"
+     },
+     "wall_ms": {
+      "value": 677.4,
+      "tol": 0.1,
+      "mode": "slowdown"
+     }
+    }
+   }
+  }
+ }
+}

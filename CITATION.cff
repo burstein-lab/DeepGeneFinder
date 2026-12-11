@@ -1,0 +1,28 @@
+# The Zenodo DOI is added when the release is archived, and a preferred-citation block when the paper is
+# published.
+cff-version: 1.2.0
+message: >-
+  If you use DeepGeneFinder, please cite it as below. A paper is in preparation: "DeepGeneFinder: a fast, accurate
+  gene caller for prokaryotes and metagenomes" (Zorea and Burstein).
+title: "DeepGeneFinder: a fast, accurate gene caller for prokaryotes and metagenomes"
+type: software
+version: 0.2.4
+license: GPL-3.0-or-later
+repository-code: "https://github.com/burstein-lab/DeepGeneFinder"
+authors:
+  - family-names: Zorea
+    given-names: Asaf
+    email: asafz@mail.tau.ac.il
+    affiliation: >-
+      The Shmunis School of Biomedicine and Cancer Research, The George S. Wise Faculty of Life Sciences, Tel Aviv
+      University, Tel Aviv, Israel
+  - family-names: Burstein
+    given-names: David
+    affiliation: >-
+      The Shmunis School of Biomedicine and Cancer Research, The George S. Wise Faculty of Life Sciences, Tel Aviv
+      University, Tel Aviv, Israel
+keywords:
+  - gene prediction
+  - prokaryotes
+  - metagenomics
+  - deep learning

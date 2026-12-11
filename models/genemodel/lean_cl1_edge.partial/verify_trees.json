@@ -1,0 +1,38 @@
+{
+ "bundle_sha256": "fa922bb929e8cc0cf75ff724b815f6e0dd8c9999e1310d03478cca4442af369c",
+ "hexamer_quantization_max_abs_err": null,
+ "mode": "hybrid",
+ "params": {
+  "dc": 0.0,
+  "tp3": 0.4,
+  "use_p3": true,
+  "s53": 0.5,
+  "t53": 0.3,
+  "lock_min_len": 20000,
+  "tp5": 0.5,
+  "s5": 1.5
+ },
+ "checks": {
+  "tune:open5": {
+   "n": 23114,
+   "max_abs_prob": 0.0,
+   "n_prob_bit_equal": 23114,
+   "max_abs_raw": 0.0,
+   "n_raw_bit_equal": 23114
+  },
+  "tune:open3": {
+   "n": 17702,
+   "max_abs_prob": 0.0,
+   "n_prob_bit_equal": 17702,
+   "max_abs_raw": 0.0,
+   "n_raw_bit_equal": 17702
+  },
+  "tune:both_open": {
+   "n": 1495,
+   "max_abs_prob": 0.0,
+   "n_prob_bit_equal": 1495,
+   "max_abs_raw": 0.0,
+   "n_raw_bit_equal": 1495
+  }
+ }
+}
