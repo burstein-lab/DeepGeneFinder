@@ -47,11 +47,12 @@ pinned versions have no wheels for newer Python).
 
 ## Getting the models
 
-The default model comes with the repository: a clone has everything `predict` and `deploy` need. The six speed
-presets are in `models.zip` at **[AUTHOR: Zenodo models DOI]**: download it and run `unzip -n models.zip` in the
-clone's root (it adds the presets under `models/genemodel/`; `-n` keeps the files the clone already has). The
-model weights are licensed under [CC BY-NC 4.0](https://creativecommons.org/licenses/by-nc/4.0/)
-([models/LICENSE.md](../models/LICENSE.md); the code is GPL-3.0-or-later).
+The default model comes with the repository: a clone has everything `predict` and `deploy` need. The six speed presets
+are in `models.zip` in the Zenodo record [10.5281/zenodo.25100477](https://doi.org/10.5281/zenodo.25100477): download it
+and run `unzip -n models.zip` in the clone's root (it adds the presets under `models/genemodel/`; `-n` keeps the files
+the clone already has). The model weights are licensed under
+[CC BY-NC 4.0](https://creativecommons.org/licenses/by-nc/4.0/) ([models/LICENSE.md](../models/LICENSE.md); the code is
+GPL-3.0-or-later).
 
 ```text
 models/

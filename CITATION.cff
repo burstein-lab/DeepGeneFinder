@@ -1,5 +1,4 @@
-# The Zenodo DOI is added when the release is archived, and a preferred-citation block when the paper is
-# published.
+# A preferred-citation block is added when the paper is published.
 cff-version: 1.2.0
 message: >-
   If you use DeepGeneFinder, please cite it as below. A paper is in preparation: "DeepGeneFinder: a fast, accurate
@@ -9,6 +8,10 @@ type: software
 version: 0.2.4
 license: GPL-3.0-or-later
 repository-code: "https://github.com/burstein-lab/DeepGeneFinder"
+identifiers:
+  - type: doi
+    value: 10.5281/zenodo.25100477
+    description: "Data and model files of release 0.2.4 (Zenodo)"
 authors:
   - family-names: Zorea
     given-names: Asaf

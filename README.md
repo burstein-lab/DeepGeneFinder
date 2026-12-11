@@ -106,13 +106,12 @@ A paper describing DeepGeneFinder is in preparation. Until it is published, plea
   author  = {Zorea, Asaf and Burstein, David},
   title   = {DeepGeneFinder: a fast, accurate gene caller for prokaryotes and metagenomes},
   version = {0.2.4},
-  url     = {https://github.com/burstein-lab/DeepGeneFinder},
-  doi     = {[AUTHOR: Zenodo software DOI]}
+  url     = {https://github.com/burstein-lab/DeepGeneFinder}
 }
 ```
 
-Paper code, figures and Source Data: https://github.com/burstein-lab/DeepGeneFinder_Paper; study data: [AUTHOR: Zenodo data DOI]
-([Reproduce](wiki/Reproduce.md#paper-figures-and-tables)).
+Paper code, figures and Source Data: https://github.com/burstein-lab/DeepGeneFinder_Paper; data and model files:
+https://doi.org/10.5281/zenodo.25100477 ([Reproduce](wiki/Reproduce.md#paper-figures-and-tables)).
 
 ## License
 

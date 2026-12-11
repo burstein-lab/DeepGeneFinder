@@ -4,7 +4,8 @@ This page is the entry point for reproducing the published accuracy and speed nu
 shipped models. The numbers themselves are on the [Model card](Model-Card.md); this page says which data, commands
 and hardware produce them.
 
-Every input marked "(study data, not in this repository)" below is archived at **[AUTHOR: Zenodo data DOI]**.
+Every input marked "(study data, not in this repository)" below is archived in the Zenodo record
+[10.5281/zenodo.25100477](https://doi.org/10.5281/zenodo.25100477).
 
 ## What you need
 
@@ -48,10 +49,10 @@ The first two directories are the defaults of `$DGF_EVAL_DIR` and `$DGF_TUNE_DIR
 re-annotates assemblies from time to time; [Genome sets](Genome-Sets.md) records the md5 of every file
 used, and explains the roles and overlaps of the genome sets.
 
-Or unzip the copies used here instead: `genomes_dgf.zip` in the Zenodo data record (**[AUTHOR: Zenodo data DOI]**)
-holds the 98 development, 684 training and 132 table-4/25 training genomes in this layout, as used (not the
-table-4/25 test genomes). From the repository root: `unzip -n genomes_dgf.zip`, then
-`sha256sum -c work/genomes_dgf.SHA256SUMS`.
+Or unzip the copies used here instead: `genomes_dgf.zip` in the Zenodo record
+([10.5281/zenodo.25100477](https://doi.org/10.5281/zenodo.25100477)) holds the 98 development, 684 training and 132
+table-4/25 training genomes in this layout, as used (not the table-4/25 test genomes). From the repository root:
+`unzip -n genomes_dgf.zip`, then `sha256sum -c work/genomes_dgf.SHA256SUMS`.
 
 The table-4/25 test genomes are not at the regression suite's default location, so point it at them (otherwise its
 table-4/25 checks report `SKIP`):
@@ -149,9 +150,10 @@ whole contig FASTA (process wall, median of 3).
 ## Paper figures and tables
 
 The scripts and data behind the paper's figures and tables are not in this repository. They are in the paper repository
-(https://github.com/burstein-lab/DeepGeneFinder_Paper) and the study-data record (**[AUTHOR: Zenodo data DOI]**); the paper
-repository's `REPRODUCE.md` lists every figure and table with the command that makes it. Those scripts run this
-repository's commands: point them at a clone with `DGF_REPO=<path to this clone>`.
+(https://github.com/burstein-lab/DeepGeneFinder_Paper) and the Zenodo record
+([10.5281/zenodo.25100477](https://doi.org/10.5281/zenodo.25100477)); the paper repository's `REPRODUCE.md` lists every
+figure and table with the command that makes it. Those scripts run this repository's commands: point them at a clone
+with `DGF_REPO=<path to this clone>`.
 
 ## Retraining
 
