@@ -6,7 +6,7 @@
     gene-finder regression --full --record       # rewrite the tier's baselines from this run (deliberate!)
 
 Prints a pass/fail table and exits 1 on any FAIL / ERROR (or a check without a baseline). Every number is compared
-to ``tests/regression/baselines.json`` with the tolerance stored there. Docs: wiki/Testing.md.
+to ``tests/regression/baselines.json`` with the tolerance stored there. Docs: wiki/Code-and-Tests.md#regression-suite.
 """
 
 from __future__ import annotations
@@ -135,7 +135,7 @@ def main(argv=None) -> int:
     ap = argparse.ArgumentParser(
         prog="gene-finder regression",
         description="Accuracy / output-identity / runtime regression checks vs committed baselines "
-        "(wiki/Testing.md).",
+        "(wiki/Code-and-Tests.md#regression-suite).",
     )
     tier = ap.add_mutually_exclusive_group()
     tier.add_argument("--quick", action="store_true", help="the quick tier (default): C++ only, a few minutes")

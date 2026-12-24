@@ -2,15 +2,17 @@
 traceback for anything else."""
 
 import gzip
+import io
 import os
 import tempfile
 import unittest
+from contextlib import redirect_stderr
 from pathlib import Path
 from unittest.mock import patch
 
 import pandas as pd
 
-from gene_finder.inference import run
+from gene_finder.inference import cpp_backend, run
 from gene_finder.inference.inference_config import InferenceConfig
 from gene_finder.inference.parquet_schema import apply_coord_convention
 from gene_finder.preprocess.fasta import FastaFormatError, iter_fasta_records
@@ -96,6 +98,34 @@ class TestPredictUserErrors(_Base):
             with self.subTest(path=os.path.basename(path)):
                 self.assertUserError([path, "--ckpt", "/m.pt", "--device", "cpu", "-o", self.d], "not a readable FASTA")
 
+    def test_non_fasta_input_on_the_cpp_engine(self):
+        """The C++ path checks each input's first line before the engine reads it: the Python path's errors."""
+        binary = self._write("b.fa", b"\x89PNG\r\n\x1a\n", mode="wb")
+        not_gzip = self._write("n.fa.gz", b">a\nACGT\n", mode="wb")
+        headerless = self._write("h.fa", "ACGTACGT\n>a\nACGT\n")
+        cpp = cpp_backend.Choice("cpp", dgf_infer="/nonexistent/dgf_infer")
+        with patch.object(cpp_backend, "choose", return_value=cpp):
+            for path, needle in (
+                (binary, "readable FASTA"),
+                (not_gzip, "readable FASTA"),
+                (headerless, "FASTA header"),
+            ):
+                with self.subTest(os.path.basename(path)):
+                    self.assertUserError([path, "--ckpt", "/m.pt", "-o", self.d], needle)
+
+    def test_says_why_the_cpp_engine_is_not_used(self):
+        """Unless quiet, a Python backend run names the reason (the stand-in pipeline stops it at the prediction)."""
+        fa = self._write("a.fa", ">a\nACGT\n")
+        for quiet in (False, True):
+            err = io.StringIO()
+            python = cpp_backend.Choice("python", reason="not deployed for m on this GPU", quiet=quiet)
+            with patch.object(cpp_backend, "choose", return_value=python), redirect_stderr(err):
+                with patch("gene_finder.inference.pipeline.GenePredictionPipeline", _ReadingPipeline):
+                    with self.assertRaises(AssertionError):
+                        run.main([fa, "--ckpt", "/m.pt", "--device", "cpu", "-o", self.d, "--progress", "blank"])
+            shown = "C++ engine not used: not deployed for m on this GPU\n" in err.getvalue()
+            self.assertEqual(shown, not quiet)
+
     def test_other_errors_keep_their_traceback(self):
         class _Broken(_ReadingPipeline):
             def __init__(self, **kw):
@@ -105,6 +135,28 @@ class TestPredictUserErrors(_Base):
         with patch("gene_finder.inference.pipeline.GenePredictionPipeline", _Broken):
             with self.assertRaises(RuntimeError):
                 run.main([fa, "--ckpt", "/m.pt", "--device", "cpu", "-o", self.d])
+
+    def test_setting_out_of_range(self):
+        fa = self._write("a.fa", ">a\nACGT\n")
+        argv = [fa, "--ckpt", "/m.pt", "--threshold", "1.5", "--device", "cpu", "-o", self.d]
+        self.assertUserError(argv, "threshold must be in [0, 1], got 1.5")
+
+    @unittest.skipUnless(DEFAULT_CKPT.exists(), f"default model missing: {DEFAULT_CKPT}")
+    def test_missing_gbm_model(self):
+        from gene_finder.inference.pipeline import GenePredictionPipeline
+
+        fa = self._write("a.fa", ">a\nACGT\n")
+        rr = os.path.join(self.d, "nosuch.reranker.bin")
+        argv = [fa, "--ckpt", str(DEFAULT_CKPT), "--gbm-model", rr, "--device", "cpu", "-o", self.d]
+        self.assertUserError(argv, f"--gbm-model not found: {rr}", pipeline=GenePredictionPipeline)
+
+    def test_missing_checkpoint(self):
+        from gene_finder.inference.pipeline import GenePredictionPipeline
+
+        fa = self._write("a.fa", ">a\nACGT\n")
+        ckpt = os.path.join(self.d, "nosuch.pt")
+        argv = [fa, "--ckpt", ckpt, "--device", "cpu", "-o", self.d]
+        self.assertUserError(argv, f"checkpoint not found: {ckpt}", pipeline=GenePredictionPipeline)
 
 
 @unittest.skipUnless(DEFAULT_CKPT.exists(), f"default model missing: {DEFAULT_CKPT}")

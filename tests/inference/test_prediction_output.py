@@ -133,35 +133,20 @@ class PredictionOutputCoreTests(unittest.TestCase):
         self.assertEqual(d["num_sequences"], self.po.num_sequences)
         self.assertEqual(d["num_positive"], self.po.num_positive)
 
-    def test_save_and_load_pickle(self):
+    def test_save_csv_and_json(self):
         with tempfile.TemporaryDirectory() as td:
-            pkl = os.path.join(td, "preds.pkl")
             csvp = os.path.join(td, "preds.csv")
             jsonp = os.path.join(td, "preds.json")
-
-            # save pkl/csv/json
-            self.po.save(pkl, format="pkl")
-            self.po.save(csvp, format="csv")
+            self.po.save(csvp)
             self.po.save(jsonp, format="json")
 
-            self.assertTrue(os.path.exists(pkl))
-            self.assertTrue(os.path.exists(csvp))
-            self.assertTrue(os.path.exists(jsonp))
-
-            # CSV has same number of rows as predictions
             with open(csvp, newline="") as f:
                 rows = list(csv.DictReader(f))
             self.assertEqual(len(rows), len(self.po))
-
-            # Load pkl roundtrip
-            loaded = PredictionOutput.load(pkl, format="pkl")
-            self.assertEqual(len(loaded), len(self.po))
-            self.assertTrue(torch.allclose(loaded.logits, self.po.logits))
-            np.testing.assert_array_equal(loaded.positions, self.po.positions)
-            np.testing.assert_array_equal(loaded.sequence_ids, self.po.sequence_ids)
-            np.testing.assert_array_equal(loaded.strands, self.po.strands)
-            np.testing.assert_array_equal(loaded.frames, self.po.frames)
-            self.assertEqual(loaded.config, self.po.config)
+            with open(jsonp) as f:
+                self.assertEqual(json.load(f)["num_predictions"], len(self.po))
+            with self.assertRaises(ValueError):
+                self.po.save(os.path.join(td, "preds.pkl"), format="pkl")
 
     def test_filter_most_probable_by_stop_behavior(self):
         po = PredictionOutputFixture.make_with_duplicate_stops()

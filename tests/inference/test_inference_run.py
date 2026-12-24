@@ -18,6 +18,30 @@ from gene_finder.inference.inference_config import InferenceConfig
 from gene_finder.inference.run import OUT_FORMATS, _filter_cfg_keys, _load_json_overrides, parse_out_formats
 
 
+class TestCliExit(unittest.TestCase):
+    """``gene-finder predict`` ends at once after a C++ engine run, normally after a Python one."""
+
+    def test_after_the_cpp_engine(self):
+        from gene_finder.inference import run
+
+        with (
+            patch.object(run, "main", return_value="cpp"),
+            patch.object(run.logging, "shutdown") as shutdown,
+            patch.object(run.os, "_exit", side_effect=SystemExit) as exit_,
+        ):
+            with self.assertRaises(SystemExit):
+                run.cli()
+        shutdown.assert_called_once()
+        exit_.assert_called_once_with(0)
+
+    def test_after_the_python_backend(self):
+        from gene_finder.inference import run
+
+        with patch.object(run, "main", return_value="python"), patch.object(run.os, "_exit") as exit_:
+            self.assertIsNone(run.cli())
+        exit_.assert_not_called()
+
+
 class TestFilterCfgKeys(unittest.TestCase):
     """Test _filter_cfg_keys keeps only valid InferenceConfig fields."""
 
@@ -208,9 +232,32 @@ class TestMainArgumentParsing(unittest.TestCase):
         self.assertEqual(call_kwargs["ckpt_path"], "/model.ckpt")
         self.assertEqual(call_kwargs["device"], "cpu")
 
+    @patch("gene_finder.inference.pipeline.GenePredictionPipeline")
+    @patch("sys.argv", ["prog", "test.fasta", "--device", "cpu", "-o", "dgf_test_out"])
+    def test_main_without_ckpt_uses_default_model(self, mock_pipeline_cls, mock_resolve):
+        """main() without --ckpt or JSON ckpt_path uses the default model (DEFAULT_CKPT)."""
+        from gene_finder.utils.default_paths import DEFAULT_CKPT
+
+        mock_pipeline = MagicMock()
+        mock_pipeline.predict.return_value = _no_calls()
+        mock_pipeline.cfg = MagicMock()
+        mock_pipeline.threshold = 0.5
+        mock_pipeline_cls.return_value = mock_pipeline
+
+        from gene_finder.inference.run import main
+
+        with (
+            patch("gene_finder.inference.run.asdict", return_value={"device": "cpu"}),
+            patch("gene_finder.inference.run.os.path.isfile", return_value=True),
+        ):
+            main()
+
+        self.assertEqual(mock_pipeline_cls.call_args[1]["ckpt_path"], DEFAULT_CKPT)
+
+    @patch("gene_finder.utils.default_paths.DEFAULT_CKPT", "/nonexistent/lean_cl1_edge.pt")
     @patch("sys.argv", ["prog", "test.fasta"])
-    def test_main_missing_ckpt_raises(self, mock_resolve):
-        """main() without --ckpt or JSON ckpt_path raises SystemExit."""
+    def test_main_missing_ckpt_and_default_raises(self, mock_resolve):
+        """main() without --ckpt raises SystemExit when the default model is missing too."""
         from gene_finder.inference.run import main
 
         with self.assertRaises(SystemExit):
@@ -227,7 +274,6 @@ class TestMainArgumentParsing(unittest.TestCase):
             "--precision",
             "fp16",
             "--no-tensor-cores",
-            "--no-tqdm",
             "--no-keep-argmax-with-wis",
         ],
     )
@@ -248,7 +294,7 @@ class TestMainArgumentParsing(unittest.TestCase):
         call_kwargs = mock_pipeline_cls.call_args[1]
         self.assertEqual(call_kwargs["precision"], "fp16")
         # The on-by-default toggles are turned off with --no-*.
-        for key in ("use_tensor_cores", "tqdm_bar", "keep_argmax_with_wis"):
+        for key in ("use_tensor_cores", "keep_argmax_with_wis"):
             self.assertIs(call_kwargs[key], False, key)
 
     @patch("gene_finder.inference.pipeline.GenePredictionPipeline")
@@ -382,6 +428,8 @@ class TestReloadOwnConfigSnapshot(unittest.TestCase):
             with open(snap, "w") as f:
                 json.dump(asdict(InferenceConfig(ckpt_path="/m.pt")), f, default=str)
             self.assertIsNone(json.load(open(snap))["threshold"])
+            fa = os.path.join(d, "x.fasta")  # predict resolves the input before it loads the model
+            open(fa, "w").close()
 
             class _Stop(Exception):
                 pass
@@ -394,19 +442,59 @@ class TestReloadOwnConfigSnapshot(unittest.TestCase):
 
             with patch("gene_finder.inference.pipeline.GenePredictionPipeline", side_effect=fake_pipeline):
                 with self.assertRaises(_Stop):
-                    run.main(["x.fasta", "-c", snap, "-o", d])
+                    run.main([fa, "-c", snap, "-o", d])
             self.assertNotIn("threshold", seen)
             self.assertTrue(seen["length_threshold_enabled"])
             # a CLI --threshold over that snapshot selects the scalar regime (no conflict error)
             seen.clear()
             with patch("gene_finder.inference.pipeline.GenePredictionPipeline", side_effect=fake_pipeline):
                 with self.assertRaises(_Stop):
-                    run.main(["x.fasta", "-c", snap, "--threshold", "0.7", "-o", d])
+                    run.main([fa, "-c", snap, "--threshold", "0.7", "-o", d])
             self.assertEqual(seen["threshold"], 0.7)
             self.assertFalse(seen["length_threshold_enabled"])
             # both regimes on the CLI is still refused
             with patch("sys.stderr"), self.assertRaises(SystemExit):
                 run.main(["x.fasta", "--ckpt", "/m.pt", "--threshold", "0.7", "--length-threshold", "-o", d])
+
+
+class TestModelOption(unittest.TestCase):
+    """predict --model NAME: a shipped model by name, exclusive with --ckpt, over a JSON config's ckpt_path."""
+
+    def setUp(self):
+        """Stand-in model files: the speed presets are not in a clone (Zenodo download)."""
+        self.models = tempfile.TemporaryDirectory()
+        self.addCleanup(self.models.cleanup)
+        for name in ("lean_cl1_edge", "lean_cl1_edge_fast_c016w24", "lean_cl1_edge_fast_c048"):
+            open(os.path.join(self.models.name, name + ".pt"), "w").close()
+        p = patch("gene_finder.utils.default_paths.DEFAULT_CKPT", os.path.join(self.models.name, "lean_cl1_edge.pt"))
+        p.start()
+        self.addCleanup(p.stop)
+
+    def _cfg(self, *argv):
+        from gene_finder.inference import run
+
+        p = run.build_parser()
+        return run.resolve_cfg_kwargs(p, p.parse_args(["x.fa", *argv]))
+
+    def test_preset_short_and_full_name(self):
+        want = os.path.join(self.models.name, "lean_cl1_edge_fast_c016w24.pt")
+        self.assertEqual(self._cfg("--model", "c016w24")["ckpt_path"], want)
+        self.assertEqual(self._cfg("--model", "lean_cl1_edge_fast_c016w24")["ckpt_path"], want)
+
+    def test_over_the_config_checkpoint(self):
+        with tempfile.TemporaryDirectory() as d:
+            cfg = os.path.join(d, "c.json")
+            with open(cfg, "w") as f:
+                json.dump({"ckpt_path": "/other/model.pt"}, f)
+            want = os.path.join(self.models.name, "lean_cl1_edge_fast_c048.pt")
+            self.assertEqual(self._cfg("-c", cfg, "--model", "c048")["ckpt_path"], want)
+
+    def test_unknown_name_and_exclusive(self):
+        with self.assertRaises(SystemExit) as cm:
+            self._cfg("--model", "c064")
+        self.assertIn("unknown model", str(cm.exception.code))
+        with patch("sys.stderr"), self.assertRaises(SystemExit):
+            self._cfg("--model", "c032", "--ckpt", "y.pt")
 
 
 if __name__ == "__main__":

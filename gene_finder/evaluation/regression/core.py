@@ -41,7 +41,7 @@ REPO = Path(default_paths.REPO_ROOT)
 DEFAULT_BASELINES = REPO / "tests" / "regression" / "baselines.json"
 SCHEMA = 1
 
-# The shipped models (models/genemodel/, wiki/Model-Files.md): the production default + the six speed presets.
+# The shipped models (models/genemodel/, wiki/Model-Card.md#provenance): the production default + the six speed presets.
 DEFAULT_MODEL = "lean_cl1_edge"
 SHIPPED_MODELS = [
     "lean_cl1_edge",
@@ -72,11 +72,9 @@ def _env_path(var: str, default=None) -> Optional[Path]:
 @dataclasses.dataclass
 class Paths:
     """Every input the suite reads; all but ``golden_fasta`` are overridable by an environment variable
-    (wiki/Testing.md)."""
+    (wiki/Code-and-Tests.md#data-it-reads)."""
 
-    dgf_infer: Path = dataclasses.field(
-        default_factory=lambda: _env_path("DGF_INFER", REPO / "gene_finder_cpp" / "build" / "dgf_infer")
-    )
+    dgf_infer: Path = dataclasses.field(default_factory=lambda: Path(default_paths.default_dgf_infer()))
     cpp_pydir: Optional[Path] = dataclasses.field(
         default_factory=lambda: Path(os.environ["DGF_CPP_PYDIR"]) if os.environ.get("DGF_CPP_PYDIR") else None
     )
@@ -88,7 +86,7 @@ class Paths:
     )
     eval_dir: Path = dataclasses.field(default_factory=lambda: Path(default_paths.EVAL_DIR))
     # Benchmark data with no public default location: unset = the checks that need it are skipped (the message names the
-    # variable). Layout and sources: wiki/Testing.md.
+    # variable). Layout and sources: wiki/Code-and-Tests.md#data-it-reads.
     altcode_dir: Optional[Path] = dataclasses.field(default_factory=lambda: _env_path("DGF_ALTCODE_DIR"))
     frags_dir: Optional[Path] = dataclasses.field(default_factory=lambda: _env_path("DGF_REGRESSION_FRAGS"))
     species_dir: Optional[Path] = dataclasses.field(default_factory=lambda: _env_path("DGF_SPECIES_DIR"))
@@ -211,7 +209,7 @@ class Context:
             except Exception:  # noqa: BLE001 - no TensorRT / nvidia-smi: take the directory as given
                 pass
         if root is None:
-            base = REPO / "outputs" / "rt_engines"
+            base = Path(default_paths.default_engine_root())
             try:
                 from gene_finder.inference.deploy import gpu_info
 
@@ -236,6 +234,9 @@ class Context:
 
     def ckpt(self, model: str) -> Path:
         p = self.paths.models_dir / f"{model}.pt"
+        if p.parent == REPO / "models" / "genemodel":
+            with contextlib.suppress(ValueError, OSError):
+                default_paths.model_ckpt(model)
         if not p.is_file():
             raise Skip(f"no checkpoint {p}")
         self.used_models.add(model)

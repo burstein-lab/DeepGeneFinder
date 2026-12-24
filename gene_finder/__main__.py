@@ -35,6 +35,7 @@ Examples:
     python -m gene_finder taxonomy --input-dir /data/fasta/ --output-path cache.json
 """
 
+import os
 import sys
 
 COMMANDS = {
@@ -42,6 +43,7 @@ COMMANDS = {
     "predict": {
         "group": "Annotate genomes",
         "module": "gene_finder.inference.run",
+        "entry": "cli",
         "help": "Run inference on a FASTA file",
     },
     "identify-table": {
@@ -174,6 +176,8 @@ def main():
 
     # Import and run
     from importlib import import_module
+
+    os.environ.setdefault("CUDA_DEVICE_ORDER", "PCI_BUS_ID")
 
     mod = import_module(info["module"])
     entry = info.get("entry", "main")

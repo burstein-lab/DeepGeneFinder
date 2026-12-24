@@ -1,7 +1,7 @@
 """Partial-gene assets: the GC-binned hexamer table (``v3_hexamer.bin``) and the bundle (``v3_bundle.json``).
 
 Binary / JSON formats are shared with the C++ engine (reader: ``gene_finder_cpp/src/partial_genes_assets.cpp``; assets layout
-in ``wiki/Partial-Genes.md`` and ``wiki/Partial-Genes-Cpp.md``); this module reads and writes exactly
+in ``wiki/Partial-Genes.md``); this module reads and writes exactly
 those files, so a bundle written by ``gene-finder tune-partial`` is consumable by both backends. The "v3" in the file
 names, ``dgf-v3-bundle`` and ``DGFV3HEX`` is the name of the asset format, kept for compatibility.
 

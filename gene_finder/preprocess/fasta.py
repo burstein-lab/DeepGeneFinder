@@ -19,7 +19,7 @@ from __future__ import annotations
 import glob
 import gzip
 import os
-from typing import Dict, Iterable, Iterator, List, Optional, Tuple
+from collections.abc import Iterable, Iterator
 
 _COMPLEMENT = str.maketrans("ACGTacgt", "TGCAtgca")
 
@@ -30,16 +30,16 @@ GENOME_FASTA_EXTS = (".fasta", ".fa", ".fna")
 FASTA_EXTS = GENOME_FASTA_EXTS + (".fas", ".fsa", ".seq")
 
 
-def with_gz(exts: Iterable[str]) -> Tuple[str, ...]:
+def with_gz(exts: Iterable[str]) -> tuple[str, ...]:
     """``exts`` followed by each of them with ``.gz`` appended."""
     exts = tuple(exts)
     return exts + tuple(e + ".gz" for e in exts)
 
 
-def list_genomes(directory: str, *exts: str) -> List[str]:
+def list_genomes(directory: str, *exts: str) -> list[str]:
     """The files of ``directory`` matching ``*<ext>`` for any of ``exts`` (default ``.fasta``; case-sensitive glob,
     no recursion), sorted: the genome listing of the benchmarks, tuning tools and caches."""
-    paths: List[str] = []
+    paths: list[str] = []
     for ext in exts or (".fasta",):
         paths.extend(glob.glob(os.path.join(str(directory), "*" + ext)))
     return sorted(paths)
@@ -54,11 +54,32 @@ def _open_text(path: str):
     return gzip.open(path, "rt") if str(path).endswith(".gz") else open(path, "r")
 
 
-def iter_fasta(path: str, upper: bool = False) -> Iterator[Tuple[str, str]]:
+def _no_header(path) -> FastaFormatError:
+    return FastaFormatError(f"{path}: the file does not start with a FASTA header ('>'): text before the first record")
+
+
+def _unreadable(path, e: Exception) -> FastaFormatError:
+    return FastaFormatError(f"{path}: not a readable FASTA file ({type(e).__name__}: {e})")
+
+
+def check_fasta_start(path: str) -> None:
+    """Raise :class:`FastaFormatError`, as :func:`iter_fasta_records` does, when ``path`` does not start with a FASTA
+    header or cannot be decoded there (an empty file passes): the first line alone, so ``predict`` checks every input
+    before the C++ engine reads them."""
+    try:
+        with _open_text(path) as fh:
+            first = fh.readline()
+    except (UnicodeDecodeError, gzip.BadGzipFile, EOFError) as e:
+        raise _unreadable(path, e) from e
+    if first and not first.startswith(">"):
+        raise _no_header(path)
+
+
+def iter_fasta(path: str, upper: bool = False) -> Iterator[tuple[str, str]]:
     """Yield ``(record_id, sequence)`` per record, one record in memory at a time. ``record_id`` is the first
     whitespace token of the header ("" for an empty header); lines before the first header are ignored."""
-    rid: Optional[str] = None
-    chunks: List[str] = []
+    rid: str | None = None
+    chunks: list[str] = []
     with _open_text(path) as fh:
         for line in fh:
             if line.startswith(">"):
@@ -77,7 +98,7 @@ def iter_fasta(path: str, upper: bool = False) -> Iterator[Tuple[str, str]]:
 _SEQ_WHITESPACE = str.maketrans("", "", " \t\r\n")
 
 
-def iter_fasta_records(path: str) -> Iterator[Tuple[str, str]]:
+def iter_fasta_records(path: str) -> Iterator[tuple[str, str]]:
     """Yield ``(record_id, sequence)`` with Biopython ``SeqIO.parse(handle, "fasta")`` semantics: ``record_id`` is the
     header's first whitespace token ("" for an empty header), the sequence is the record's lines with spaces, tabs, CR
     and LF removed (case kept). A file whose first line is
@@ -85,7 +106,7 @@ def iter_fasta_records(path: str) -> Iterator[Tuple[str, str]]:
     non-ASCII sequence, undecodable bytes and a corrupt ``.gz``. ``.gz`` is read transparently; an empty file yields
     nothing."""
 
-    def _record(title: str, lines: List[str]) -> Tuple[str, str]:
+    def _record(title: str, lines: list[str]) -> tuple[str, str]:
         seq = "".join(lines).translate(_SEQ_WHITESPACE)
         if not seq.isascii():
             raise FastaFormatError(f"{path}: record {title[:40]!r} has non-ASCII sequence characters")
@@ -97,9 +118,7 @@ def iter_fasta_records(path: str) -> Iterator[Tuple[str, str]]:
             if not first:
                 return
             if not first.startswith(">"):
-                raise FastaFormatError(
-                    f"{path}: the file does not start with a FASTA header ('>'): text before the first record"
-                )
+                raise _no_header(path)
             title, lines = first[1:].rstrip(), []
             for line in fh:
                 if line[0] == ">":
@@ -109,10 +128,10 @@ def iter_fasta_records(path: str) -> Iterator[Tuple[str, str]]:
                     lines.append(line)
             yield _record(title, lines)
     except (UnicodeDecodeError, gzip.BadGzipFile, EOFError) as e:
-        raise FastaFormatError(f"{path}: not a readable FASTA file ({type(e).__name__}: {e})") from e
+        raise _unreadable(path, e) from e
 
 
-def read_fasta(path: str, upper: bool = True) -> Dict[str, str]:
+def read_fasta(path: str, upper: bool = True) -> dict[str, str]:
     """``{record_id: sequence}`` in file order (upper-cased unless ``upper=False``; a repeated id keeps the last
     record's sequence)."""
     return dict(iter_fasta(path, upper=upper))

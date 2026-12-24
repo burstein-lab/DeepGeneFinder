@@ -40,7 +40,7 @@ class TestInferenceConfigValidation(unittest.TestCase):
 
         from gene_finder.inference.pipeline import GenePredictionPipeline
 
-        with tempfile.NamedTemporaryFile(suffix=".reranker.pkl") as f:
+        with tempfile.NamedTemporaryFile(suffix=".reranker.bin") as f:
             p = object.__new__(GenePredictionPipeline)
             p.cfg = InferenceConfig(keep_argmax_with_wis=False, gbm_reranker_path=f.name)
             with patch("gene_finder.inference.reranker.Reranker.load", return_value=object()):

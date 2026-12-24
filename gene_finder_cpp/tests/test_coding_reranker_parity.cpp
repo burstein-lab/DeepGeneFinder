@@ -133,7 +133,7 @@ bool is_golden_sidecar(const std::string &bin) {
   ASSERT_FALSE(golden().ids.empty()) << "reranker_parity.jsonl missing";       \
   ASSERT_TRUE(is_golden_sidecar(bin))                                          \
       << bin << " is not the GBM of reranker_parity.jsonl ("                   \
-      << golden().header.value("pkl", "")                                      \
+      << golden().header.value("reranker", "")                                 \
       << "): regenerate it with "                                              \
          "tests/data/make_reranker_parity.py"
 

@@ -818,9 +818,10 @@ class TestProteinIdCliParity(unittest.TestCase):
         def predict(inp, out):
             r = subprocess.run(
                 [sys.executable, "-m", "gene_finder", "predict", inp, "--ckpt", cls.ckpt, "-o", out, "--partial-genes"]
-                + ["--out-format", "gff3,faa,ffn", "--no-report", "--no-tqdm"],
+                + ["--backend", "python"]
+                + ["--out-format", "gff3,faa,ffn"],
                 capture_output=True,
-                text=True,
+                encoding="utf-8",
                 cwd=repo,
             )
             if r.returncode != 0:
@@ -841,7 +842,7 @@ class TestProteinIdCliParity(unittest.TestCase):
                     os.path.join(d, f"cpp_{stem}.gff3"),
                 ],
                 capture_output=True,
-                text=True,
+                encoding="utf-8",
             )
             if r.returncode != 0:
                 raise AssertionError(f"dgf_infer failed:\n{r.stdout[-2000:]}{r.stderr[-2000:]}")
@@ -1036,7 +1037,7 @@ class TestPartialGenesParity(unittest.TestCase):
             r = subprocess.run(
                 [cls.dgf_infer, "-q", "--partial-genes", cls.fasta, cls.engine, os.path.join(d, f"cpp.{ext}")],
                 capture_output=True,
-                text=True,
+                encoding="utf-8",
             )
             if r.returncode != 0:
                 raise AssertionError(f"dgf_infer --partial-genes failed:\n{r.stdout[-2000:]}{r.stderr[-2000:]}")
@@ -1047,6 +1048,8 @@ class TestPartialGenesParity(unittest.TestCase):
                 "gene_finder",
                 "predict",
                 cls.fasta,
+                "--backend",
+                "python",
                 "--ckpt",
                 cls.ckpt,
                 "--partial-genes",
@@ -1054,11 +1057,9 @@ class TestPartialGenesParity(unittest.TestCase):
                 os.path.join(d, "py"),
                 "--out-format",
                 "tsv,gff3",
-                "--no-report",
-                "--no-tqdm",
             ],
             capture_output=True,
-            text=True,
+            encoding="utf-8",
             cwd=repo,
         )
         if r.returncode != 0:

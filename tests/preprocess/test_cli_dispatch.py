@@ -8,6 +8,7 @@ Covers:
 - Known commands have required keys
 """
 
+import os
 import sys
 import unittest
 from unittest.mock import MagicMock, patch
@@ -43,14 +44,30 @@ class TestCLIDispatch(unittest.TestCase):
     @patch("importlib.import_module")
     def test_known_command_imports_module(self, mock_import):
         mock_mod = MagicMock()
-        mock_mod.main.return_value = None
+        mock_mod.cli.return_value = None
         mock_import.return_value = mock_mod
         with patch.object(sys, "argv", ["gene_finder", "predict", "genome.fasta"]):
             with self.assertRaises(SystemExit) as cm:
                 main()
             self.assertEqual(cm.exception.code, 0)
         mock_import.assert_called_once_with("gene_finder.inference.run")
-        mock_mod.main.assert_called_once()
+        mock_mod.cli.assert_called_once()
+
+    @patch("importlib.import_module")
+    def test_gpus_numbered_as_nvidia_smi_does(self, mock_import):
+        mock_import.return_value.cli.return_value = None
+        for preset, expected in ((None, "PCI_BUS_ID"), ("FASTEST_FIRST", "FASTEST_FIRST")):
+            env = {} if preset is None else {"CUDA_DEVICE_ORDER": preset}
+            with (
+                self.subTest(preset=preset),
+                patch.dict(os.environ, env),
+                patch.object(sys, "argv", ["gene_finder", "predict", "genome.fasta"]),
+            ):
+                if preset is None:
+                    os.environ.pop("CUDA_DEVICE_ORDER", None)
+                with self.assertRaises(SystemExit):
+                    main()
+                self.assertEqual(os.environ.get("CUDA_DEVICE_ORDER"), expected)
 
 
 class TestCLIConsistency(unittest.TestCase):

@@ -2,9 +2,8 @@
 
 import logging
 from dataclasses import dataclass, field
-from typing import Optional, Tuple, Union
 
-from gene_finder.inference.post_processing.wis import DEFAULT_WIS_OVERLAP_BUDGET
+from gene_finder.inference.post_processing.constants import DEFAULT_WIS_OVERLAP_BUDGET
 from gene_finder.utils.runtime import resolve_device
 
 logger = logging.getLogger(__name__)
@@ -33,7 +32,6 @@ class InferenceConfig:
 
     # Batching: ORFs per start-tower / head forward pass
     batch_size: int = 2048
-    threads_per_block: int = 256
 
     # Single-pass (halo model) memory budget: max bytes per non-coding feature-map segment.
     # ORFs are scored in start-sorted segments sized to this budget so multi-Mb chromosomes
@@ -44,7 +42,7 @@ class InferenceConfig:
     # ORF extraction. Matches the benchmarks (min 90) and the C++ engine (ORFFinderConfig max 100 kb);
     # 100 kb captures every bacterial gene, so it is effectively uncapped. None: extraction uses the 90 bp
     # candidate floor (MINLEN in pipeline._extract_all_orfs) and no upper length cap is applied.
-    orf_valid_length: Optional[Tuple[int, int]] = (90, 100_000)
+    orf_valid_length: tuple[int, int] | None = (90, 100_000)
     orf_extraction_batch_size: int = 8192
     max_n_fraction: float = 0.1  # Max fraction of N bases in an ORF. 1.0 = disabled.
 
@@ -58,7 +56,7 @@ class InferenceConfig:
     #            {TAA, TAG, TGA}.
     #   4      - Mycoplasma / Spiroplasma (TGA = Trp).
     #   25     - Gracilibacteria / SR1 (TGA = Gly).
-    genetic_code: Union[str, int] = "auto"
+    genetic_code: str | int = "auto"
 
     # Post-processing
     max_score_per_stop_frame: bool = True  # Keep max score per (sequence, strand, stop, frame)
@@ -68,18 +66,13 @@ class InferenceConfig:
     keep_argmax_with_wis: bool = True
 
     # Re-ranker (gradient-boosted, optional post-process). When enabled and a re-ranker sidecar
-    # (<ckpt stem>.reranker.bin / .pkl) is present, the per-stop survivors of the argmax above are re-scored with a
+    # (<ckpt stem>.reranker.bin) is present, the per-stop survivors of the argmax above are re-scored with a
     # gradient-boosted model over [network score, coding_adapt, gc1, gc2, gc3, loglen]; the order is
     # argmax -> re-rank -> WIS -> length threshold, and re-ranked contigs are gated with the GBM set of
     # length thresholds. Default ON (no-op when no sidecar exists); off = ``predict --no-gbm`` = C++
     # ``dgf_infer --no-gbm``. Requires the argmax above. See gene_finder.inference.reranker.
     gbm_reranker_enabled: bool = True
-    gbm_reranker_path: Optional[str] = None  # explicit path; else the gbm_reranker_format sidecar next to the ckpt
-    # "binary" (default): the flat-tree <ckpt stem>.reranker.bin (DGFRRNK2, what the C++ engine loads) through
-    # reranker.FlatForest: no pickle, no sklearn. "pickle": the sklearn <ckpt stem>.reranker.pkl, unpickled (trusted
-    # files only). Bit-identical probabilities; when the chosen file is missing the other one is loaded. A
-    # gbm_reranker_path is read by its extension (.bin: binary).
-    gbm_reranker_format: str = "binary"
+    gbm_reranker_path: str | None = None  # explicit .reranker.bin; else <ckpt stem>.reranker.bin
 
     # Adaptive GBM: apply the coding-potential re-ranker per contig by length. When True (default),
     # contigs shorter than auto_gbm_min_len skip the re-ranker (it hurts on fragmented input); longer
@@ -90,7 +83,7 @@ class InferenceConfig:
     # Scalar score threshold. None means 0.5 (pipeline.DEFAULT_SCORE_THRESHOLD), which gates calls only
     # when length-bin thresholds are off. Set explicitly to override.
     # Mutually exclusive with `length_threshold_enabled` - pick one regime.
-    threshold: Optional[float] = None
+    threshold: float | None = None
 
     # Length-conditional score thresholds (raw scores). Applied after WIS. Bins are ordered
     # ``(max_length, threshold)`` pairs; the final entry's ``max_length`` is the catch-all
@@ -101,11 +94,11 @@ class InferenceConfig:
     # Bins tuned on the GBM-reranked score (``length_threshold_bins_gbm`` in the thresholds sidecar). Applied
     # only to contigs the re-ranker actually re-scored; contigs it skipped (auto_gbm, < auto_gbm_min_len) keep
     # the raw network score and are gated with ``length_threshold_bins``. None = one bin set for every contig.
-    length_threshold_bins_gbm: Optional[list] = None
+    length_threshold_bins_gbm: list | None = None
     # The rule the GBM bins were tuned under (``gbm_tuning`` in the thresholds sidecar: auto_gbm_min_len, ...),
     # set by the sidecar loaders. The pipeline warns when the runtime auto_gbm / auto_gbm_min_len differs.
     # None = unknown (a thresholds file without the record, or bins passed by hand): no check.
-    gbm_tuning: Optional[dict] = None
+    gbm_tuning: dict | None = None
 
     # Genome-wide weighted interval scheduling. Resolves cross-stop and (by default) cross-strand
     # overlaps. On by default, with the tuned length gate above, to reproduce the shipped
@@ -124,7 +117,7 @@ class InferenceConfig:
     # the model's partial-gene bundle (``gene-finder tune-partial``). Output gains a ``partial`` column / GFF3 ``partial=XY``.
     # Complete calls stay the engine's on contigs >= the bundle's lock_min_len (20 kb) and on re-ranked contigs.
     partial_genes: bool = False
-    partial_genes_bundle: Optional[str] = None  # v3_bundle.json (or its dir); else <ckpt stem>.partial/v3_bundle.json
+    partial_genes_bundle: str | None = None  # v3_bundle.json (or its dir); else <ckpt stem>.partial/v3_bundle.json
 
     # Memory management
     gpu_memory_fraction: float = 0.95
@@ -153,8 +146,6 @@ class InferenceConfig:
             self.max_score_per_stop_frame = False
 
     def _validate_runtime(self) -> None:
-        if self.gbm_reranker_format not in ("pickle", "binary"):
-            raise ValueError(f"gbm_reranker_format must be 'pickle' or 'binary', got {self.gbm_reranker_format!r}")
         if self.precision not in ("fp32", "fp16", "bf16"):
             raise ValueError(f"precision must be one of ('fp32','fp16','bf16'), got {self.precision!r}")
         if not (0.0 < self.gpu_memory_fraction <= 1.0):
@@ -169,7 +160,7 @@ class InferenceConfig:
                 "provide ordered (max_length, threshold) pairs with a None/sentinel catch-all."
             )
         if self.length_threshold_bins:
-            from gene_finder.inference.post_processing.length_threshold import validate_length_bins
+            from gene_finder.inference.post_processing.bins import validate_length_bins
 
             validate_length_bins(self.length_threshold_bins)
             if self.length_threshold_bins_gbm:

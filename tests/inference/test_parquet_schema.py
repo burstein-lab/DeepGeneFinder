@@ -6,10 +6,14 @@ import unittest
 
 import numpy as np
 import pandas as pd
-import pyarrow as pa
-import pyarrow.parquet as pq
 
-from gene_finder.inference.parquet_schema import (
+try:
+    import pyarrow as pa
+    import pyarrow.parquet as pq
+except ImportError:  # the optional [parquet] extra
+    raise unittest.SkipTest("pyarrow not installed (pip install 'deepgenefinder[parquet]')")
+
+from gene_finder.inference.parquet_schema import (  # noqa: E402
     CORE_COLUMNS,
     CORE_SCHEMA,
     PREDICTIONS_SCHEMA,

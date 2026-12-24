@@ -326,21 +326,22 @@ def build_parser() -> argparse.ArgumentParser:
     )
     ap.add_argument(
         "--dgf-infer",
-        default=os.path.join(os.path.dirname(__file__), "..", "..", "gene_finder_cpp", "build", "dgf_infer"),
-        help="dgf_infer binary for --cpp-sidecar (default: gene_finder_cpp/build/dgf_infer)",
+        default=default_paths.default_dgf_infer(),
+        help="dgf_infer binary for --cpp-sidecar (default: $DGF_INFER, the pip-installed dgf_infer, "
+        "else gene_finder_cpp/build/dgf_infer)",
     )
     ap.add_argument(
         "--rerank",
         action="store_true",
         help="run the GBM re-ranker (predict's and dgf_infer's default). With --cpp-sidecar: the sidecar's re-ranker "
-        "instead of --no-gbm. With --ckpt: <ckpt stem>.reranker.bin (else .pkl), at the deployed thresholds (--load-thresholds, default "
+        "instead of --no-gbm. With --ckpt: <ckpt stem>.reranker.bin, at the deployed thresholds (--load-thresholds, default "
         "<ckpt stem>.thresholds.json; its GBM bins for re-ranked contigs) and its auto_gbm contig-length rule",
     )
     ap.add_argument(
         "--gt-exclude-pseudo",
         action="store_true",
         help="analysis only (changes F1): drop pseudo=true CDS from the ground truth. Default: every CDS line is a "
-        "gene (wiki/Benchmarking.md)",
+        "gene (wiki/Reproduce.md#accuracy)",
     )
     ap.add_argument(
         "--gt-merge-segments",
@@ -418,10 +419,10 @@ def main(argv=None):
     thresholds = thresholds_gbm = reranker = None
     gbm_min_len = 0
     if args.rerank:
-        from gene_finder.inference.reranker import Reranker, find_reranker_sidecar, reranker_sidecar_path
+        from gene_finder.inference.reranker import Reranker, reranker_sidecar_path
 
         args.load_thresholds = args.load_thresholds or thresholds_sidecar_path(args.ckpt)
-        rr_path = find_reranker_sidecar(args.ckpt) or reranker_sidecar_path(args.ckpt)
+        rr_path = reranker_sidecar_path(args.ckpt)
         reranker = Reranker.load(rr_path)
         thresholds_gbm = load_bins_by_index(args.load_thresholds, gbm=True)
         rule = load_gbm_tuning_rule(args.load_thresholds)

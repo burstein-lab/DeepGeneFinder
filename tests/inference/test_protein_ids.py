@@ -133,7 +133,7 @@ class TestPredictCliIds(unittest.TestCase):
     def _run(self, inp, out):
         from gene_finder.inference import run
 
-        argv = ["predict", inp, "--ckpt", "/nonexistent.pt", "-o", out, "--out-format", "gff3,faa,ffn", "--no-report"]
+        argv = ["predict", inp, "--ckpt", "/nonexistent.pt", "-o", out, "--out-format", "gff3,faa,ffn"]
         with (
             patch("gene_finder.inference.pipeline.GenePredictionPipeline", _FakePipeline),
             patch("gene_finder.inference.run.asdict", return_value={}),
