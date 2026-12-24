@@ -18,9 +18,8 @@ Both backends detect the table before they look for genes (`predict --genetic-co
 second per genome. The table it picks is used for ORF extraction, for the re-ranker and for translation (`table=` in
 the `.faa` headers). Python and C++ pick the same table.
 
-In short, it compares long ORFs with and without TGA as a stop, and when that points to table 4 or 25, a TGA
-read-through test checks whether the sequence on both sides of each internal TGA reads as one gene. The algorithm
-and its thresholds: [Genetic-code detection](Genetic-Code-Detection.md).
+It compares long ORFs with and without TGA as a stop, and when that points to table 4 or 25, a TGA read-through
+test checks whether the sequence on both sides of each internal TGA reads as one gene.
 
 Table 25 is the weak spot. Some GenBank MAGs labelled table 25 read TGA as a stop and get table 11, and a table-4
 genome can get table 25 or the reverse: the two have the same stop codons, so the same genes, and differ only in TGA's
@@ -31,7 +30,7 @@ amino acid in the `.faa`. Pin `--genetic-code 25` for SR1 / Gracilibacteria.
 Pin the table when you know the lineage:
 
 ```bash
-gene-finder predict mag.fasta --ckpt models/genemodel/lean_cl1_edge.pt --genetic-code 25 -o results/
+gene-finder predict mag.fasta --genetic-code 25 -o results/
 ```
 
 - **Gracilibacteria / SR1:** pin `--genetic-code 25` (the detector misses some MAGs, above).
@@ -57,11 +56,11 @@ Sample output (a table-4 Mollicutes genome, RefSeq GCF_000008205.1):
 Genome:         GCF_000008205.1.fna
 Predicted table: 4  (Mycoplasma / Spiroplasma (TGA = Trp))
 Confidence:      1.000
-Long-ORF ratio:  0.352  (T11/T4-25 long counts)
-In-frame TGA:    0.0074  (in T4/25 long ORFs)
-Long ORFs:       T11-set=122, T4/25-set=347
+Long-ORF ratio:  0.346  (T11/T4-25 long counts)
+In-frame TGA:    0.0075  (in T4/25 long ORFs)
+Long ORFs:       T11-set=124, T4/25-set=358
 NT scanned:      897405
-TGA read-through: 1103/1506 internal TGAs continue the gene; LLR 986.5 (decision tree alone: table 4)
+TGA read-through: 1150/1574 internal TGAs continue the gene; LLR 1024.8 (decision tree alone: table 4)
 ```
 
 ## Multi-genome inputs

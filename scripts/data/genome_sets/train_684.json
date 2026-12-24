@@ -1,5 +1,5 @@
 {
- "description": "684 table-11 training / tuning genomes (DGF_TRAIN_DIR, DGF_TUNE_DIR). Accessions from each genome GFF header; download with scripts/data/download_ncbi_ground_truth.py --organisms-json (see wiki/Genome-Sets.md).",
+ "description": "684 table-11 training / tuning genomes (DGF_TRAIN_DIR, DGF_TUNE_DIR). Accessions from each genome GFF header; download with scripts/data/download_ncbi_ground_truth.py --organisms-json (see wiki/Reproduce.md#data).",
  "total_organisms": 684,
  "organisms": [
   {

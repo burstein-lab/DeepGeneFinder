@@ -7,14 +7,14 @@ gene-finder <command> [args...]
 gene-finder --version
 ```
 
-Flags are hyphenated (`--n-genomes`); the model checkpoint is `--ckpt` everywhere. Progress and warnings go to
-stderr, result tables to stdout.
+Flags are hyphenated (`--n-genomes`); a shipped model is `--model NAME`, any other checkpoint `--ckpt`. Progress
+and warnings go to stderr, result tables to stdout.
 
 ## Command index
 
 | command | purpose |
 |---|---|
-| [`predict`](#predict) | genes from a FASTA file or directory (Python/PyTorch) |
+| [`predict`](#predict) | genes from a FASTA file or directory (on the C++ engine when deployed, else PyTorch) |
 | [`identify-table`](#identify-table) | NCBI translation table (11 / 4 / 25) of a genome; no model needed |
 | [`check-gpu`](#check-gpu) | GPU, CUDA, CuPy and TensorRT status |
 | [`deploy`](#deploy) | build, tune and verify the TensorRT engines for this GPU |
@@ -33,51 +33,78 @@ stderr, result tables to stdout.
 
 ### predict
 
-Run inference on a FASTA file or a directory of FASTA files (Python/PyTorch backend).
+Run inference on a FASTA file or a directory of FASTA files: on the C++ engine when one is deployed for the GPU and
+model, else on the Python/PyTorch backend (`--backend`; the run's first line names it and, on Python, why not the
+engine: [C++ engine](Cpp-Engine.md#from-gene-finder-predict)). The same options write the same files either way.
 
 ```bash
-gene-finder predict <fasta> --ckpt <model.pt> [options]
+gene-finder predict <fasta> [--model NAME] [options]
 ```
 
 | Flag | Default | Description |
 |------|---------|-------------|
-| `--ckpt` | required | PyTorch checkpoint (`.pt`; or `ckpt_path` in the `-c` JSON). For a TensorRT engine use `dgf_infer`. Untrusted files: [FAQ](FAQ.md#is-it-safe-to-load-a-model-from-someone-else) |
+| `--model NAME` (`ckpt_path`) | `lean_cl1_edge` | A shipped model by name: the default or a speed preset (`c048`, `c032`, `c016w24`, `c008w24`, `c008w12`, `c004w16`, fastest last; also as `lean_cl1_edge_fast_<preset>`). See the [model card](Model-Card.md#choosing-a-model) |
+| `--ckpt` (`ckpt_path`) | the default model | Any PyTorch checkpoint (`.pt`; or `ckpt_path` in the `-c` JSON) instead of `--model`. Untrusted files: [FAQ](FAQ.md#is-it-safe-to-load-a-model-from-someone-else) |
 | `-o, --output-dir` | `predictions` | Output directory |
+| `--run-summary` | off | Also write `run_summary.json` / `run_summary.tsv`: one row per input file (contigs, bp, genes, partial genes, genetic code, seconds) and the run's totals ([Output formats](Output-Formats.md#run-summary---run-summary)) |
+| `--per-genome` | off (one set of files for all inputs) | Each input FASTA's results in `<output-dir>/<file name without extension>/`: the files a run on that file alone writes (predictions, `inference_config.json`, `report.html` with `--report`); the model loads once |
 | `-c, --config` | - | JSON of `InferenceConfig` overrides (keys = dataclass fields). The `inference_config.json` a run writes can be passed back as is (`"threshold": null` = unset); a `--threshold` on the command line over it selects the scalar regime |
-| `--device` | auto | e.g. `cuda:0` or `cpu` |
-| `--out-format` | `parquet` | `parquet`, `csv`, `tsv`, `gff3`, `bed`, `faa` (proteins), `ffn` (CDS nucleotides), a comma-separated list, or `all` (one scoring pass for every file) |
+| `--device` (`device`) | auto (`cuda` when available, else `cpu`) | e.g. `cuda:0` or `cpu`; GPUs are numbered as `nvidia-smi` does (`CUDA_DEVICE_ORDER=PCI_BUS_ID` unless set) |
+| `--backend` | `auto` | `auto`: the C++ engine when it is installed (`[cuda13]` / `[cuda12]` extra) and deployed for this GPU, TensorRT and model (`gene-finder deploy`), else Python on the GPU, else the CPU. `cpp` / `python` force one (`cpp` exits with the reason when the engine cannot run). The PyTorch-only options (`--precision`, `--batch-size`, `--no-tensor-cores`) and `--gbm-model`, `--no-auto-gbm`, `--auto-gbm-min-len` select Python when set to other than their defaults |
+| `--out-format` | `gff3` | `gff3`, `parquet` (needs the `[parquet]` extra: pyarrow), `csv`, `tsv`, `bed`, `faa` (proteins), `ffn` (CDS nucleotides), a comma-separated list, or `all` (one scoring pass for every file; includes Parquet) |
 | `--faa` | off | Also write `predictions.faa` (protein FASTA) next to the chosen format; record ids: [Output formats](Output-Formats.md#protein-and-cds-fasta-faa-ffn) |
 | `--ffn` | off | Also write `predictions.ffn` (nucleotide CDS FASTA) |
 | `--coords` | `closed` | CSV/TSV/Parquet coordinates: `closed` (1-based inclusive) or `half-open` (0-based). GFF3 is always 1-based, BED always 0-based |
-| `--threshold F` | length-bin thresholds | One scalar score threshold instead of the per-length-bin thresholds (`<ckpt>.thresholds.json`); switches the length gate off, so it changes the call set. Error together with `--length-threshold` |
-| `--no-report` | off | Skip the HTML report |
-| `--export-graphs` | off | Also save each report figure as a PNG under `figures/` |
-| `--precision` | `fp16` | Autocast precision: `fp32` / `fp16` / `bf16` |
-| `--no-tensor-cores` | TF32 on | Disable TF32 tensor-core matmuls |
-| `--threads-per-block` | 256 | CUDA ORF-finder kernel tuning |
-| `--batch-size` | 2048 | ORFs per scoring sub-batch |
-| `--orf-min` / `--orf-max` | 90 / 100000 | ORF length window (bp). Giving one keeps the other's default |
-| `--genetic-code` | `auto` | `auto` runs the codon-table classifier (long-ORF tree + TGA read-through test, see [identify-table](#identify-table)); `11` / `4` / `25` pins the table |
-| `--top-k-per-stop-frame K` | 0 (off) | Keep only the K longest ORFs per (seq, strand, frame, biological stop) before scoring |
-| `--partial-genes` | off | Also call genes cut by a contig end (5'-open, 3'-open, both open) with the model's `<ckpt stem>.partial/` assets; adds a `partial` column and GFF3 `partial=XY`. See [Metagenomes and partial genes](Partial-Genes.md) |
-| `--partial-genes-bundle` | `<ckpt stem>.partial/` | Assets for `--partial-genes`: a `v3_bundle.json` or its directory |
-| `--no-tqdm` | bars on | Hide progress bars |
+| `--threshold F` (`threshold`) | length-bin thresholds (0.5 when the length bins are off) | One scalar score threshold instead of the per-length-bin thresholds (`<ckpt>.thresholds.json`); switches the length gate off, so it changes the call set. Error together with `--length-threshold` |
+| `--report` | off | Also write `report.html`, summary plots of the run |
+| `--export-graphs` | off | Also write `report.html` and save each of its figures as a PNG under `figures/` (needs the `[export]` extra) |
+| `--precision` (`precision`) | `fp16` | Autocast precision: `fp32` / `fp16` / `bf16` |
+| `--no-tensor-cores` (`use_tensor_cores`) | TF32 on | Disable TF32 tensor-core matmuls |
+| `--batch-size` (`batch_size`) | 2048 | ORFs per scoring sub-batch |
+| `--orf-min` / `--orf-max` (`orf_valid_length`) | 90 / 100000 | ORF length window (bp). Giving one keeps the other's default |
+| `--genetic-code` (`genetic_code`) | `auto` | `auto` runs the codon-table classifier (long-ORF tree + TGA read-through test, see [identify-table](#identify-table)); `11` / `4` / `25` pins the table |
+| `--top-k-per-stop-frame K` (`top_k_per_stop_frame`) | 0 (off) | Keep only the K longest ORFs per (seq, strand, frame, biological stop) before scoring |
+| `--partial-genes` (`partial_genes`) | off | Also call genes cut by a contig end (5'-open, 3'-open, both open) with the model's `<ckpt stem>.partial/` assets; adds a `partial` column and GFF3 `partial=XY`. See [Metagenomes and partial genes](Partial-Genes.md) |
+| `--partial-genes-bundle` (`partial_genes_bundle`) | `<ckpt stem>.partial/` | Assets for `--partial-genes`: a `v3_bundle.json` or its directory |
+| `--progress {fudge,normal,blank}` | `fudge` | Progress display: `fudge` = Fudge, the DeepGeneFinder dog, walks along the bar; `normal` = the bar alone; `blank` = no bar (the start and end lines only). Not on a terminal (a log file, a pipe, a cluster job) it is `blank` |
+| `-q` / `--quiet` | off | Print only warnings and errors: no progress, no summary |
+| `-v` / `--verbose` | off | Also print the detailed log (each file, each stage, each output) |
 | **Post-processing** | | |
-| `--wis` / `--no-wis` | on | Genome-wide weighted interval scheduling of overlapping calls |
-| `--overlap-budget N` | 60 | bp of overlap allowed between two kept calls |
-| `--wis-weight {score_x_length,score,length}` | `score_x_length` | WIS weight function |
-| `--wis-per-strand` | cross-strand | Per-strand competition (cross-strand, the default, gives higher F1) |
-| `--keep-argmax-with-wis` / `--no-keep-argmax-with-wis` | on | Per-stop argmax before WIS (argmax -> [re-rank] -> WIS -> length threshold). `--no-...` lets WIS see every start of a stop; ignored when a re-ranker is loaded (it needs one row per stop) |
-| `--length-threshold` / `--no-length-threshold` | on | Per-length-bin score thresholds, bins from `<ckpt>.thresholds.json` (else the shipped defaults) |
-| `--length-bins JSON` | the tuned bins of `<ckpt>.thresholds.json` | Override the bins, e.g. `'[[150, 0.80], [300, 0.60], [null, 0.20]]'` (last `max_length` = `null`). Bad JSON or bins (not increasing, `null` not last) is a usage error before any scoring |
+| `--wis` / `--no-wis` (`wis_enabled`) | on | Genome-wide weighted interval scheduling of overlapping calls |
+| `--overlap-budget N` (`wis_overlap_budget`) | 60 | bp of overlap allowed between two kept calls |
+| `--wis-weight {score_x_length,score,length}` (`wis_weight_fn`) | `score_x_length` | WIS weight function |
+| `--wis-per-strand` (`wis_cross_strand: false`) | cross-strand | Per-strand competition (cross-strand, the default, gives higher F1) |
+| `--keep-argmax-with-wis` / `--no-keep-argmax-with-wis` (`keep_argmax_with_wis`) | on | Per-stop argmax before WIS (argmax -> [re-rank] -> WIS -> length threshold). `--no-...` lets WIS see every start of a stop; ignored when a re-ranker is loaded (it needs one row per stop) |
+| `--length-threshold` / `--no-length-threshold` (`length_threshold_enabled`) | on | Per-length-bin score thresholds, bins from `<ckpt>.thresholds.json` (else the shipped defaults) |
+| `--length-bins JSON` (`length_threshold_bins`) | the tuned bins of `<ckpt>.thresholds.json` | Override the bins, e.g. `'[[150, 0.80], [300, 0.60], [null, 0.20]]'` (last `max_length` = `null`). Bad JSON or bins (not increasing, `null` not last) is a usage error before any scoring |
 | **Re-ranker** | | |
-| `--no-gbm` | re-ranker on when `<ckpt>.reranker.bin` (or `.pkl`) exists | Re-ranker off on every contig (= `dgf_infer --no-gbm`); for small-protein discovery or the no-re-ranker numbers. Not a metagenome mode ([Partial genes](Partial-Genes.md)) |
-| `--gbm-model PATH` | the `--gbm-format` file next to `--ckpt` | Explicit re-ranker file (a `.pkl` is a pickle: trusted files only; a `.bin` path is read as the flat-tree format) |
-| `--gbm-format {pickle,binary}` | `binary` | Which re-ranker file to auto-load: `binary` reads `<ckpt>.reranker.bin` (the C++ engine's flat trees, no pickle, no scikit-learn); `pickle` reads `<ckpt>.reranker.pkl` (trusted files only). Identical scores; when the chosen file is missing the other one is loaded |
-| `--no-auto-gbm` / `--auto-gbm-min-len N` | adaptive, 100000 | Re-rank every contig / set the contig-length cutoff below which contigs are not re-ranked |
+| `--no-gbm` (`gbm_reranker_enabled`) | re-ranker on when `<ckpt>.reranker.bin` exists | Re-ranker off on every contig (= `dgf_infer --no-gbm`); for small-protein discovery or the no-re-ranker numbers. Not a metagenome mode ([Partial genes](Partial-Genes.md)) |
+| `--gbm-model PATH` (`gbm_reranker_path`) | `<ckpt>.reranker.bin` | Explicit re-ranker file, a `.reranker.bin` |
+| `--no-auto-gbm` / `--auto-gbm-min-len N` (`auto_gbm` / `auto_gbm_min_len`) | adaptive, 100000 | Re-rank every contig / set the contig-length cutoff below which contigs are not re-ranked; it should match the value the GBM bins were tuned with (`gbm_tuning` in the thresholds file; a mismatch is warned about) |
 
-Flags left out take their value from `InferenceConfig` (or the `-c` JSON); an explicit flag wins over both. Accepted
-inputs: [Quick start](Quick-Start.md#input-requirements).
+Accepted inputs: [Quick start](Quick-Start.md#input-requirements).
+
+`dgf_infer` takes the post-processing flags and `--no-gbm` under the same names; its scalar threshold, `-t F`, implies
+`--no-length-threshold` and is an error together with `--length-threshold`. It has no `--gbm-model`, `--no-auto-gbm` or
+`--auto-gbm-min-len`.
+
+#### Settings file (`-c`) and `InferenceConfig`
+
+`gene_finder/inference/inference_config.py`. `gene-finder predict` builds one from three layers: dataclass
+defaults < `--config file.json` (keys = field names, flat or under `"inference_config"`) < explicit CLI flags. The
+length bins then come from `<ckpt>.thresholds.json` unless `--length-bins` or `--threshold` is given.
+
+Example `--config` JSON:
+
+```json
+{
+  "precision": "fp16",
+  "genetic_code": "auto",
+  "orf_valid_length": [90, 100000],
+  "wis_overlap_budget": 60,
+  "partial_genes": true
+}
+```
 
 Columns, ids and coordinate conventions of every output format: [Output formats](Output-Formats.md).
 
@@ -97,12 +124,12 @@ gene-finder identify-table <fasta> [--long-threshold 300] [--json]
 | `--json` | off | Emit machine-readable JSON instead of human-readable text |
 
 Two stages: a long-ORF decision tree, then, when it picks 4 / 25, a TGA read-through test. Accuracy and when to pin
-a table: [Genetic codes](Genetic-Codes.md); algorithm and thresholds:
-[Genetic-code detection](Genetic-Code-Detection.md).
+a table: [Genetic codes](Genetic-Codes.md).
 
 ### check-gpu
 
-Check GPU, CUDA, CuPy, and TensorRT availability.
+Checks the Python backend's GPU: PyTorch, CUDA, CuPy (the `[gpu]` extra) and TensorRT. Exits 0 when PyTorch sees a GPU
+and CuPy works, else 1. The C++ engine's status is the `Backend:` line `predict` prints.
 
 ```bash
 gene-finder check-gpu
@@ -113,19 +140,19 @@ gene-finder check-gpu
 ### deploy
 
 Build, tune and verify the TensorRT engines of a checkpoint **for this GPU** (once per GPU model, TensorRT version
-and checkpoint); needs the `trt` extra and `<ckpt>.thresholds.json`. What it does, step by step:
-[C++ engine](Cpp-Engine.md#deploying-a-model-on-a-gpu-gene-finder-deploy).
+and checkpoint); needs the `[cuda13]` or `[cuda12]` extra (a source build: `trt`) and `<ckpt>.thresholds.json`.
+What it does, step by step: [C++ engine](Cpp-Engine.md#deploying-a-model-on-a-gpu-gene-finder-deploy).
 
 ```bash
-gene-finder deploy --ckpt models/genemodel/lean_cl1_edge.pt --genomes my_genomes/
-E=$(ls outputs/rt_engines/*/lean_cl1_edge/lean_cl1_edge.singlepass.json)
-gene_finder_cpp/build/dgf_infer --pipelines auto --manifest jobs.tsv "$E"
+gene-finder deploy --genomes my_genomes/          # the default model; --model c032 for a preset
+gene-finder predict my_genomes/ -o annotations/   # now on the engine
 ```
 
 | Flag | Default | Description |
 |------|---------|-------------|
-| `--ckpt` | required | single-pass GeneModel checkpoint |
-| `--out-root` | `$DGF_ENGINE_ROOT`, else `outputs/rt_engines` | install root |
+| `--model NAME` | `lean_cl1_edge` | a shipped model by name, as for `predict` |
+| `--ckpt` | the default model | any single-pass GeneModel checkpoint instead of `--model` |
+| `--out-root` | `$DGF_ENGINE_ROOT`, else `outputs/rt_engines` in a clone, else `~/.local/share/deepgenefinder/engines` | install root |
 | `--genomes` | `$DGF_EVAL_DIR` when it holds genomes, else a synthetic random-sequence set | directory of genome FASTAs (`.fasta`, `.fa`, `.fna`, `.fas`, `.fsa`, optionally `.gz`) used for timing; `--validate` needs real genomes with a `{name}.gff` each and refuses the synthetic set |
 | `--calib-n` | 12 | genomes (size-stratified) used for timing |
 | `--tiles` | `32768,65536,131072,262144` | encoder tile sweep |
@@ -133,8 +160,9 @@ gene_finder_cpp/build/dgf_infer --pipelines auto --manifest jobs.tsv "$E"
 | `--max-pipelines` / `--min-gain` | 8 / 0.02 | pipeline sweep cap; stop adding pipelines below this gain |
 | `--reps` | 3 | timing repetitions |
 | `--precision` | `fp16` | `fp16` / `bf16` / `fp32` |
-| `--device` | 0 | CUDA device (physical index) |
-| `--dgf-infer` | `gene_finder_cpp/build/dgf_infer` | binary used for timing |
+| `--timing-iterations` | 1 | how many times TensorRT times each candidate kernel while building; 8 gives steadier, often faster engines at a longer deploy (outputs unchanged) |
+| `--device` | the first GPU `CUDA_VISIBLE_DEVICES` lists, else 0 | CUDA device (physical index, as `nvidia-smi` numbers them) |
+| `--dgf-infer` | `$DGF_INFER`, the installed `dgf_infer`, else a source build's | binary used for timing |
 | `--validate` | off | genome F1 benchmark through the deployed engine (`benchmark-genome --cpp-sidecar`) |
 | `--keep-candidates` | off | keep every built engine (default: the winner) |
 | `--partial-assets DIR` | `<ckpt stem>.partial/` when present | partial-gene assets to deploy; `none` skips them |
@@ -186,7 +214,9 @@ Options:
   -d, --device N          CUDA device ID (default: 0)
   -f, --format FMT        Output format: csv, tsv, gff3, bed, parquet, faa,
                           ffn (default: auto, from the extension; parquet
-                          needs a -DDGF_WITH_PARQUET=ON build)
+                          needs a -DDGF_WITH_PARQUET=ON build). A list, e.g.
+                          gff3,tsv: the output in the first, the others next
+                          to it as <output-without-extension>.<fmt>
       --faa               Also write the predicted proteins as
                           <output-without-extension>.faa
       --ffn               Also write the predicted CDS nucleotides as
@@ -224,6 +254,10 @@ Options:
       --shard-contigs M   auto|on|off: split one genome's contigs over the
                           pipelines (auto: when genomes < pipelines)
       --genetic-code N    NCBI translation table: 0 (auto, default), 4, 11, 25
+      --stats             Print a line per genome once its files are written:
+                          STATS, then tab-separated fasta=, output=, contigs=,
+                          bp=, genetic_code=, genes=, partial_genes=, ms=
+                          (also with -q)
   -q, --quiet             Suppress progress output
   -v, --verbose           Verbose output
 
@@ -251,7 +285,7 @@ Developer options (partial genes; not needed for normal use):
                           scan (auto: CUDA) run. Identical output.
 
 Examples (<stem>.singlepass.json: the engine sidecar 'gene-finder deploy'
-writes under outputs/rt_engines/<gpu-key>/<stem>/):
+writes):
   dgf_infer genome.fasta <stem>.singlepass.json out.gff3
   dgf_infer --faa genome.fasta <stem>.singlepass.json out.tsv
   dgf_infer --manifest genomes.tsv <stem>.singlepass.json
@@ -263,8 +297,9 @@ writes under outputs/rt_engines/<gpu-key>/<stem>/):
 Notes:
 
 - `DGF_*` environment knobs (diagnostics and A/B switches; none is needed for normal use) are listed in
-  [C++ engine](Cpp-Engine.md#environment-knobs) and `gene_finder_cpp/include/dgf/env.hpp`.
-- The binary is `gene_finder_cpp/build/dgf_infer` after `build.sh`; it is not put on `PATH`.
+  `gene_finder_cpp/include/dgf/env.hpp`.
+- `pip install "deepgenefinder[cuda13]"` (or `[cuda12]`) puts `dgf_infer` on `PATH`; a source build leaves it at
+  `gene_finder_cpp/build/dgf_infer`.
 
 ## Benchmark and audit
 
@@ -293,12 +328,12 @@ gene-finder benchmark-genome --cpp-sidecar "$E" --rerank
 | `--save-thresholds PATH` | - | write the tuned bins (+ `len_edges`, macro F1) as a thresholds JSON |
 | `--load-thresholds PATH` | - | evaluate at a saved thresholds JSON instead of re-tuning (the no-re-ranker operating point; add `--rerank` for the production F1) |
 | `--cpp-sidecar PATH` | - | evaluate a C++ engine (`<x>.singlepass.json`; thresholds from this engine sidecar) |
-| `--dgf-infer PATH` | `gene_finder_cpp/build/dgf_infer` | binary for `--cpp-sidecar` |
-| `--rerank` | off | run the GBM re-ranker (the `predict` / `dgf_infer` default). `--cpp-sidecar`: the sidecar's re-ranker instead of `--no-gbm`; `--ckpt`: `<ckpt>.reranker.bin` (else `.pkl`) at the shipped thresholds (`--load-thresholds`, default `<ckpt>.thresholds.json`, GBM bins on re-ranked contigs; contigs >= `auto_gbm_min_len` re-ranked) |
+| `--dgf-infer PATH` | `$DGF_INFER`, the installed `dgf_infer`, else a source build's | binary for `--cpp-sidecar` |
+| `--rerank` | off | run the GBM re-ranker (the `predict` / `dgf_infer` default). `--cpp-sidecar`: the sidecar's re-ranker instead of `--no-gbm`; `--ckpt`: `<ckpt>.reranker.bin` at the shipped thresholds (`--load-thresholds`, default `<ckpt>.thresholds.json`, GBM bins on re-ranked contigs; contigs >= `auto_gbm_min_len` re-ranked) |
 | `--gt-exclude-pseudo` | off | analysis only (changes F1): drop `pseudo=true` CDS from the ground truth |
 | `--gt-merge-segments` | off | analysis only (changes F1): one gene per multi-segment CDS ID (its joint span) instead of one per segment |
 
-Ground truth and error cases: [Benchmarking](Benchmarking.md#genome-f1-benchmark-genome).
+Ground truth and error cases: [Reproduce](Reproduce.md#98-development-genomes-table-11).
 
 ### benchmark-altcode
 
@@ -335,7 +370,7 @@ The values the defaults and `--default-bins --precision bf16` give for `lean_cl1
 Accuracy / output-identity / runtime checks against committed baselines (`tests/regression/baselines.json`). Needs
 the development genomes and other study data not in this repository, the deployed engines and a GPU; not part of
 the unit tests. Exit status 1 on any `FAIL`, `ERROR` or check without a baseline. Details, tiers and durations:
-[Testing](Testing.md#regression-suite).
+[Code and tests](Code-and-Tests.md#regression-suite).
 
 ```bash
 gene-finder regression                 # --quick: C++ only, a few minutes
@@ -352,7 +387,7 @@ gene-finder regression --full --only f1    # only the checks whose name contains
 | `--only` | all | comma list of substrings of check names |
 | `--baselines` | `tests/regression/baselines.json` | baselines JSON |
 | `--record [PATH]` | off | write the measured values as the new baselines (deliberately, when an intended change lands) |
-| `--work-dir` / `--out` | `outputs/regression/<timestamp>` / - | scratch dir / full results JSON |
+| `--work-dir` / `--out` | `outputs/regression/run_<timestamp>` / - | scratch dir / full results JSON |
 | `--runtime-reps-scale` | 1 | scale the runtime repetitions |
 | `--list` | off | list the checks of the selected tier(s) and exit |
 
@@ -385,7 +420,7 @@ The main flags, the shipped model's values and the full command of the default m
 ### tune-reranker
 
 Train the re-ranker and tune both length-threshold sets per checkpoint; writes the companion files that `predict`,
-`export-tensorrt` and `deploy` load (`<ckpt>.reranker.{pkl,bin}`, `<ckpt>.thresholds.json`).
+`export-tensorrt` and `deploy` load (`<ckpt>.reranker.bin`, `<ckpt>.thresholds.json`).
 Exits non-zero if any checkpoint fails.
 
 ```bash
@@ -439,4 +474,4 @@ Advanced flags (`--help`): `--device`, `--threads`, `--workers`, `--pack-bp`,
 
 | command | purpose | usage |
 |---|---|---|
-| `taxonomy` | build / update a local NCBI taxonomy JSON cache from FASTA headers | `gene-finder taxonomy --input-dir <fasta_dir> --output-path <cache.json>` |
+| `taxonomy` | build / update a local NCBI taxonomy JSON cache from FASTA headers; `NCBI_EMAIL` is the e-mail address it sends to NCBI Entrez with its requests, as NCBI asks of Entrez clients (unset: a placeholder address) | `gene-finder taxonomy --input-dir <fasta_dir> --output-path <cache.json>` |

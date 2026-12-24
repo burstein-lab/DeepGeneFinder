@@ -8,8 +8,8 @@ build-halo-cache -> merge-halo-cache -> train-two-phase --edge-p 0.15 -> tune-re
 ```
 
 It trains from `.npz` candidate caches built straight from genome FASTA + RefSeq GFF pairs. The genome sets are
-listed by accession in [Genome sets](Genome-Sets.md), the provenance of each shipped file is in
-[Model files](Model-Files.md), and [Reproduce](Reproduce.md) puts the whole paper reproduction together.
+listed by accession in [Reproduce](Reproduce.md#data), the provenance of each shipped file is in
+[Model card](Model-Card.md#provenance), and [Reproduce](Reproduce.md) puts the whole paper reproduction together.
 
 The commands below write to `cache/` and `outputs/`. Never point `--out` into `models/`: that would overwrite a
 shipped model.
@@ -23,7 +23,7 @@ shipped model.
   which falls back to
   `$DGF_TUNE_DIR`, then `<repo>/work/ncbi_train_v3` (`gene_finder/utils/default_paths.py`). The tools take the
   genomes in sorted file-name order; which of them train the network, the re-ranker and the partial-gene assets
-  and tune the thresholds, and how these roles overlap: [Genome sets](Genome-Sets.md#roles-in-train_684tsv).
+  and tune the thresholds, and how these roles overlap: [Reproduce](Reproduce.md#roles-in-train_684tsv).
 - **Table-4/25 training genomes** (optional, the "full-table" data): 105 RefSeq table-4 and 27 GenBank table-25
   genomes, listed with checksums in `scripts/data/full_table/full_table_genomes.tsv`;
   `scripts/data/full_table/download_full_table.sh data/full_table` downloads them (FASTA `.fna` + GFF3).
@@ -103,35 +103,18 @@ the matching geometry.
   `--tune-dir` (default `$DGF_TUNE_DIR`). An HTML training report is written to `--report` (default
   `<out>_report.html`; `--no-report` skips it, `--export-graphs` also saves PNGs).
 
-**Model flags** (all recorded in the checkpoint's `config.model.params`; see
-[Model architecture](Model-Architecture.md)):
+**Model flags** (recorded in the checkpoint; see [How it works](How-It-Works.md#the-network-genemodel)):
 
 | flag | default (= `lean_cl1_edge`) | other values |
 |---|---|---|
 | `--up` / `--head` | 90 / 60 | the speed presets' windows |
 | `--tower-dim` | 128 | the speed presets' widths |
-| `--coding-layers` | 1 | deeper start tower |
-| `--non-coding-dilations` | `1,4,16` | any comma list (one upstream block per dilation) |
-| `--se` | off | squeeze-and-excitation in the start tower |
 | `--pool-heads` | 8 | 4 for c004w16 |
-| `--encoder-norm` | `none` | `layernorm`, `batchnorm` |
-| `--coding-norm` | `none` | `groupnorm` |
-| `--activation` | `relu` | `silu` |
-| `--feat-cols` | all 4 of `GC1,GC2,GC3,loglen` | a subset |
-
-**Halo check.** The trainer (always single-pass) refuses a cache whose stored `halo` differs from the model's
-(derived from `--non-coding-dilations`) or whose upstream windows are not `--up + 2*halo` wide.
 
 **Edge-truncation augmentation (`--edge-p P`).** A fraction `P` of training rows is cut as if the contig began
-`d ~ U[0, up + halo)` bp upstream of the start codon, exactly as single-pass inference handles a real contig 5' edge
-(`gene_finder/training/augment/edge_truncation.py`). It needs the up + start towers and a position-local upstream
-encoder (`--encoder-norm none` or `layernorm`; no GroupNorm / BatchNorm). It acts only in training (the checkpoint
-format is unchanged), and each row gets its own cut, also within a stop group. `--edge-seed S` gives the cuts their
+`d ~ U[0, up + halo)` bp upstream of the start codon, exactly as single-pass inference handles a real contig 5' edge.
+It acts only in training, and each row gets its own cut, also within a stop group. `--edge-seed S` gives the cuts their
 own RNG (default: torch's global RNG, seeded by `--seed`).
-
-**Holdout check.** Model selection and its threshold tuning use the last 2 x `--val-genomes` genomes of
-`--tune-dir`. The trainer refuses to start if any of those genomes is in the caches' `train_genomes`. The group
-cache's stop group ids must be ascending.
 
 Other flags: `--full-cache` / `--group-cache` (defaults `cache/ft_up90st60_det.npz` /
 `cache/ft_up90st60_group.npz`, the merged caches of steps 1-2), `--seed` (model init + shuffles; default
@@ -147,9 +130,9 @@ gene-finder tune-reranker --ckpt outputs/my_model.pt      # --n-tune 32 --n-gbm 
 
 Per checkpoint this writes:
 
-- `<ckpt>.reranker.pkl` + `<ckpt>.reranker.bin` - the re-ranker, a gradient-boosted model over the features
+- `<ckpt>.reranker.bin` - the re-ranker, a gradient-boosted model over the features
   `[network score, coding_adapt, gc1, gc2, gc3, loglen]`, trained on `--n-gbm` (default 50)
-  genomes before the tune set; the `.bin` is the C++ engine's copy;
+  genomes before the tune set;
 - `<ckpt>.thresholds.json` - two length-bin threshold sets tuned on the last `--n-tune` (default 32) genomes of
   `--tune-dir`: `length_threshold_bins` (plain scores) and `length_threshold_bins_gbm` (re-ranked scores), plus the
   `gbm_tuning` record of the tuning rule ([CLI reference](CLI-Reference.md#tune-reranker)).
@@ -178,7 +161,7 @@ with a shipped one. By default `tune-partial` instead picks 16 genomes the netwo
 
 ```bash
 gene-finder deploy --ckpt outputs/my_model.pt --genomes my_genomes/
-gene-finder deploy --ckpt outputs/my_model.pt --validate     # also runs the 98-genome F1 check (needs $DGF_EVAL_DIR)
+gene-finder deploy --ckpt outputs/my_model.pt --validate     # also the 98-genome F1, re-ranker off (needs $DGF_EVAL_DIR)
 ```
 
 Builds, tunes and fidelity-checks the C++/TensorRT engines for this GPU into `outputs/rt_engines/<gpu-key>/<stem>/`,
@@ -195,9 +178,3 @@ gene-finder benchmark-genome --cpp-sidecar "$E" --rerank
 gene-finder benchmark-altcode --dir data/full_table/test/t4 --table 4 --ckpt outputs/my_model.pt --out outputs/t4.json
 gene-finder regression --full --models my_model --only f1_98genomes   # reports NEW (no baseline; exits 1): compare with the Model card
 ```
-
-See [Benchmarking](Benchmarking.md). On one RTX 4080 Laptop GPU the whole recipe takes about 6 hours: about 10 min
-for the caches, about 5 h of training (4.3 h focal phase, 50 min listwise phase) and under 20 min each for
-`tune-reranker`, `tune-partial` and `deploy`. A retrain should land close to the shipped model's numbers on the
-[Model card](Model-Card.md); cache sampling and GPU arithmetic are not bit-reproducible across machines and ORF
-backends, so expect small differences.

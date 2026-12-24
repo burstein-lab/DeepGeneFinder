@@ -164,7 +164,7 @@ def print_gpu_report(results: dict) -> None:
         if results.get("torch_cuda_available"):
             # PyTorch sees the GPU: neural scoring runs there; only ORF extraction falls back to NumPy.
             print(f"  Status: GPU scoring, CPU ORF finding (missing: {', '.join(missing)})")
-            print("  GPU ORF finding: pip install cupy-cuda12x")
+            print('  GPU ORF finding: pip install "deepgenefinder[gpu]"')
         else:
             print(f"  Status: CPU-only mode (missing: {', '.join(missing)})")
     print("=" * 60)

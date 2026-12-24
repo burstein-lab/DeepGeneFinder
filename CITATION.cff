@@ -1,8 +1,5 @@
-# A preferred-citation block is added when the paper is published.
 cff-version: 1.2.0
-message: >-
-  If you use DeepGeneFinder, please cite it as below. A paper is in preparation: "DeepGeneFinder: a fast, accurate
-  gene caller for prokaryotes and metagenomes" (Zorea and Burstein).
+message: "If you use DeepGeneFinder, please cite the preprint below (preferred-citation)."
 title: "DeepGeneFinder: a fast, accurate gene caller for prokaryotes and metagenomes"
 type: software
 version: 0.2.4
@@ -29,3 +26,21 @@ keywords:
   - prokaryotes
   - metagenomics
   - deep learning
+preferred-citation:
+  type: article
+  title: "DeepGeneFinder: a fast, accurate gene caller for prokaryotes and metagenomes"
+  authors:
+    - family-names: Zorea
+      given-names: Asaf
+      affiliation: >-
+        The Shmunis School of Biomedicine and Cancer Research, The George S. Wise Faculty of Life Sciences, Tel Aviv
+        University, Tel Aviv, Israel
+    - family-names: Burstein
+      given-names: David
+      affiliation: >-
+        The Shmunis School of Biomedicine and Cancer Research, The George S. Wise Faculty of Life Sciences, Tel Aviv
+        University, Tel Aviv, Israel
+  journal: bioRxiv
+  year: 2026
+  doi: 10.64898/2026.12.12.773494
+  url: "https://www.biorxiv.org/content/10.64898/2026.12.12.773494v1"

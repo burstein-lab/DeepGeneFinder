@@ -1,57 +1,72 @@
-# DeepGeneFinder
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="wiki/images/dgf_logo_dark.png">
+    <img src="wiki/images/dgf_logo.png" alt="DeepGeneFinder" width="263">
+  </picture>
+</p>
 
-[![CI](https://github.com/burstein-lab/DeepGeneFinder/actions/workflows/ci.yml/badge.svg)](https://github.com/burstein-lab/DeepGeneFinder/actions/workflows/ci.yml)
-![License: GPL v3](https://img.shields.io/badge/license-GPLv3-blue.svg)
-[![Weights: CC BY-NC 4.0](https://img.shields.io/badge/weights-CC%20BY--NC%204.0-lightgrey.svg)](models/LICENSE.md)
-![Python 3.10+](https://img.shields.io/badge/python-3.10%2B-blue.svg)
-![Version 0.2.4](https://img.shields.io/badge/version-0.2.4-blue.svg)
+<p align="center">Accurate, fast gene calling for bacterial genomes and metagenomes</p>
 
-Deep-learning gene finder for bacterial genomes and metagenomes. DeepGeneFinder (DGF) calls genes with exact starts
-and stops, detects genetic codes 11 / 4 / 25 automatically, calls genes cut by contig ends, and with its GPU engine
-annotates a 3 Mbp genome in a fraction of a second.
+<p align="center">
+  <a href="https://github.com/burstein-lab/DeepGeneFinder/actions/workflows/ci.yml"><img src="https://github.com/burstein-lab/DeepGeneFinder/actions/workflows/ci.yml/badge.svg" alt="CI"></a>
+  <a href="https://pypi.org/project/deepgenefinder/"><img src="https://img.shields.io/pypi/v/deepgenefinder.svg" alt="PyPI"></a>
+  <a href="https://pypi.org/project/deepgenefinder/"><img src="https://img.shields.io/pypi/pyversions/deepgenefinder.svg" alt="Python versions"></a>
+  <a href="https://doi.org/10.64898/2026.12.12.773494"><img src="https://img.shields.io/badge/bioRxiv-2026.12.12.773494-b31b1b.svg" alt="bioRxiv"></a>
+  <a href="LICENSE"><img src="https://img.shields.io/badge/code-GPLv3-blue.svg" alt="Code: GPL v3"></a>
+  <a href="models/LICENSE.md"><img src="https://img.shields.io/badge/weights-CC%20BY--NC%204.0-lightgrey.svg" alt="Weights: CC BY-NC 4.0"></a>
+</p>
 
-## Why DeepGeneFinder
+DeepGeneFinder (DGF) calls genes with exact starts and stops, detects genetic codes 11, 4 and 25 automatically, calls
+genes cut by contig ends, and with its GPU engine annotates a 3 Mbp genome in a fraction of a second.
 
-- **Accurate:** in the paper's benchmarks, the highest F1 of the gene callers evaluated on start sites of curated
-  Swiss-Prot proteins, two *E. coli* references and CAMI II metagenome assemblies. Exact-match F1 0.890 on 98 RefSeq
-  development genomes of species not in training (micro F1; start and stop must both match the annotation).
-- **Metagenomes:** with `--partial-genes`, F1 0.890 on CAMI II gold-standard contigs of species not in training
-  (scoring complete and cut genes).
-- **Alternative genetic codes:** Mycoplasma (table 4) and SR1 / Gracilibacteria (table 25) are detected
-  automatically; table-4 F1 0.917.
-- **Fast:** 60 Mbp/s on one RTX 4080 Laptop GPU (150 W) with the C++ / TensorRT engine; the CAMI II gold-standard set
-  (254 Mbp; [what it is](wiki/Scoring-Protocols.md#cami-ii-marine-semi-synthetic-real-genomes-simulated-reads))
-  in 5.0 s. All numbers: [model card](wiki/Model-Card.md#results-of-the-default-model-lean_cl1_edge).
+## Highlights
 
-![F1 against throughput of DeepGeneFinder and eight other gene callers on CAMI II assemblies](wiki/images/cami_f1_vs_throughput.png)
+- **Accurate.** The highest F1 among the gene callers compared in the
+  [paper](https://doi.org/10.64898/2026.12.12.773494), on curated start sites (Swiss-Prot), two *E. coli* references
+  and CAMI II assemblies.
+- **Built for metagenomes.** With `--partial-genes`, F1 0.881 on the CAMI II gold-standard assembly, scoring complete
+  and cut genes.
+- **Alternative genetic codes.** Mycoplasma (table 4) and SR1 / Gracilibacteria (table 25) are detected
+  automatically.
+- **Fast.** The 254 Mbp CAMI II gold-standard assembly in 5.0 s on one RTX 4080 Laptop GPU with the C++ / TensorRT engine.
 
-*F1 against throughput on CAMI II marine MEGAHIT contigs from genera absent from DGF's training data, counting genes
-cut at one contig edge (Fig. 2a of the paper). The star is the default model; the connected points are the speed
-presets, labeled by encoder width. All callers ran on one laptop (RTX 4080 Laptop GPU, Intel Core i9-14900HX).*
+![F1 against throughput of DeepGeneFinder and seven other gene callers on CAMI II assemblies](wiki/images/cami_f1_vs_throughput.png)
 
-Scope: trained and benchmarked here on bacteria (archaea were not in training); the paper also evaluates archaea.
-Details and limitations: [model card](wiki/Model-Card.md).
+*F1 against throughput on CAMI II MEGAHIT contigs from genera not in DGF's training data (Fig. 2a of the paper).
+Star: the default model; connected points: three of the speed presets, labeled by encoder width.*
+
+DGF was trained and benchmarked on bacteria; the paper also evaluates archaea. All numbers, and the limitations: the
+[model card](wiki/Model-Card.md#results-of-the-default-model-lean_cl1_edge).
 
 ## Install
 
-Linux, Python 3.10+; a GPU is optional for the Python backend.
+Linux x86-64 and Python 3.10 to 3.14 (3.10 to 3.13 with the GPU engine). With an NVIDIA GPU (Turing or newer), the
+`[cuda13]` or `[cuda12]` extra installs the engine; pip brings CUDA and TensorRT, so only the driver is needed.
 
 ```bash
-git clone https://github.com/burstein-lab/DeepGeneFinder && cd DeepGeneFinder
-pip install -e . --extra-index-url https://download.pytorch.org/whl/cu128
-(cd models && sha256sum -c --ignore-missing MANIFEST.sha256)   # check the model files
+# NVIDIA driver 580 or newer
+pip install "deepgenefinder[cuda13]"
+gene-finder deploy
+
+# NVIDIA driver 525 or newer: PyTorch's CUDA 12 build first (PyPI's is built for CUDA 13)
+pip install torch --index-url https://download.pytorch.org/whl/cu126
+pip install "deepgenefinder[cuda12]"
+gene-finder deploy
+
+# No NVIDIA GPU
+pip install deepgenefinder --extra-index-url https://download.pytorch.org/whl/cpu
 ```
 
-On a machine without an NVIDIA GPU, use `--extra-index-url https://download.pytorch.org/whl/cpu` instead
-([Installation](wiki/Installation.md)).
+`gene-finder deploy` runs once per GPU: it builds the C++ engine and tunes it (several minutes). Until then,
+`predict` runs on PyTorch, which is much slower.
 
-The default model is in the repository; the speed presets are a separate download: see
-[Getting the models](wiki/Installation.md#getting-the-models).
+The package includes all seven models. Other ways to install, on the [Installation](wiki/Installation.md) page:
+Docker images, and from a git clone.
 
-## Annotate a genome
+## Quick start
 
 ```bash
-gene-finder predict genome.fasta --ckpt models/genemodel/lean_cl1_edge.pt --out-format gff3,tsv --faa -o results/
+gene-finder predict genome.fasta --out-format gff3,tsv --faa -o results/
 ```
 
 ```text
@@ -61,57 +76,66 @@ NC_011295.1	DeepGeneFinder	CDS	28	774	927.2729	+	0	ID=gene_1;score=0.927273;fram
 NC_011295.1	DeepGeneFinder	CDS	937	1782	743.5014	+	0	ID=gene_2;score=0.743501;frame=0
 ```
 
-On a laptop CPU this takes seconds ([speed](wiki/Model-Card.md#speed)). The run writes `results/predictions.gff3`,
-`predictions.tsv`, `predictions.faa` (proteins) and `report.html`; formats: [Output formats](wiki/Output-Formats.md).
+The run writes `predictions.gff3`, `predictions.tsv` and `predictions.faa` (proteins); `--report` adds
+`report.html`, summary plots ([output formats](wiki/Output-Formats.md)).
 
-- Metagenome assembly or MAG: add `--partial-genes`.
-- Which translation table does a genome use? `gene-finder identify-table genome.fasta`.
-
-## Faster: the C++ engine
-
-For many genomes or large assemblies, build the C++ / TensorRT engine (CUDA 12, TensorRT 10) and run `dgf_infer`;
-it makes the same calls as `predict` (up to about 0.1 % of calls whose score sits on a threshold; see
-[FAQ](wiki/FAQ.md#do-python-and-c-give-the-same-output)). See [C++ engine](wiki/Cpp-Engine.md).
+- Metagenome assembly or MAG: add `--partial-genes` ([partial genes](wiki/Partial-Genes.md)).
+- Which translation table does a genome use? `gene-finder identify-table genome.fasta`
+  ([genetic codes](wiki/Genetic-Codes.md)).
 
 ## Models
 
-| model | 98-genome F1 (micro) | Mbp/s on one GPU |
-|---|---|---|
-| `lean_cl1_edge.pt` (default) | 0.890 | 60 |
-| `lean_cl1_edge_fast_c032.pt` | 0.885 | 199 |
-| `lean_cl1_edge_fast_c004w16.pt` | 0.852 | 593 |
+The default model is the one to use for annotation; the speed presets trade some accuracy for throughput. Pick one
+with `--model`, for both `deploy` and `predict`:
 
-All seven models, how to choose, and their limitations: [model card](wiki/Model-Card.md).
+| `--model` | F1, genomes | F1, metagenome | Mbp/s, metagenome |
+|---|---|---|---|
+| `lean_cl1_edge` (default) | 0.884 | 0.878 | 52.7 |
+| `c048` | 0.881 | 0.874 | 124.0 |
+| `c016w24` | 0.871 | 0.861 | 341.5 |
+| `c004w16` | 0.853 | 0.837 | 903.0 |
+
+The paper's results: exact-match F1 on 100 RefSeq genomes from genera absent from training; F1 (`--partial-genes`,
+genes cut by a contig edge included) on CAMI II MEGAHIT contigs from such genera, and throughput on the whole 311 Mbp
+assembly, start-up excluded, on one RTX 4080 Laptop GPU. `c032`, `c008w24` and `c008w12` are shipped too; the paper
+does not evaluate them.
+
+How to choose, results on genetic codes 4 and 25, and the models' limitations: [model card](wiki/Model-Card.md).
 
 ## Documentation
 
 - **Start:** [Installation](wiki/Installation.md), [Quick start](wiki/Quick-Start.md),
-  [Model card](wiki/Model-Card.md), [FAQ](wiki/FAQ.md)
+  [Model card](wiki/Model-Card.md), [FAQ and troubleshooting](wiki/FAQ.md)
 - **Look up:** [CLI reference](wiki/CLI-Reference.md), [Output formats](wiki/Output-Formats.md),
-  [C++ engine](wiki/Cpp-Engine.md) for large inputs
+  [C++ engine](wiki/Cpp-Engine.md), [How it works](wiki/How-It-Works.md)
 - **Reproduce the paper:** [Reproduce](wiki/Reproduce.md)
-- **Contribute:** [CONTRIBUTING.md](CONTRIBUTING.md)
+- **Release notes:** [CHANGELOG.md](CHANGELOG.md)
+
+Bugs: [GitHub issues](https://github.com/burstein-lab/DeepGeneFinder/issues). The project does not accept pull
+requests.
 
 All pages: the [wiki](wiki/Home.md).
 
-Release notes: [CHANGELOG.md](CHANGELOG.md).
-
 ## Citing
 
-A paper describing DeepGeneFinder is in preparation. Until it is published, please cite the software
-([`CITATION.cff`](CITATION.cff)):
+If you use DeepGeneFinder, please cite the preprint:
+
+> Zorea, A. & Burstein, D. DeepGeneFinder: a fast, accurate gene caller for prokaryotes and metagenomes. *bioRxiv*
+> (2026). https://doi.org/10.64898/2026.12.12.773494
 
 ```bibtex
-@software{deepgenefinder,
+@article{zorea2026deepgenefinder,
   author  = {Zorea, Asaf and Burstein, David},
   title   = {DeepGeneFinder: a fast, accurate gene caller for prokaryotes and metagenomes},
-  version = {0.2.4},
-  url     = {https://github.com/burstein-lab/DeepGeneFinder}
+  journal = {bioRxiv},
+  year    = {2026},
+  doi     = {10.64898/2026.12.12.773494}
 }
 ```
 
-Paper code, figures and Source Data: https://github.com/burstein-lab/DeepGeneFinder_Paper; data and model files:
-https://doi.org/10.5281/zenodo.25100477 ([Reproduce](wiki/Reproduce.md#paper-figures-and-tables)).
+The paper's code, figures and Source Data are in
+[DeepGeneFinder_Paper](https://github.com/burstein-lab/DeepGeneFinder_Paper); its data and model files on
+[Zenodo](https://doi.org/10.5281/zenodo.25100477) ([Reproduce](wiki/Reproduce.md#paper-figures-and-tables)).
 
 ## License
 

@@ -48,6 +48,15 @@ class TestIdentifyTableCli(unittest.TestCase):
         self.assertIn("Predicted table: 4", out)
         self.assertIn("Long ORFs:", out)
 
+    def test_no_sequence_is_an_error(self):
+        with tempfile.NamedTemporaryFile("w", suffix=".txt") as f:
+            f.write("not a FASTA file\n")
+            f.flush()
+            with contextlib.redirect_stderr(io.StringIO()) as err, self.assertRaises(SystemExit) as e:
+                cli.main([f.name])
+        self.assertEqual(e.exception.code, 2)
+        self.assertIn("no sequence in", err.getvalue())
+
     def test_json_infinite_long_ratio_is_null(self):
         """long_ratio is inf when no set-B ORF is long; --json must not print the invalid JSON token Infinity."""
         res = _decide(StopSetStats(n_long=3, max_codons=300), StopSetStats(n_long=0), 1000, 250)
