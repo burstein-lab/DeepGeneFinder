@@ -37,6 +37,7 @@ from gene_finder.inference.export.export_single_pass import (
     write_fused_head,
 )
 from gene_finder.inference.export.fuse_bn import fuse_bn_recursively
+from gene_finder.utils.default_paths import default_dgf_infer
 from gene_finder.utils.runtime import configure_logging
 
 logger = logging.getLogger(__name__)
@@ -91,6 +92,13 @@ def build_parser():
         help="TensorRT workspace size in GB (default: 4)",
     )
     parser.add_argument(
+        "--timing-iterations",
+        type=int,
+        default=None,
+        help="Times TensorRT times each candidate kernel while building (default: 1, TensorRT's default). "
+        "8 gives steadier, often faster engines at a longer build; outputs are unchanged.",
+    )
+    parser.add_argument(
         "--verbose",
         "-v",
         action="store_true",
@@ -113,8 +121,9 @@ def build_parser():
     )
     parser.add_argument(
         "--dgf-infer",
-        default=str(Path(__file__).resolve().parents[3] / "gene_finder_cpp" / "build" / "dgf_infer"),
-        help="dgf_infer binary used by the fidelity check (default: gene_finder_cpp/build/dgf_infer).",
+        default=default_dgf_infer(),
+        help="dgf_infer binary used by the fidelity check (default: $DGF_INFER, the pip-installed dgf_infer, "
+        "else gene_finder_cpp/build/dgf_infer).",
     )
     parser.add_argument(
         "--no-masked-encoder",
@@ -132,6 +141,16 @@ def build_parser():
     )
 
     return parser
+
+
+TIMING_ENV = "DGF_TRT_TIMING_ITERATIONS"
+
+
+def timing_iterations():
+    """How many times TensorRT times each candidate kernel while building (``--timing-iterations``, passed to the
+    exporter processes deploy starts through ``$DGF_TRT_TIMING_ITERATIONS``). 1 = TensorRT's default."""
+    v = os.environ.get(TIMING_ENV, "").strip()
+    return int(v) if v else 1
 
 
 def parse_args(argv=None):
@@ -192,6 +211,7 @@ def build_tensorrt_engine(
     config.set_memory_pool_limit(trt.MemoryPoolType.WORKSPACE, workspace_gb * (1 << 30))
     # Level 5 (max) lets TensorRT explore more tactics and avoids spurious layout reformats, at a longer build.
     config.builder_optimization_level = 5
+    config.avg_timing_iterations = timing_iterations()
 
     if precision == "fp32":
         # True fp32: TensorRT enables TF32 tensor-core matmuls by default (~fp16 mantissa), which makes an
@@ -317,6 +337,7 @@ def build_encoder_engine(
     config = builder.create_builder_config()
     config.set_memory_pool_limit(trt.MemoryPoolType.WORKSPACE, workspace_gb * (1 << 30))
     config.builder_optimization_level = 5
+    config.avg_timing_iterations = timing_iterations()
     if precision == "fp16":
         config.set_flag(trt.BuilderFlag.FP16)
     elif precision == "bf16":
@@ -876,6 +897,10 @@ def _export_single_pass_staged(
 
 def main(argv=None):
     args = parse_args(argv)
+    if args.timing_iterations is not None:
+        if args.timing_iterations < 1:
+            raise SystemExit("Error: --timing-iterations must be >= 1")
+        os.environ[TIMING_ENV] = str(args.timing_iterations)
     configure_logging(logging.DEBUG if args.verbose else logging.INFO)
 
     # The checkpoint is read once: the shared loader builds the model from the already-loaded dict.
@@ -906,7 +931,7 @@ def main(argv=None):
     # from_engine auto-enables it (mirrors GenePredictionPipeline._load_reranker).
     from gene_finder.inference.reranker import reranker_sidecar_path
 
-    rr_bin = reranker_sidecar_path(args.checkpoint, binary=True)
+    rr_bin = reranker_sidecar_path(args.checkpoint)
     reranker_bin = rr_bin if os.path.exists(rr_bin) else None
     if reranker_bin:
         logger.info("Embedding coding re-ranker sidecar %s", reranker_bin)

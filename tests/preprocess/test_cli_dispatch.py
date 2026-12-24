@@ -66,6 +66,15 @@ class TestCLIConsistency(unittest.TestCase):
                 main()
         return cm.exception.code, out.getvalue(), err.getvalue()
 
+    def test_help_names_the_tool_and_its_paper(self):
+        from gene_finder import __version__
+
+        code, out, _ = self._run(["gene_finder", "--help"])
+        self.assertEqual(code, 0)
+        self.assertTrue(out.startswith(f"DeepGeneFinder {__version__}: "), out[:80])
+        self.assertIn("https://doi.org/10.64898/2026.12.12.773494", out)
+        self.assertIn("CC BY-NC 4.0", out)
+
     def test_version(self):
         from gene_finder import __version__
 

@@ -2,7 +2,7 @@
 // 3'-open enumeration and the assets (parameters, GBM forests, hexamer table,
 // bundle loading and checks).
 // Contract: the Python reference gene_finder.inference.post_processing.
-// partial_genes and wiki/Partial-Genes-Cpp.md; the section
+// partial_genes and wiki/Partial-Genes.md; the section
 // numbers in the comments are listed in include/dgf/partial_genes.hpp.
 
 #include "partial_genes_internal.hpp"

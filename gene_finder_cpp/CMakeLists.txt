@@ -21,10 +21,40 @@ option(DGF_MARCH_NATIVE
 option(DGF_WITH_NVTX
        "Emit NVTX ranges for nsys/ncu profiling (off in production builds)" OFF)
 
-# CUDA architectures to build. Default covers Volta-Hopper; set to a single arch
-# (e.g. "86" or "90") or "native" for much faster local builds.
+# pip wheel (deepgenefinder-cpp-cu12 / -cu13, built by scikit-build-core, which
+# sets SKBUILD): dgf_infer alone, as a command, with the CUDA runtime linked in
+# statically and libnvinfer loaded from pip's tensorrt_libs at run time (so the
+# build needs the TensorRT headers only).
+if(DEFINED SKBUILD)
+  set(_dgf_wheel_default ON)
+else()
+  set(_dgf_wheel_default OFF)
+endif()
+option(DGF_WHEEL "Build the pip wheel layout" ${_dgf_wheel_default})
+if(DGF_WHEEL)
+  set(DGF_BUILD_TESTS
+      OFF
+      CACHE BOOL "" FORCE)
+  set(DGF_MARCH_NATIVE
+      OFF
+      CACHE BOOL "" FORCE)
+  set(DGF_BUILD_PYTHON
+      OFF
+      CACHE BOOL "" FORCE)
+  # No NEEDED entry for libcuda: the CUDA runtime loads it.
+  add_link_options(LINKER:--as-needed)
+  # Source paths in messages (__FILE__) relative to gene_finder_cpp/, not the
+  # build machine's
+  add_compile_options(
+    "$<$<COMPILE_LANGUAGE:CXX>:-ffile-prefix-map=${CMAKE_CURRENT_SOURCE_DIR}/=>"
+    "$<$<COMPILE_LANGUAGE:CUDA>:-Xcompiler=-ffile-prefix-map=${CMAKE_CURRENT_SOURCE_DIR}/=>"
+  )
+endif()
+
+# CUDA architectures to build. Default covers Turing-Hopper; set to a single
+# arch (e.g. "86" or "90") or "native" for much faster local builds.
 set(DGF_CUDA_ARCH
-    "70;75;80;86;89;90"
+    "75;80;86;89;90"
     CACHE STRING "CUDA architectures to build (e.g. '86;90' or 'native')")
 
 # ============================================================================
@@ -74,7 +104,13 @@ find_library(
   HINTS ${TENSORRT_ROOT} ${CUDA_TOOLKIT_ROOT_DIR}
   PATH_SUFFIXES lib lib64 lib/x64)
 
-if(NOT TENSORRT_INCLUDE_DIR OR NOT TENSORRT_LIBRARY)
+if(DGF_WHEEL
+   AND TENSORRT_INCLUDE_DIR
+   AND NOT TENSORRT_LIBRARY)
+  message(STATUS "TensorRT Include: ${TENSORRT_INCLUDE_DIR} (headers only: the "
+                 "wheel loads pip's libnvinfer at run time)")
+  set(TENSORRT_FOUND TRUE)
+elseif(NOT TENSORRT_INCLUDE_DIR OR NOT TENSORRT_LIBRARY)
   message(WARNING "TensorRT not found. Model inference will not be available.")
   message(STATUS "Set TENSORRT_ROOT to the TensorRT installation directory.")
 else()
@@ -232,7 +268,13 @@ set_target_properties(dgf_core PROPERTIES CUDA_ARCHITECTURES "${DGF_CUDA_ARCH}")
 target_compile_definitions(dgf_core PUBLIC DGF_VERSION="${PROJECT_VERSION}")
 
 # Link libraries
-target_link_libraries(dgf_core PUBLIC CUDA::cudart CUDA::cuda_driver)
+if(DGF_WHEEL)
+  # The CUDA runtime linked in: the wheel needs the driver and pip's
+  # tensorrt_libs only.
+  target_link_libraries(dgf_core PUBLIC CUDA::cudart_static CUDA::cuda_driver)
+else()
+  target_link_libraries(dgf_core PUBLIC CUDA::cudart CUDA::cuda_driver)
+endif()
 # JSON is parsed inside dgf_core only (src/config.cpp and the partial-gene /
 # re-ranker loaders); the public headers do not expose it.
 target_link_libraries(dgf_core PRIVATE nlohmann_json::nlohmann_json)
@@ -242,7 +284,12 @@ target_link_libraries(dgf_core PRIVATE nlohmann_json::nlohmann_json)
 # DGF_TRT_DLOPEN=OFF links libnvinfer directly.
 option(DGF_TRT_DLOPEN "Load libnvinfer with dlopen (overlaps CUDA init)" ON)
 if(TENSORRT_FOUND)
-  if(DGF_TRT_DLOPEN)
+  if(DGF_WHEEL)
+    # src/trt_loader.cpp looks for pip's tensorrt_libs relative to dgf_infer.
+    target_compile_definitions(dgf_core PRIVATE DGF_TRT_DLOPEN
+                                                DGF_TRT_PIP_LAYOUT)
+    target_link_libraries(dgf_core PUBLIC ${CMAKE_DL_LIBS})
+  elseif(DGF_TRT_DLOPEN)
     get_filename_component(DGF_TRT_LIB_DIR "${TENSORRT_LIBRARY}" DIRECTORY)
     target_compile_definitions(
       dgf_core PRIVATE DGF_TRT_DLOPEN DGF_TRT_LIB_DIR="${DGF_TRT_LIB_DIR}")
@@ -321,7 +368,9 @@ if(DGF_BUILD_PYTHON)
   dgf_warnings(dgf_cpp)
 
   # Install Python module to proper site-packages location
-  if(Python_SITEARCH)
+  if(DGF_WHEEL)
+    install(TARGETS dgf_cpp LIBRARY DESTINATION ${SKBUILD_PLATLIB_DIR})
+  elseif(Python_SITEARCH)
     install(TARGETS dgf_cpp LIBRARY DESTINATION ${Python_SITEARCH})
   else()
     # Fallback to manual path
@@ -354,7 +403,11 @@ if(DGF_BUILD_CLI AND TENSORRT_FOUND)
   dgf_warnings(dgf_infer)
 
   # Install CLI
-  install(TARGETS dgf_infer RUNTIME DESTINATION ${CMAKE_INSTALL_PREFIX}/bin)
+  if(DGF_WHEEL)
+    install(TARGETS dgf_infer RUNTIME DESTINATION ${SKBUILD_SCRIPTS_DIR})
+  else()
+    install(TARGETS dgf_infer RUNTIME DESTINATION ${CMAKE_INSTALL_PREFIX}/bin)
+  endif()
 endif()
 
 # ============================================================================
@@ -628,11 +681,13 @@ endif()
 # Installation
 # ============================================================================
 
-# Install headers
-install(DIRECTORY include/dgf DESTINATION ${CMAKE_INSTALL_PREFIX}/include)
+if(NOT DGF_WHEEL)
+  # Install headers
+  install(DIRECTORY include/dgf DESTINATION ${CMAKE_INSTALL_PREFIX}/include)
 
-# Install library
-install(TARGETS dgf_core ARCHIVE DESTINATION ${CMAKE_INSTALL_PREFIX}/lib)
+  # Install library
+  install(TARGETS dgf_core ARCHIVE DESTINATION ${CMAKE_INSTALL_PREFIX}/lib)
+endif()
 
 # ============================================================================
 # Summary

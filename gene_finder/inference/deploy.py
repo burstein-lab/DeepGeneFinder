@@ -27,8 +27,9 @@ tuned config is also timed on the calibration set with and without ``--partial-g
 into ``tuned.partial_genes_overhead`` (skipped on failure or with ``--no-partial-overhead``). Without assets
 nothing changes.
 
-    gene-finder deploy --ckpt models/genemodel/lean_cl1_edge.pt --genomes my_genomes/
-    dgf_infer --pipelines auto --manifest jobs.tsv outputs/rt_engines/<gpu-key>/lean_cl1_edge/lean_cl1_edge.singlepass.json
+    gene-finder deploy                                       # the default model, once per GPU
+    gene-finder deploy --model c032 --genomes my_genomes/    # a speed preset, timed on your own genomes
+    gene-finder predict genome.fasta                         # then runs on the deployed engine
 """
 
 from __future__ import annotations
@@ -50,7 +51,7 @@ from gene_finder.utils.hashing import sha256_file
 
 REPO = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", ".."))
 EXPORTER_MODULE = "gene_finder.inference.export.export_tensorrt"  # run as `python -m` (in the package: works installed)
-DEFAULT_DGF_INFER = os.path.join(REPO, "gene_finder_cpp", "build", "dgf_infer")
+DEFAULT_DGF_INFER = default_paths.default_dgf_infer()
 DEFAULT_GENOMES = default_paths.EVAL_DIR  # benchmark-genome's default eval set ($DGF_EVAL_DIR)
 
 
@@ -111,27 +112,60 @@ def _sh(cmd, env=None):
     return r
 
 
+_PROC_GPUS = "/proc/driver/nvidia/gpus"
+_DEV_NVIDIA = "/dev/nvidia{}"
+_TRT_DISTS = ("tensorrt-cu13-libs", "tensorrt-cu12-libs", "tensorrt", "tensorrt-cu13", "tensorrt-cu12")
+
+
+def _gpu_name_part(name):
+    """A GPU name as engine directory names spell it: non-alphanumeric runs as '_'."""
+    return re.sub(r"[^A-Za-z0-9]+", "_", name).strip("_")
+
+
 def _gpu_key(name, compute_cap):
     """``<GPU name, non-alphanumeric runs as '_'>_sm<major><minor>``: the GPU part of an engine directory name."""
-    return re.sub(r"[^A-Za-z0-9]+", "_", name).strip("_") + f"_sm{compute_cap.replace('.', '')}"
+    return _gpu_name_part(name) + f"_sm{compute_cap.replace('.', '')}"
+
+
+def _smi_id(device):
+    """What ``nvidia-smi -i`` calls CUDA device ``device``: its CUDA_VISIBLE_DEVICES entry (an index or a UUID) when
+    that is set, else ``device``; None when CUDA_VISIBLE_DEVICES hides it (empty, -1, too few entries: CUDA stops at
+    the first entry that is not a device)."""
+    visible = os.environ.get("CUDA_VISIBLE_DEVICES")
+    if visible is None:
+        return str(device)
+    entries = []
+    for entry in visible.split(","):
+        entry = entry.strip()
+        if not entry or entry.startswith("-"):
+            break
+        entries.append(entry)
+    return entries[device] if 0 <= device < len(entries) else None
 
 
 def gpu_info(device):
     import tensorrt as trt
 
+    smi_id = _smi_id(device)
+    if smi_id is None:
+        raise RuntimeError(f"CUDA_VISIBLE_DEVICES={os.environ['CUDA_VISIBLE_DEVICES']!r} hides GPU {device}")
     q = "name,compute_cap,memory.total"
-    out = _sh(["nvidia-smi", "-i", str(device), f"--query-gpu={q}", "--format=csv,noheader,nounits"]).stdout
+    out = _sh(["nvidia-smi", "-i", smi_id, f"--query-gpu={q}", "--format=csv,noheader,nounits"]).stdout
     name, cc, mem = [x.strip() for x in out.strip().split(",")]
     key = _gpu_key(name, cc) + f"_trt{trt.__version__}"
     return {"name": name, "compute_cap": cc, "memory_mb": int(float(mem)), "trt": trt.__version__, "key": key}
 
 
-def gpu_key(device=0):
-    """The GPU part of :func:`gpu_info`'s ``key`` (without ``_trt<version>``), from ``nvidia-smi`` alone: no TensorRT
-    import, no CUDA context. None when ``nvidia-smi`` is missing or fails."""
+def gpu_identity(device=0):
+    """``(name, key)`` of GPU ``device``: its name and the GPU part of :func:`gpu_info`'s ``key`` (without
+    ``_trt<version>``), from ``nvidia-smi`` alone: no TensorRT import, no CUDA context. None when ``nvidia-smi`` is
+    missing or fails, or CUDA_VISIBLE_DEVICES hides the GPU."""
+    smi_id = _smi_id(device)
+    if smi_id is None:
+        return None
     try:
         r = subprocess.run(
-            ["nvidia-smi", "-i", str(device), "--query-gpu=name,compute_cap", "--format=csv,noheader"],
+            ["nvidia-smi", "-i", smi_id, "--query-gpu=name,compute_cap", "--format=csv,noheader"],
             capture_output=True,
             text=True,
             timeout=30,
@@ -141,32 +175,160 @@ def gpu_key(device=0):
     if r.returncode != 0 or "," not in r.stdout:
         return None
     name, cc = [x.strip() for x in r.stdout.strip().splitlines()[0].split(",")[:2]]
-    return _gpu_key(name, cc)
+    return name, _gpu_key(name, cc)
+
+
+def gpu_key(device=0):
+    """The GPU part of :func:`gpu_info`'s ``key`` (:func:`gpu_identity`), or None."""
+    ident = gpu_identity(device)
+    return ident[1] if ident else None
+
+
+def driver_gpu_name(device=0):
+    """The name of GPU ``device`` from the NVIDIA driver's /proc files, without ``nvidia-smi``; None unless certain:
+    every GPU is the same model (engines go by model, so which one CUDA calls ``device`` does not matter), the driver
+    excludes none, CUDA_VISIBLE_DEVICES leaves the device visible (an index below the GPU count, or a GPU's UUID) and
+    its device file may be opened (checked without opening it, which can start the GPU)."""
+    smi_id = _smi_id(device)
+    try:
+        entries = sorted(os.listdir(_PROC_GPUS))
+    except OSError:
+        return None
+    if smi_id is None or not entries:
+        return None
+    infos = []
+    for entry in entries:
+        try:
+            with open(os.path.join(_PROC_GPUS, entry, "information")) as f:
+                infos.append({k.strip(): v.strip() for k, v in (line.split(":", 1) for line in f if ":" in line)})
+        except OSError:
+            return None
+    names = {info.get("Model") for info in infos}
+    if len(names) != 1 or None in names or any(info.get("GPU Excluded", "No") != "No" for info in infos):
+        return None
+    if smi_id.isdigit():
+        picked = infos[int(smi_id) : int(smi_id) + 1]
+    else:
+        picked = [info for info in infos if info.get("GPU UUID", "").startswith(smi_id)]
+    if len(picked) != 1 or not picked[0].get("Device Minor", "").isdigit():
+        return None
+    if not os.access(_DEV_NVIDIA.format(picked[0]["Device Minor"]), os.R_OK | os.W_OK):
+        return None
+    return names.pop()
+
+
+def gpu_listed(device=0):
+    """Whether the NVIDIA driver lists a GPU and CUDA_VISIBLE_DEVICES leaves CUDA device ``device`` visible, without
+    ``nvidia-smi``."""
+    try:
+        return _smi_id(device) is not None and bool(os.listdir(_PROC_GPUS))
+    except OSError:
+        return False
+
+
+def deployed_by_name(name, stem="lean_cl1_edge"):
+    """``(key, sidecar)`` of the engine :func:`deployed_sidecar` finds, for a GPU known by its name alone: the one
+    directory ``<name>_sm<compute capability>_trt<this TensorRT>``; else None, also without a TensorRT package."""
+    trt = installed_trt_version()
+    if not trt:
+        return None
+    root = default_out_root()
+    want = re.compile(re.escape(_gpu_name_part(name)) + r"_sm\d+" + re.escape(f"_trt{trt}"))
+    try:
+        dirs = [d for d in os.listdir(root) if want.fullmatch(d)]
+    except OSError:
+        return None
+    found = [(d, os.path.join(root, d, stem, f"{stem}.singlepass.json")) for d in dirs]
+    found = [(d, path) for d, path in found if os.path.isfile(path)]
+    if len(found) != 1:
+        return None
+    d, path = found[0]
+    return d[: -len(f"_trt{trt}")], path
+
+
+def checkpoint_stat(path) -> list:
+    """``[device, inode, size, mtime_ns, ctime_ns]`` of a file: the same while nobody writes, replaces or copies it."""
+    st = os.stat(path)
+    return [st.st_dev, st.st_ino, st.st_size, st.st_mtime_ns, st.st_ctime_ns]
+
+
+def deployed_anywhere(stem="lean_cl1_edge"):
+    """Whether :func:`default_out_root` holds an engine of ``stem`` for any GPU: for this environment's TensorRT
+    (:func:`installed_trt_version`), else for any version."""
+    trt = installed_trt_version() or "*"
+    stem = glob.escape(stem)
+    return bool(
+        glob.glob(os.path.join(glob.escape(default_out_root()), f"*_trt{trt}", stem, f"{stem}.singlepass.json"))
+    )
+
+
+def installed_trt_version():
+    """The TensorRT version of this environment's pip packages (the one a pip-installed ``dgf_infer`` loads and
+    ``deploy`` builds with), from the ``<name>-<version>.dist-info`` folders of the site-packages directories on
+    ``sys.path`` (not the others: the current directory can hold thousands of files), else from importlib.metadata;
+    None when none is installed."""
+    found = {}
+    for d in sys.path:
+        if os.path.basename(os.path.normpath(d)) not in ("site-packages", "dist-packages"):
+            continue
+        try:
+            entries = os.listdir(d or ".")
+        except OSError:
+            continue
+        for e in entries:
+            if e.lower().startswith("tensorrt") and e.endswith(".dist-info") and "-" in e:
+                if os.path.isfile(os.path.join(d or ".", e, "METADATA")):
+                    name, version = e[: -len(".dist-info")].split("-", 1)
+                    found.setdefault(re.sub(r"[-_.]+", "-", name).lower(), version)
+    for dist in _TRT_DISTS:
+        if dist in found:
+            return found[dist]
+    from importlib import metadata
+
+    for dist in _TRT_DISTS:
+        try:
+            return metadata.version(dist)
+        except metadata.PackageNotFoundError:
+            continue
+    return None
+
+
+def _version_key(path):
+    """Sort key of an engine directory by its ``_trt<version>`` suffix, numerically (10.16 after 10.8)."""
+    m = re.search(r"_trt([0-9.]+)$", os.path.basename(os.path.dirname(os.path.dirname(path))))
+    return [int(x) for x in m.group(1).split(".") if x] if m else []
 
 
 def default_out_root():
-    """``gene-finder deploy --out-root`` default: ``$DGF_ENGINE_ROOT`` (the Docker image sets ``/engines``), else
-    ``<repo>/outputs/rt_engines``."""
-    return os.environ.get("DGF_ENGINE_ROOT") or os.path.join(REPO, "outputs", "rt_engines")
+    """``gene-finder deploy --out-root`` default: :func:`default_paths.default_engine_root` (``$DGF_ENGINE_ROOT``,
+    else ``<repo>/outputs/rt_engines`` in a checkout, else the per-user folder of a pip install)."""
+    return default_paths.default_engine_root()
 
 
-def deployed_sidecar(repo, stem="lean_cl1_edge", device=0):
-    """The ``<stem>.singlepass.json`` that ``gene-finder deploy`` installed for GPU ``device`` under
-    ``<repo>/outputs/rt_engines/<gpu key>_trt*/<stem>/`` (the last TensorRT version, sorted, wins), or None.
-
-    Looks only under the repo's default engine root: it does not read ``$DGF_ENGINE_ROOT`` (the ``--out-root``
-    default of :func:`default_out_root`), so engines deployed elsewhere are not found here."""
-    key = gpu_key(device)
+def deployed_sidecar(repo=None, stem="lean_cl1_edge", device=0, key=None):
+    """The ``<stem>.singlepass.json`` that ``gene-finder deploy`` installed for GPU ``device`` (``key``: its
+    :func:`gpu_key`, when known) under ``<root>/<gpu key>_trt<version>/<stem>/``, or None: the one of this
+    environment's TensorRT (:func:`installed_trt_version`; an engine loads only in the TensorRT that built it), else,
+    with no TensorRT package installed, the last version. ``root`` is ``<repo>/outputs/rt_engines`` when ``repo`` is
+    given, else :func:`default_out_root`."""
+    key = key or gpu_key(device)
     if key is None:
         return None
-    pattern = os.path.join(str(repo), "outputs", "rt_engines", f"{key}_trt*", stem, f"{stem}.singlepass.json")
-    found = sorted(glob.glob(pattern))
-    return found[-1] if found else None
+    root = os.path.join(str(repo), "outputs", "rt_engines") if repo is not None else default_out_root()
+    trt = installed_trt_version()
+    if trt:
+        path = os.path.join(root, f"{key}_trt{trt}", stem, f"{stem}.singlepass.json")
+        return path if os.path.isfile(path) else None
+    found = glob.glob(os.path.join(root, f"{key}_trt*", stem, f"{stem}.singlepass.json"))
+    return max(found, key=_version_key) if found else None
 
 
-def _build_stamp(ckpt, precision, info):
+def _build_stamp(ckpt, precision, info, timing_iterations=1):
     """What the candidate engines in build/ depend on. A retrained checkpoint keeps its name, so hash it."""
-    return {"ckpt_sha256": sha256_file(ckpt), "precision": precision, "trt": info["trt"], "gpu": info["key"]}
+    stamp = {"ckpt_sha256": sha256_file(ckpt), "precision": precision, "trt": info["trt"], "gpu": info["key"]}
+    if timing_iterations != 1:
+        stamp["timing_iterations"] = timing_iterations
+    return stamp
 
 
 def _refresh_post_process(sc, ckpt):
@@ -228,7 +390,7 @@ def _fresh_build_dir(build, stamp):
 
 
 class _VramPeak:
-    """Peak device memory used (MiB) while a block runs (nvidia-smi, physical device index)."""
+    """Peak device memory used (MiB) while a block runs (``nvidia-smi -i device``: a physical index or a GPU UUID)."""
 
     def __init__(self, device):
         self.device, self.peak, self._stop = device, 0, False
@@ -398,7 +560,19 @@ def _load_exporter():
 def build_parser() -> argparse.ArgumentParser:
     """The ``gene-finder deploy`` argument parser."""
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("--ckpt", required=True, help="single-pass GeneModel checkpoint (.pt)")
+    which_model = ap.add_mutually_exclusive_group()
+    which_model.add_argument(
+        "--model",
+        metavar="NAME",
+        default=None,
+        help=f"a shipped model by name: {default_paths.DEFAULT_MODEL} (the default) or a speed preset, "
+        f"{', '.join(default_paths.PRESETS)} (also as {default_paths.DEFAULT_MODEL}_fast_<preset>)",
+    )
+    which_model.add_argument(
+        "--ckpt",
+        default=default_paths.DEFAULT_CKPT,
+        help="single-pass GeneModel checkpoint (.pt); default: the bundled default model (lean_cl1_edge)",
+    )
     ap.add_argument("--out-root", default=default_out_root())
     ap.add_argument(
         "--genomes",
@@ -414,7 +588,20 @@ def build_parser() -> argparse.ArgumentParser:
     ap.add_argument("--reps", type=int, default=3)
     ap.add_argument("--min-gain", type=float, default=0.02, help="stop adding pipelines below this gain")
     ap.add_argument("--precision", default="fp16", choices=["fp16", "bf16", "fp32"])
-    ap.add_argument("--device", type=int, default=0, help="CUDA device (physical index)")
+    ap.add_argument(
+        "--timing-iterations",
+        type=int,
+        default=1,
+        help="times TensorRT times each candidate kernel while building (default: 1, TensorRT's default). "
+        "8 gives steadier, often faster engines at a longer deploy; outputs unchanged",
+    )
+    ap.add_argument(
+        "--device",
+        type=int,
+        default=None,
+        help="CUDA device (physical index, as nvidia-smi numbers them); default: the first GPU CUDA_VISIBLE_DEVICES "
+        "lists, else 0",
+    )
     ap.add_argument("--dgf-infer", default=DEFAULT_DGF_INFER)
     ap.add_argument(
         "--validate",
@@ -532,29 +719,50 @@ def _check_partial_genes(a, final, final_path, partial, fastas, best_p, scratch,
 
 def main(argv=None):
     a = build_parser().parse_args(argv)
+    if a.model is not None:
+        try:
+            a.ckpt = default_paths.model_ckpt(a.model)
+        except (ValueError, FileNotFoundError) as e:
+            sys.exit(f"--model: {e}")
 
     ckpt = os.path.abspath(a.ckpt)
     stem = os.path.splitext(os.path.basename(ckpt))[0]
     thr = os.path.splitext(ckpt)[0] + ".thresholds.json"
     if not os.path.exists(thr):
-        sys.exit(f"missing {thr}: run `gene-finder tune-reranker --ckpt {a.ckpt}` first")
+        sys.exit(f"Error: missing {thr}: run `gene-finder tune-reranker --ckpt {a.ckpt}` first")
     if not os.path.exists(a.dgf_infer):
-        sys.exit(f"dgf_infer not found: {a.dgf_infer} (build gene_finder_cpp or pass --dgf-infer)")
+        sys.exit(
+            f'Error: dgf_infer not found: {a.dgf_infer} (the C++ engine: pip install "deepgenefinder[cuda13]", or [cuda12]; '
+            "from a clone, build gene_finder_cpp or pass --dgf-infer)"
+        )
+    if a.timing_iterations < 1:
+        raise SystemExit("Error: --timing-iterations must be >= 1")
     partial = find_partial_assets(ckpt, a.partial_assets)  # validated up front: fail before the long build
+    device = str(a.device) if a.device is not None else _smi_id(0)
+    if device is None:
+        sys.exit(f"Error: CUDA_VISIBLE_DEVICES={os.environ['CUDA_VISIBLE_DEVICES']!r} hides every GPU (pass --device)")
     # engines are built and timed on this GPU; PCI order so CUDA's index matches nvidia-smi -i (gpu_info)
     os.environ["CUDA_DEVICE_ORDER"] = "PCI_BUS_ID"
-    os.environ["CUDA_VISIBLE_DEVICES"] = str(a.device)
+    os.environ["CUDA_VISIBLE_DEVICES"] = device
     # every dgf_infer run here is a measurement (wall time, peak VRAM, fidelity): keep the GPU context release
     # inside the process so the next run starts on a fully freed device
     os.environ["DGF_DEFERRED_TEARDOWN"] = "0"
-    info = gpu_info(a.device)
+    info = gpu_info(0)  # the one GPU CUDA_VISIBLE_DEVICES now shows
     out = os.path.join(a.out_root, info["key"], stem)
     build = os.path.join(out, "build")
-    _fresh_build_dir(build, _build_stamp(ckpt, a.precision, info))
+    os.environ["DGF_TRT_TIMING_ITERATIONS"] = str(a.timing_iterations)  # in-process builds and exporter processes
+    _fresh_build_dir(build, _build_stamp(ckpt, a.precision, info, a.timing_iterations))
     tiles = [int(x) for x in a.tiles.split(",")]
     batches = [int(x) for x in a.batches.split(",")]
     env = dict(os.environ, PYTHONPATH=REPO + os.pathsep + os.environ.get("PYTHONPATH", ""))
-    log = {"gpu": info, "checkpoint": ckpt, "precision": a.precision, "measurements": []}
+    log = {
+        "gpu": info,
+        "checkpoint": ckpt,
+        "checkpoint_stat": checkpoint_stat(ckpt),
+        "checkpoint_sha256": sha256_file(ckpt),  # predict runs the engine only for this checkpoint
+        "precision": a.precision,
+        "measurements": [],
+    }
     print(f"[deploy] {stem} on {info['name']} (sm {info['compute_cap']}, TRT {info['trt']}) -> {out}", flush=True)
 
     # ---- build: fusion engines per batch (the exporter also writes pool constants + a sidecar) ------------
@@ -626,7 +834,7 @@ def main(argv=None):
         print("[tune] fusion batch", flush=True)
         best_b = min(batches, key=lambda b: measure(best_t, b, 2, "batch"))
     print("[tune] pipelines", flush=True)
-    with _VramPeak(a.device) as vram:
+    with _VramPeak(device) as vram:
         best_ms = measure(best_t, best_b, 1, "pipes")
     peak_mb = max(256, vram.peak - vram.base)
     cap = max(1, min(a.max_pipelines, int((info["memory_mb"] - vram.base - 512) // peak_mb)))
@@ -647,11 +855,13 @@ def main(argv=None):
         flush=True,
     )
     if not fid["ok"]:
-        json.dump(log | {"fidelity": fid}, open(os.path.join(out, "deploy.json"), "w"), indent=2)
-        sys.exit("the tuned engine does not reproduce the PyTorch model - not deployed (see deploy.json)")
+        json.dump(log | {"fidelity": fid}, open(os.path.join(out, "deploy.failed.json"), "w"), indent=2)
+        sys.exit("the tuned engine does not reproduce the PyTorch model - not deployed (see deploy.failed.json)")
 
     # ---- install the winner ---------------------------------------------------------------------------------
     final = json.load(open(sidecar(best_t, best_b, fused=False)))
+    if os.path.exists(os.path.join(out, "deploy.json")):
+        os.remove(os.path.join(out, "deploy.json"))
     shutil.copy(os.path.join(build, f"t{best_t}.encoder.engine"), os.path.join(out, f"{stem}.encoder.engine"))
     shutil.copy(os.path.join(build, f"b{best_b}.fusion.engine"), os.path.join(out, f"{stem}.fusion.engine"))
     final["engines"] = {"encoder": f"{stem}.encoder.engine", "fusion": f"{stem}.fusion.engine"}
@@ -702,6 +912,8 @@ def main(argv=None):
     if partial is not None:
         final["partial_genes"] = install_partial_assets(*partial, out, stem)
     json.dump(final, open(final_path, "w"), indent=2)
+    if os.path.exists(os.path.join(out, "deploy.failed.json")):
+        os.remove(os.path.join(out, "deploy.failed.json"))
     if "encoder_fused" in final or "head_fused" in final:
         ffid = check_engine(final_path, model.to("cuda"), a.dgf_infer, precision=a.precision)
         log["fidelity_fused_kernels"] = ffid
@@ -717,6 +929,7 @@ def main(argv=None):
         _check_partial_genes(a, final, final_path, partial, fastas, best_p, scratch, log, out)
     log["best"] = final["tuned"]
     log["fidelity"] = fid
+    json.dump(log, open(os.path.join(out, "deploy.json"), "w"), indent=2)
     if not a.keep_candidates:
         shutil.rmtree(build, ignore_errors=True)
     print(

@@ -18,8 +18,8 @@
 //
 // Behavioral contract: the Python reference
 // gene_finder.inference.post_processing.partial_genes (core.py: features and
-// calling; assets.py: bundle format + forests); overview in
-// wiki/Partial-Genes-Cpp.md ("How it runs").
+// calling; assets.py: bundle format + forests); user guide in
+// wiki/Partial-Genes.md.
 //
 // "Section N" in the comments of the partial-gene sources refers to this list
 // (defined here only):

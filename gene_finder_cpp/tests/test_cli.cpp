@@ -126,6 +126,27 @@ TEST(CliParse, Options) {
   EXPECT_TRUE(p.cli.want_ffn_sidecar);
   EXPECT_EQ(p.cli.devices, (std::vector<int>{0, 1}));
   EXPECT_EQ(p.cli.shard_mode, 1);
+  EXPECT_FALSE(p.cli.stats);
+  EXPECT_TRUE(p.cli.extra_formats.empty());
+  EXPECT_TRUE(parse({"--stats", "g.fa", "e", "o"}).cli.stats);
+}
+
+TEST(CliParse, FormatList) {
+  auto p = parse({"-f", "gff3,tsv,bed", "g.fa", "e", "o"});
+  ASSERT_EQ(p.rc, -1);
+  EXPECT_EQ(p.cli.output_format_str, "gff3");
+  EXPECT_EQ(p.cli.extra_formats,
+            (std::vector<dgf::OutputFormat>{dgf::OutputFormat::TSV,
+                                            dgf::OutputFormat::BED}));
+  p = parse({"-f", "tsv", "g.fa", "e", "o"}); // one format
+  EXPECT_EQ(p.cli.output_format_str, "tsv");
+  EXPECT_TRUE(p.cli.extra_formats.empty());
+  p = parse({"-f", "faa,gff3", "g.fa", "e", "o"}); // FASTA first, then a table
+  ASSERT_EQ(p.rc, -1);
+  EXPECT_EQ(p.cli.output_format_str, "faa");
+  for (const char *bad : {"gff3,faa", "gff3,ffn", "gff3,gff", "gff3,xml",
+                          "auto,tsv", "gff3,", ",tsv"})
+    EXPECT_EQ(parse({"-f", bad, "g.fa", "e", "o"}).rc, 1) << bad;
 }
 
 TEST(CliParse, BadValuesExitOne) {
@@ -313,6 +334,19 @@ TEST(CliOutput, FormatAndSidecarPath) {
   EXPECT_EQ(sidecar_path("out/x.gff3", ".faa"), "out/x.faa");
   EXPECT_EQ(sidecar_path("out/x", ".faa"), "out/x.faa");
   EXPECT_EQ(sidecar_path("out.d/x", ".ffn"), "out.d/x.ffn");
+  EXPECT_STREQ(format_extension(dgf::OutputFormat::GFF3), ".gff3");
+  EXPECT_STREQ(format_extension(dgf::OutputFormat::TSV), ".tsv");
+  EXPECT_STREQ(format_extension(dgf::OutputFormat::PARQUET), ".parquet");
+}
+
+TEST(CliOutput, ExtraFormatPaths) {
+  CliOptions cli;
+  cli.extra_formats = {dgf::OutputFormat::TSV, dgf::OutputFormat::BED};
+  EXPECT_NO_THROW(check_extra_paths("out/x.gff3", cli));
+  EXPECT_THROW(check_extra_paths("out/x.tsv", cli), std::runtime_error);
+  EXPECT_THROW(check_extra_paths("out/x.bed", cli), std::runtime_error);
+  cli.extra_formats.clear();
+  EXPECT_NO_THROW(check_extra_paths("out/x.tsv", cli));
 }
 
 TEST(CliOutput, EnsureOutputDirCreatesParents) {

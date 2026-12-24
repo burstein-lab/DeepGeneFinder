@@ -11,6 +11,7 @@
 
 #include <cub/cub.cuh>
 #include <cuda_runtime.h>
+#include <thrust/iterator/transform_iterator.h>
 
 namespace dgf {
 
@@ -145,8 +146,7 @@ bool n_filter_keep_gpu(const int32_t *d_starts, const int32_t *d_stops,
   // cs[0] = 0; cs[1..n_total] = inclusive scan of the mask.
   if (cudaMemsetAsync(d_cs, 0, sizeof(int64_t), stream) != cudaSuccess)
     return false;
-  cub::TransformInputIterator<int64_t, MaskToI64, const uint8_t *> it(
-      d_n_mask, MaskToI64());
+  const auto it = thrust::make_transform_iterator(d_n_mask, MaskToI64());
   size_t need = 0;
   if (cub::DeviceScan::InclusiveSum(nullptr, need, it, d_cs + 1, n_total,
                                     stream) != cudaSuccess)

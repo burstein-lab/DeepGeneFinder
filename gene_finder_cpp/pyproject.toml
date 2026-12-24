@@ -1,0 +1,47 @@
+# The C++/TensorRT engine of DeepGeneFinder as a pip package: the dgf_infer
+# command. Installed through `pip install "deepgenefinder[cuda13]"`.
+# This file builds deepgenefinder-cpp-cu13; .github/scripts/build_engine_wheel.sh
+# builds deepgenefinder-cpp-cu12 from it (cu13 / cuda13 / CUDA 13 -> 12).
+[build-system]
+requires = ["scikit-build-core>=0.10"]
+build-backend = "scikit_build_core.build"
+
+[project]
+name = "deepgenefinder-cpp-cu13"
+version = "0.2.4"  # = project(VERSION) in CMakeLists.txt and deepgenefinder's version
+description = "C++/TensorRT engine of DeepGeneFinder (CUDA 13); install it as deepgenefinder[cuda13]"
+readme = "README.md"
+license = "GPL-3.0-or-later"
+license-files = ["LICENSE", "NOTICE"]  # copied from the repository root before the build
+authors = [{ name = "Asaf Zorea" }, { name = "David Burstein" }]
+# TensorRT 10.16's Python bindings (needed by `gene-finder deploy`) stop at 3.13;
+# the wheel itself holds no Python code (py3-none)
+requires-python = ">=3.10,<3.14"
+# The engine and `gene-finder deploy` use the same TensorRT: same minor version,
+# engines are rebuilt by deploy after an update. The CUDA runtime is linked in.
+dependencies = ["tensorrt-cu13~=10.16.1"]
+classifiers = [
+  "Programming Language :: C++",
+  "Programming Language :: Python :: 3",
+  "Operating System :: POSIX :: Linux",
+  "Environment :: GPU :: NVIDIA CUDA",
+  "Topic :: Scientific/Engineering :: Bio-Informatics",
+]
+
+[project.urls]
+Homepage = "https://github.com/burstein-lab/DeepGeneFinder"
+
+[tool.scikit-build]
+minimum-version = "0.10"
+build-dir = "build/{wheel_tag}"
+cmake.build-type = "Release"
+wheel.packages = []
+wheel.py-api = "py3"
+sdist.include = ["/LICENSE", "/NOTICE"]
+sdist.exclude = ["/build", "/tests", "/*.sh"]
+
+[tool.scikit-build.cmake.define]
+DGF_BUILD_TESTS = "OFF"
+DGF_WITH_PARQUET = "OFF"
+# Turing to Blackwell
+DGF_CUDA_ARCH = "75;80;86;89;90;100;120"
