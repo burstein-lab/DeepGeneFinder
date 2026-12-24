@@ -1,7 +1,7 @@
 # CPU-only continuous integration: lint (pre-commit), the data-free Python unit suite, the C++ build + CPU tests
 # (CUDA toolkit, no GPU, no TensorRT).
 # No GPU jobs: the GPU, TensorRT, real-data and regression tests are run by maintainers before a release
-# (wiki/Testing.md). The unit suites skip GPU / C++ tests cleanly when no CUDA device or dgf_cpp module exists.
+# (wiki/Code-and-Tests.md#tests). The unit suites skip GPU / C++ tests cleanly when no CUDA device or dgf_cpp module exists.
 name: CI
 
 on:
@@ -47,9 +47,9 @@ jobs:
           cache-dependency-path: pyproject.toml
       - name: Install CPU PyTorch
         run: python -m pip install --upgrade pip && pip install torch --index-url https://download.pytorch.org/whl/cpu
-      # bioenc is pinned to a git commit (github.com/nuniz/BioEnc) and built from source.
+      # bioenc==0.3.2 comes from PyPI as a prebuilt wheel.
       - name: Install gene-finder (dev + analysis extras; no gpu / trt)
-        run: pip install -e ".[dev,analysis]"
+        run: pip install -e ".[dev,analysis,parquet]"
       - name: Unit tests
         run: python -m unittest discover -s tests -p "test_*.py"
 

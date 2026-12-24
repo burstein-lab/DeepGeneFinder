@@ -1,24 +1,24 @@
 #!/usr/bin/env bash
 # Container entrypoint: run a DeepGeneFinder command.
 #
-# TensorRT engines are GPU-architecture + TRT-version specific, so they are NOT baked into the image. Mount the models
-# at /models (the repo's models/ directory: /models/genemodel/<model>.pt with its re-ranker / threshold sidecars and
-# <stem>.partial/ assets) and run `deploy-engine` once: `gene-finder deploy` builds, tunes (tile / batch / pipelines)
-# and verifies (C++ vs PyTorch) the engine into $DGF_ENGINE_ROOT/<gpu-key>/<model>/ on the /engines volume, where
-# later runs reuse it.
+# TensorRT engines are specific to a GPU model and TensorRT version, so the image holds none: `deploy-engine` builds,
+# tunes (tile / batch / pipelines) and verifies (C++ vs PyTorch) them once into $DGF_ENGINE_ROOT/<gpu-key>/<model>/ on
+# the /engines volume, where `predict` finds them.
 #
 # Arguments choose what the container does:
 #   (none)                          print this usage and the gene-finder command list
-#   deploy-engine [deploy flags]    deploy the engine of $DGF_CKPT for this GPU unless one deployed from the same
-#                                   checkpoint, precision and flags is there (DGF_REDEPLOY=1 forces it); print its sidecar
+#   deploy-engine [deploy flags]    deploy the engine of $DGF_MODEL (a shipped model, default lean_cl1_edge) or of
+#                                   $DGF_CKPT (a mounted checkpoint) for GPU $DGF_DEVICE (default: the first GPU
+#                                   CUDA_VISIBLE_DEVICES lists, else 0), unless one deployed from the same checkpoint,
+#                                   precision and flags is there (DGF_REDEPLOY=1 forces it); print its sidecar
 #   dgf_infer ... | bash | sh ...    run that program
-#   anything else                   a gene-finder command: `predict /data/x.fasta --ckpt /models/genemodel/... -o /data/out`
+#   anything else                   a gene-finder command: `predict /data/x.fasta -o /data/out`
 set -euo pipefail
 
 usage() {
   sed -n '2,15p' "$0" | sed 's/^# \{0,1\}//'
   echo
-  python3 -m gene_finder --help
+  gene-finder --help
 }
 
 if [ "$#" -eq 0 ]; then
@@ -29,16 +29,25 @@ fi
 case "$1" in
   deploy-engine) shift ;;
   dgf_infer | bash | sh) exec "$@" ;;
-  *) exec python3 -m gene_finder "$@" ;;
+  *) exec gene-finder "$@" ;;
 esac
 
-MODEL_DIR="${DGF_MODEL_DIR:-/models/genemodel}"   # the repo's models/genemodel/ under the /models mount
-CKPT="${DGF_CKPT:-$MODEL_DIR/lean_cl1_edge.pt}"
+if [ -n "${DGF_CKPT:-}" ]; then
+  CKPT="$DGF_CKPT"
+else
+  CKPT="$(python3 -c '
+import sys
+from gene_finder.utils.default_paths import model_ckpt
+try:
+    print(model_ckpt(sys.argv[1]))
+except (ValueError, FileNotFoundError) as e:
+    sys.exit(f"[entrypoint] ERROR: DGF_MODEL: {e}")' "${DGF_MODEL:-lean_cl1_edge}")"
+fi
 STEM="$(basename "$CKPT" .pt)"
-ENGINE_ROOT="${DGF_ENGINE_ROOT:-$(dirname "$MODEL_DIR")/rt_engines}"   # deploy's --out-root (the image sets /engines)
+ENGINE_ROOT="${DGF_ENGINE_ROOT:-/engines}"
 
 if [ ! -f "$CKPT" ]; then
-  echo "[entrypoint] ERROR: checkpoint not found at $CKPT (mount your models so that it exists, or set DGF_CKPT)." >&2
+  echo "[entrypoint] ERROR: checkpoint not found at $CKPT (mount it so that it exists, or unset DGF_CKPT)." >&2
   exit 1
 fi
 
@@ -49,15 +58,17 @@ fi
 
 for arg in "$@"; do
   case "$arg" in
-    --out-root* | --device*)
-      echo "[entrypoint] ERROR: set DGF_ENGINE_ROOT / DGF_DEVICE instead of passing $arg to deploy-engine." >&2
+    --out-root* | --device* | --ckpt* | --model*)
+      echo "[entrypoint] ERROR: set DGF_ENGINE_ROOT / DGF_DEVICE / DGF_CKPT / DGF_MODEL instead of passing $arg to deploy-engine." >&2
       exit 1
       ;;
   esac
 done
 
-DEVICE="${DGF_DEVICE:-0}"
-KEY="$(python3 -c 'import sys; from gene_finder.inference.deploy import gpu_info; print(gpu_info(int(sys.argv[1]))["key"])' "$DEVICE")"
+if [ -n "${DGF_DEVICE:-}" ]; then
+  export CUDA_VISIBLE_DEVICES="$DGF_DEVICE"
+fi
+KEY="$(python3 -c 'from gene_finder.inference.deploy import gpu_info; print(gpu_info(0)["key"])')"
 DEPLOY_DIR="$ENGINE_ROOT/$KEY/$STEM"
 SIDECAR="$DEPLOY_DIR/$STEM.singlepass.json"
 # What the engine was deployed from and with: the checkpoint's sha256 (a retrained model keeps its name), the precision
@@ -68,8 +79,7 @@ if [ -f "$SIDECAR" ] && [ "$(cat "$STAMP" 2>/dev/null)" = "$WANT" ] && [ -z "${D
   echo "[entrypoint] Engine already deployed: $SIDECAR"
 else
   echo "[entrypoint] Deploying the TensorRT engine for this GPU -> $SIDECAR"
-  python3 -m gene_finder deploy --ckpt "$CKPT" --out-root "$ENGINE_ROOT" --device "$DEVICE" \
-    --precision "${DGF_PRECISION:-fp16}" "$@"
+  gene-finder deploy --ckpt "$CKPT" --out-root "$ENGINE_ROOT" --precision "${DGF_PRECISION:-fp16}" "$@"
   echo "$WANT" > "$STAMP"
 fi
 echo "$SIDECAR"
