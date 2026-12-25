@@ -51,6 +51,7 @@ print(p["relative_path"], p["sha256"])' "$work/manifest.json" "$part")
   fetch "$redist/$rel" "$work/part.tar.xz" "$sha"
   tar -xJf "$work/part.tar.xz" -C "$work/cuda" --strip-components=1
 done
+ln -s lib "$work/cuda/lib64"  # nvcc links from lib64; the redist archives have lib
 
 echo "TensorRT headers ($trt_tag)"
 fetch "https://github.com/NVIDIA/TensorRT/archive/refs/tags/$trt_tag.tar.gz" "$work/trt.tar.gz" "$trt_sha256"
