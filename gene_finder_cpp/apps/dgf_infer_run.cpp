@@ -46,6 +46,22 @@ void write_all(const Writers &writers,
   }
 }
 
+// --stats: one line per genome, once its files are written. `ms`: from the
+// start of its scoring to its files closed.
+void print_stats(Ctx &ctx, const GenomeJob &job, size_t contigs, int64_t bp,
+                 int table, const std::vector<dgf::GenePrediction> &preds,
+                 double ms) {
+  size_t partial = 0;
+  for (const auto &p : preds)
+    partial += p.partial != 0;
+  std::lock_guard<std::mutex> lk(ctx.log_mu);
+  std::cout << "STATS\tfasta=" << protocol_field(job.fasta)
+            << "\toutput=" << protocol_field(job.output)
+            << "\tcontigs=" << contigs << "\tbp=" << bp
+            << "\tgenetic_code=" << table << "\tgenes=" << preds.size()
+            << "\tpartial_genes=" << partial << "\tms=" << ms << std::endl;
+}
+
 } // namespace
 
 // ---------------------------------------------------------------------------
@@ -178,8 +194,7 @@ int check_formats(const Ctx &ctx) {
   // are up (or the genome is scored). In --manifest mode
   // each job picks its own format from its file extension unless --format is
   // specified.
-  auto check_format = [&](const std::string &output_path) {
-    const dgf::OutputFormat fmt = ctx.format_of(output_path);
+  auto check_parquet = [](dgf::OutputFormat fmt) {
 #ifndef DGF_WITH_PARQUET
     if (fmt == dgf::OutputFormat::PARQUET)
       throw std::runtime_error("Parquet output is not available in this "
@@ -191,7 +206,12 @@ int check_formats(const Ctx &ctx) {
 #endif
     (void)fmt;
   };
+  auto check_format = [&](const std::string &output_path) {
+    check_parquet(ctx.format_of(output_path));
+  };
   try {
+    for (const dgf::OutputFormat extra : ctx.cli.extra_formats)
+      check_parquet(extra);
     if (ctx.cli.serve_mode) {
       if (ctx.cli.output_format_str != "auto")
         check_format("");
@@ -200,6 +220,7 @@ int check_formats(const Ctx &ctx) {
       // load; a --serve job gets its own before it is scored)
       for (const auto &job : ctx.jobs) {
         check_format(job.output);
+        check_extra_paths(job.output, ctx.cli);
         ensure_output_dir(job.output);
       }
     }
@@ -455,11 +476,14 @@ int run_serve(Ctx &ctx) {
         const dgf::OutputFormat fmt = ctx.format_of(job.output);
         // an output directory that cannot be created fails the job before
         // the genome is scored (make_writers would only find out after)
+        check_extra_paths(job.output, ctx.cli);
         ensure_output_dir(job.output);
         // the per-gene FASTA writers take the cleaned contigs of the run
         pipeline.set_keep_clean_sequences(writes_gene_fasta(fmt, ctx.cli));
         auto preds =
             pipeline.predict(job.fasta, /*apply_post_processing=*/false);
+        const size_t n_contigs = pipeline.stats().num_sequences;
+        const int64_t n_bp = pipeline.stats().total_bases;
         auto sequence_ids = pipeline.sequence_names();
         std::vector<std::string> contigs = pipeline.take_clean_sequences();
         if (ctx.partial_on) {
@@ -475,6 +499,9 @@ int run_serve(Ctx &ctx) {
                   preds, sequence_ids);
         ctx.stats.predictions += preds.size();
         const double ms = ms_since(t0);
+        if (ctx.cli.stats)
+          print_stats(ctx, job, n_contigs, n_bp,
+                      pipeline.resolved_genetic_code(), preds, ms);
         std::lock_guard<std::mutex> lk(ctx.log_mu);
         std::cout << "DONE\t" << protocol_field(job.output) << "\t"
                   << preds.size() << "\t" << ms << std::endl;
@@ -555,6 +582,7 @@ void run_worker(Ctx &ctx, dgf::InferencePipeline &pipeline,
     pipeline.set_pp_stream(true, config.post_process, pps_threads);
   for (size_t gi; (gi = next_job.fetch_add(1)) < jobs.size();) {
     const auto &job = jobs[gi];
+    const auto t0 = std::chrono::steady_clock::now();
     if (!cli.quiet) {
       std::lock_guard<std::mutex> lk(ctx.log_mu);
       if (jobs.size() > 1) {
@@ -578,6 +606,8 @@ void run_worker(Ctx &ctx, dgf::InferencePipeline &pipeline,
             : pipeline.predict(job.fasta, /*apply_post_processing=*/false);
     if (gi < ctx.inputs.size())
       ctx.inputs[gi].reset();
+    const size_t n_contigs = pipeline.stats().num_sequences;
+    const int64_t n_bp = pipeline.stats().total_bases;
     std::vector<uint8_t> pp_raw;
     const bool pp_done = pipeline.take_pp_streamed(pp_raw);
     if (pp_done)
@@ -609,10 +639,13 @@ void run_worker(Ctx &ctx, dgf::InferencePipeline &pipeline,
     auto names_for_partial =
         ctx.partial_on ? sequence_ids : std::vector<std::string>{};
     auto write = [writers = std::move(writers),
-                  sequence_ids = std::move(sequence_ids),
-                  &stats = ctx.stats](std::vector<dgf::GenePrediction> &preds) {
-      stats.predictions += preds.size();
+                  sequence_ids = std::move(sequence_ids), &ctx, job, t0,
+                  n_contigs, n_bp,
+                  table](std::vector<dgf::GenePrediction> &preds) {
+      ctx.stats.predictions += preds.size();
       write_all(writers, preds, sequence_ids);
+      if (ctx.cli.stats)
+        print_stats(ctx, job, n_contigs, n_bp, table, preds, ms_since(t0));
     };
     if (ctx.partial_on && partial_proc)
       worker.submit(
@@ -853,10 +886,12 @@ void run_sharded(Ctx &ctx, size_t gi, FastaInput &&input) {
   std::vector<std::string> names, clean;
   std::vector<int32_t> fidx;
   int pre_table = 0; // classified during start-up (preclassify)
+  size_t n_records = 0;
   {
     // the cleaned contigs; the raw records are released here
     FastaInput in = std::move(input);
     pre_table = in.table;
+    n_records = in.num_records;
     names = std::move(in.names);
     clean = std::move(in.clean);
     fidx = std::move(in.indices);
@@ -1006,6 +1041,9 @@ void run_sharded(Ctx &ctx, size_t gi, FastaInput &&input) {
   }
   write_all(writers, predictions, sequence_ids);
   ctx.stats.predictions += predictions.size();
+  if (cli.stats)
+    print_stats(ctx, job, n_records, static_cast<int64_t>(total_bp), table,
+                predictions, ms_since(t0));
 }
 
 } // namespace dgf_infer

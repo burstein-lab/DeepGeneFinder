@@ -1,5 +1,5 @@
 {
- "description": "98 held-out table-11 evaluation genomes (DGF_EVAL_DIR). Accessions from each genome GFF header; download with scripts/data/download_ncbi_ground_truth.py --organisms-json (see wiki/Genome-Sets.md).",
+ "description": "98 held-out table-11 evaluation genomes (DGF_EVAL_DIR). Accessions from each genome GFF header; download with scripts/data/download_ncbi_ground_truth.py --organisms-json (see wiki/Reproduce.md#data).",
  "total_organisms": 98,
  "organisms": [
   {

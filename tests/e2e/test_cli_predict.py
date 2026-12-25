@@ -58,7 +58,6 @@ class TestCliPredict(unittest.TestCase):
                     "--threshold",
                     "0.0",
                     "--no-wis",
-                    "--no-report",
                     "-o",
                     out_dir,
                 ],
@@ -122,7 +121,6 @@ class TestCliPredict(unittest.TestCase):
                         "--threshold",
                         "0.0",
                         "--no-wis",
-                        "--no-report",
                         "-o",
                         out_dir,
                     ]

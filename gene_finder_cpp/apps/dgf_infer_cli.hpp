@@ -25,6 +25,9 @@ struct GenomeJob {
 // Command-line options that do not live in dgf::PipelineConfig.
 struct CliOptions {
   std::string output_format_str = "auto";
+  // -f a,b,...: the formats after the first, each written next to the output
+  // as <output-without-extension>.<format>, from the same scoring pass
+  std::vector<dgf::OutputFormat> extra_formats;
   // Coordinate convention for CSV/TSV/Parquet start/stop. Default closed
   // (1-based inclusive, matching GFF3 and the Python CLI); GFF3/BED are
   // unaffected.
@@ -42,6 +45,7 @@ struct CliOptions {
   std::vector<int> devices; // --devices 0,1,... (default: -d)
   int shard_mode = 0;       // --shard-contigs: 0 auto, 1 on, -1 off
   bool serve_mode = false;  // --serve: jobs from stdin, engines stay loaded
+  bool stats = false;       // --stats: a STATS line per genome on stdout
   // --partial-genes (partial_genes.hpp)
   dgf::PartialGenesMethod partial_method = dgf::PartialGenesMethod::None;
   std::string partial_assets;
@@ -80,12 +84,18 @@ dgf::SidecarOverrides sidecar_overrides(const CliOptions &cli);
 dgf::OutputFormat output_format_for(const std::string &format,
                                     const std::string &output_path);
 std::string sidecar_path(const std::string &output, const char *ext);
+// The file extension of a table format (".csv", ".tsv", ".gff3", ".bed",
+// ".parquet"): the -f a,b,... side-cars are named with it.
+const char *format_extension(dgf::OutputFormat fmt);
 // Whether a job in format `fmt` writes a per-gene FASTA (.faa / .ffn as the
 // output or as --faa / --ffn side-cars), i.e. needs the contigs.
 bool writes_gene_fasta(dgf::OutputFormat fmt, const CliOptions &cli);
 // Create the output file's parent directory (and its parents) if missing,
 // like `mkdir -p`; throws std::runtime_error when that fails.
 void ensure_output_dir(const std::string &output);
+// -f a,b,...: throws std::runtime_error when a side-car format's file would be
+// the output itself (an output named with a side-car format's extension).
+void check_extra_paths(const std::string &output, const CliOptions &cli);
 
 // The writers of one job: the main output (unless it is itself .faa / .ffn)
 // and the per-gene FASTA ones. `contigs()` (the cleaned contigs by FASTA

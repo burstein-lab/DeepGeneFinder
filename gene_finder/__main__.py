@@ -35,6 +35,7 @@ Examples:
     python -m gene_finder taxonomy --input-dir /data/fasta/ --output-path cache.json
 """
 
+import os
 import sys
 
 COMMANDS = {
@@ -42,6 +43,7 @@ COMMANDS = {
     "predict": {
         "group": "Annotate genomes",
         "module": "gene_finder.inference.run",
+        "entry": "cli",
         "help": "Run inference on a FASTA file",
     },
     "identify-table": {
@@ -123,6 +125,13 @@ COMMANDS = {
 }
 
 
+CREDIT = """
+Cite:    Zorea, A. & Burstein, D. DeepGeneFinder: a fast, accurate gene caller for prokaryotes and metagenomes.
+         bioRxiv (2026). https://doi.org/10.64898/2026.12.12.773494
+Docs:    https://github.com/burstein-lab/DeepGeneFinder/wiki
+License: code GPL-3.0-or-later; model files CC BY-NC 4.0 (non-commercial use)"""
+
+
 def _print_usage(file=None):
     file = file or sys.stdout
     print("usage: gene-finder <command> [args...]   (or: python -m gene_finder <command> [args...])\n", file=file)
@@ -140,7 +149,11 @@ def _print_usage(file=None):
 
 def main():
     if len(sys.argv) < 2 or sys.argv[1] in ("-h", "--help"):
+        from gene_finder import __version__
+
+        print(f"DeepGeneFinder {__version__}: deep-learning gene prediction for prokaryotic genomes and metagenomes\n")
         _print_usage()
+        print(CREDIT)
         sys.exit(0)
     if sys.argv[1] in ("-V", "--version"):
         from gene_finder import __version__
@@ -163,6 +176,8 @@ def main():
 
     # Import and run
     from importlib import import_module
+
+    os.environ.setdefault("CUDA_DEVICE_ORDER", "PCI_BUS_ID")
 
     mod = import_module(info["module"])
     entry = info.get("entry", "main")

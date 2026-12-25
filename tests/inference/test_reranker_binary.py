@@ -116,31 +116,21 @@ class RerankerBinaryFormatTests(unittest.TestCase):
         rk = Reranker.load(self.path)
         self.assertIsInstance(rk.gbm, FlatForest)
 
-    def test_binary_format_is_the_default(self):
-        from gene_finder.inference.inference_config import InferenceConfig
+    def test_sidecar_paths(self):
         from gene_finder.inference.reranker import reranker_sidecar_path
 
-        self.assertEqual(InferenceConfig().gbm_reranker_format, "binary")
-        with self.assertRaisesRegex(ValueError, "gbm_reranker_format"):
-            InferenceConfig(gbm_reranker_format="json")
-        self.assertEqual(reranker_sidecar_path("/m/x.pt"), "/m/x.reranker.pkl")
-        self.assertEqual(reranker_sidecar_path("/m/x.pt", binary=True), "/m/x.reranker.bin")
+        self.assertEqual(reranker_sidecar_path("/m/x.pt"), "/m/x.reranker.bin")
 
-    def test_find_sidecar_prefers_format_then_falls_back(self):
+    def test_find_sidecar(self):
         from gene_finder.inference.reranker import find_reranker_sidecar
 
         d = os.path.join(self.tmp.name, "find")
         os.makedirs(d)
         ck = os.path.join(d, "m.pt")
         self.assertIsNone(find_reranker_sidecar(ck))
-        pkl, bn = os.path.join(d, "m.reranker.pkl"), os.path.join(d, "m.reranker.bin")
-        open(pkl, "wb").close()
-        self.assertEqual(find_reranker_sidecar(ck), pkl)  # no .bin: the pickle
+        bn = os.path.join(d, "m.reranker.bin")
         open(bn, "wb").close()
         self.assertEqual(find_reranker_sidecar(ck), bn)
-        self.assertEqual(find_reranker_sidecar(ck, "pickle"), pkl)
-        os.remove(pkl)
-        self.assertEqual(find_reranker_sidecar(ck, "pickle"), bn)
 
     def test_flat_forest_rejects_bad_files(self):
         from gene_finder.inference.reranker import FlatForest

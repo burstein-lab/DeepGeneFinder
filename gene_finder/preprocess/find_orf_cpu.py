@@ -37,7 +37,6 @@ class ORFFinder(ORFFinderBase):
         stop_codons: Optional[Iterable[str]] = None,
         min_len: int = 0,
         max_len: int = 10_000_000_000,
-        threads_per_block: int = 256,  # accepted for API compat, ignored
         max_n_fraction: float = 0.1,
     ):
         super().__init__(

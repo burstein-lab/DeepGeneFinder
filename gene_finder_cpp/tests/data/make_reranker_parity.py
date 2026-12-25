@@ -1,16 +1,15 @@
 """Regenerate the golden records of ``tests/test_coding_reranker_parity.cpp`` (``reranker_parity.jsonl``).
 
 The records pin the C++ coding-potential re-ranker (``src/coding_reranker*.cu``: ``rescore_batch``) to the Python
-reference ``gene_finder.inference.reranker.Reranker.rescore`` (the sklearn GBM) on identical inputs. Per contig of
+reference ``gene_finder.inference.reranker.Reranker.rescore`` on identical inputs. Per contig of
 ``v3_golden.fa`` (a fixed subset: the longest contigs, a short flat-table one and the N / IUPAC / lower-case
 ``_Nmix`` variant): the long ORFs (>= 900 bp of the reference's own enumeration -- what feeds the self-trained
 coding table), a fixed random subset of the candidates as survivors with random float32 network scores, and the
 reference's coding feature and re-ranked probability (``reranked: 1``).
-The header records the re-ranker it was made with: the sha256 of the ``DGFRRNK2`` sidecar
-``Reranker.save_binary`` writes from it. Run from ``gene_finder_cpp/`` with the project
-interpreter::
+The header records the re-ranker it was made with: the sha256 of its ``DGFRRNK2`` sidecar. Run from
+``gene_finder_cpp/`` with the project interpreter::
 
-    python tests/data/make_reranker_parity.py --pkl ../models/genemodel/lean_cl1_edge.reranker.pkl
+    python tests/data/make_reranker_parity.py --bin ../models/genemodel/lean_cl1_edge.reranker.bin
 """
 
 import argparse
@@ -18,7 +17,6 @@ import hashlib
 import json
 import os
 import sys
-import tempfile
 
 import numpy as np
 
@@ -51,20 +49,17 @@ def read_fasta_raw(path):
 
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("--pkl", required=True, help="<ckpt>.reranker.pkl (the GBM the sidecar under test holds)")
+    ap.add_argument("--bin", required=True, help="<ckpt>.reranker.bin (the sidecar under test)")
     ap.add_argument("--fasta", default=os.path.join(HERE, "v3_golden.fa"))
     ap.add_argument("--out", default=os.path.join(HERE, "reranker_parity.jsonl"))
     a = ap.parse_args()
 
-    rk = Reranker.load(a.pkl)
-    with tempfile.TemporaryDirectory() as d:
-        rk.save_binary(os.path.join(d, "rr.bin"))
-        v2 = open(os.path.join(d, "rr.bin"), "rb").read()
+    rk = Reranker.load(a.bin)
     header = dict(
         format="dgf-reranker-parity",
         version=1,
-        pkl=os.path.basename(a.pkl),
-        bin_sha256_v2=hashlib.sha256(v2).hexdigest(),
+        reranker=os.path.basename(a.bin),
+        bin_sha256_v2=hashlib.sha256(open(a.bin, "rb").read()).hexdigest(),
     )
     seqs = read_fasta_raw(a.fasta)
     dev = torch.device("cpu")
@@ -96,7 +91,7 @@ def main():
         print(f"{cid}: {len(seq)} bp, {len(longs)} long ORFs, {k} survivors")
     with open(a.out, "w") as fh:
         fh.write("\n".join(lines) + "\n")
-    print(f"{len(lines) - 1} records (re-ranker {header['pkl']}, v2 {header['bin_sha256_v2'][:12]}) -> {a.out}")
+    print(f"{len(lines) - 1} records (re-ranker {header['reranker']}, v2 {header['bin_sha256_v2'][:12]}) -> {a.out}")
 
 
 if __name__ == "__main__":

@@ -56,6 +56,7 @@ enum LongOnly {
   OPT_DUMP_RAW,
   OPT_DUMP_LEVEL,
   OPT_VERSION,
+  OPT_STATS,
 };
 
 // The long option name of `code` (for error messages).
@@ -224,7 +225,12 @@ void print_usage(const char *program_name, std::ostream &os) {
         "parquet, faa,\n"
      << "                          ffn (default: auto, from the extension; "
         "parquet\n"
-     << "                          needs a -DDGF_WITH_PARQUET=ON build)\n"
+     << "                          needs a -DDGF_WITH_PARQUET=ON build). A "
+        "list, e.g.\n"
+     << "                          gff3,tsv: the output in the first, the "
+        "others next\n"
+     << "                          to it as <output-without-extension>.<fmt>"
+        "\n"
      << "      --faa               Also write the predicted proteins as\n"
      << "                          <output-without-extension>.faa\n"
      << "      --ffn               Also write the predicted CDS nucleotides "
@@ -286,6 +292,13 @@ void print_usage(const char *program_name, std::ostream &os) {
         "pipelines)\n"
      << "      --genetic-code N    NCBI translation table: 0 (auto, "
         "default), 4, 11, 25\n"
+     << "      --stats             Print a line per genome once its files "
+        "are written:\n"
+     << "                          STATS, then tab-separated fasta=, output=, "
+        "contigs=,\n"
+     << "                          bp=, genetic_code=, genes=, partial_genes=, "
+        "ms=\n"
+     << "                          (also with -q)\n"
      << "  -q, --quiet             Suppress progress output\n"
      << "  -v, --verbose           Verbose output\n"
      << "\n"
@@ -333,7 +346,7 @@ void print_usage(const char *program_name, std::ostream &os) {
      << "\n"
      << "Examples (<stem>.singlepass.json: the engine sidecar 'gene-finder "
         "deploy'\n"
-     << "writes under outputs/rt_engines/<gpu-key>/<stem>/):\n"
+     << "writes):\n"
      << "  " << prog << " genome.fasta <stem>.singlepass.json out.gff3\n"
      << "  " << prog << " --faa genome.fasta <stem>.singlepass.json out.tsv\n"
      << "  " << prog << " --manifest genomes.tsv <stem>.singlepass.json\n"
@@ -343,6 +356,41 @@ void print_usage(const char *program_name, std::ostream &os) {
      << " --partial-genes contigs.fa <stem>.singlepass.json out.gff3\n"
      << "  " << prog << " --serve <stem>.singlepass.json < jobs.tsv\n";
 }
+
+namespace {
+
+// -f FMT or -f FMT1,FMT2,...: the first is the output's format, the others
+// table formats written next to it (--faa / --ffn for the per-gene FASTA).
+void parse_formats(const std::string &text, CliOptions &cli) {
+  cli.extra_formats.clear();
+  if (text.find(',') == std::string::npos) {
+    cli.output_format_str = text;
+    return;
+  }
+  std::vector<dgf::OutputFormat> all;
+  size_t pos = 0;
+  for (;;) {
+    const size_t comma = text.find(',', pos);
+    const std::string name = text.substr(pos, comma - pos);
+    const auto fmt = dgf::OutputWriter::format_from_name(name);
+    if (!fmt)
+      throw std::invalid_argument("unknown format '" + name + "'");
+    if (std::find(all.begin(), all.end(), *fmt) != all.end())
+      throw std::invalid_argument("'" + name + "' is listed twice");
+    if (!all.empty() &&
+        (*fmt == dgf::OutputFormat::FAA || *fmt == dgf::OutputFormat::FFN))
+      throw std::invalid_argument("'" + name +
+                                  "' after the first format: use --" + name);
+    all.push_back(*fmt);
+    if (comma == std::string::npos)
+      break;
+    pos = comma + 1;
+  }
+  cli.output_format_str = text.substr(0, text.find(','));
+  cli.extra_formats.assign(all.begin() + 1, all.end());
+}
+
+} // namespace
 
 int parse_args(int argc, char *argv[], dgf::PipelineConfig &config,
                CliOptions &cli) {
@@ -363,6 +411,7 @@ int parse_args(int argc, char *argv[], dgf::PipelineConfig &config,
       {"devices", required_argument, nullptr, OPT_DEVICES},
       {"shard-contigs", required_argument, nullptr, OPT_SHARD},
       {"serve", no_argument, nullptr, OPT_SERVE},
+      {"stats", no_argument, nullptr, OPT_STATS},
       {"no-wis", no_argument, nullptr, OPT_NO_WIS},
       {"overlap-budget", required_argument, nullptr, OPT_OVERLAP_BUDGET},
       {"wis-weight", required_argument, nullptr, OPT_WIS_WEIGHT},
@@ -417,7 +466,7 @@ int parse_args(int argc, char *argv[], dgf::PipelineConfig &config,
         config.device_id = parse_int_arg(optarg);
         break;
       case 'f':
-        cli.output_format_str = optarg;
+        parse_formats(optarg, cli);
         break;
       case 'a':
         config.save_all_orfs = true;
@@ -501,6 +550,9 @@ int parse_args(int argc, char *argv[], dgf::PipelineConfig &config,
         break;
       case OPT_FAA:
         cli.want_faa_sidecar = true;
+        break;
+      case OPT_STATS:
+        cli.stats = true;
         break;
       case OPT_FFN:
         cli.want_ffn_sidecar = true;

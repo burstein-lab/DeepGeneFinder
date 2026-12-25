@@ -4,12 +4,17 @@ import argparse
 import json
 import logging
 import os
+import sys
+import time
 from dataclasses import asdict
-from typing import List
+from functools import partial
 
+from gene_finder import __version__
 from gene_finder.preprocess.fasta import FASTA_EXTS, with_gz
+from gene_finder.utils.default_paths import DEFAULT_MODEL, PRESETS
 
 from .inference_config import InferenceConfig
+from .progress import MODES as PROGRESS_MODES
 
 # torch / CuPy / pandas (via .pipeline) are imported inside main(), so `predict --help` stays fast.
 
@@ -80,7 +85,7 @@ def _fasta_stem(file_name: str) -> str:
     return os.path.splitext(file_name)[0]
 
 
-def _resolve_fasta_paths(path: str) -> List[str]:
+def _resolve_fasta_paths(path: str) -> list[str]:
     """Resolve a path to a list of FASTA files.
 
     Accepts a single file or a directory (non-recursive).
@@ -115,30 +120,61 @@ def build_parser() -> argparse.ArgumentParser:
         help="Path to JSON with InferenceConfig overrides (keys match dataclass fields).",
     )
 
-    # ckpt may come from JSON OR CLI; ensure at least one is provided
-    p.add_argument(
+    # The model: a shipped one by name (--model) or any checkpoint (--ckpt, also from the JSON); neither: the default
+    which_model = p.add_mutually_exclusive_group()
+    which_model.add_argument(
+        "--model",
+        metavar="NAME",
+        default=argparse.SUPPRESS,
+        help=f"A shipped model by name: {DEFAULT_MODEL} (the default) or a speed preset, {', '.join(PRESETS)} "
+        f"(fastest last; also as {DEFAULT_MODEL}_fast_<preset>). Which to choose: the model card.",
+    )
+    which_model.add_argument(
         "--ckpt",
-        help="Path to the model checkpoint (.pt). The re-ranker next to it is auto-loaded (<ckpt stem>.reranker.bin; "
-        "<ckpt stem>.reranker.pkl with --gbm-format pickle). The checkpoint is read with torch.load(weights_only=True) "
-        "(tensors and plain containers only); a .pkl re-ranker is a full pickle that can execute code when loaded, so "
-        "use .pkl files from a trusted source only.",
+        help="Path to the model checkpoint (.pt); default: the bundled default model (lean_cl1_edge). The re-ranker "
+        "next to it is auto-loaded (<ckpt stem>.reranker.bin). The checkpoint is read with "
+        "torch.load(weights_only=True) (tensors and plain containers only).",
         default=argparse.SUPPRESS,
     )
 
     p.add_argument("--device", default=argparse.SUPPRESS, help="e.g., cuda:0 or cpu")
+    p.add_argument(
+        "--backend",
+        choices=["auto", "cpp", "python"],
+        default="auto",
+        help="What scores the genomes: 'auto' (default) the C++ engine when it is installed (pip install "
+        '"deepgenefinder[cuda13]", or [cuda12]) and deployed for this GPU and model (gene-finder deploy), else Python '
+        "(PyTorch) on the GPU, else on the CPU; the run says which, and why not the C++ engine. 'cpp' or 'python' "
+        "forces one ('cpp' exits with the reason when the engine cannot run). Same options and output files either "
+        "way; options the engine has no equivalent for (--precision, --batch-size, ...) select Python.",
+    )
 
     # Output
     p.add_argument(
         "-o", "--output-dir", default="predictions", help="Directory to write outputs (default: predictions)."
     )
     p.add_argument(
+        "--run-summary",
+        action="store_true",
+        help="Also write run_summary.json and run_summary.tsv to the output directory: one row per input file "
+        "(contigs, bp, genes, partial genes, genetic code, seconds) and the run's totals.",
+    )
+    p.add_argument(
+        "--per-genome",
+        action="store_true",
+        help="Write each input FASTA's results to <output-dir>/<file name without extension>/: the files a run on "
+        "that FASTA alone writes (predictions, inference_config.json, report.html with --report), with the model "
+        "loaded once. Default: one set of files for all inputs.",
+    )
+    p.add_argument(
         "--out-format",
-        default="parquet",
-        help="Output format(s) for predictions (default: parquet). One of "
+        default="gff3",
+        help="Output format(s) for predictions (default: gff3). One of "
         f"{', '.join(OUT_FORMATS)}, or a comma-separated list, or 'all' for every format. "
         "'faa' writes the translated proteins and 'ffn' the nucleotide CDSs instead of a "
         "coordinate table. Listing several writes them all from a single scoring pass, so the "
-        "files are guaranteed to describe the same call set.",
+        "files are guaranteed to describe the same call set. 'parquet' needs pyarrow "
+        '(pip install "deepgenefinder[parquet]").',
     )
     p.add_argument(
         "--faa",
@@ -167,9 +203,11 @@ def build_parser() -> argparse.ArgumentParser:
         "(the model's tuned <ckpt stem>.thresholds.json), so it changes the call set; incompatible with "
         "--length-threshold. Default: the length-bin thresholds.",
     )
-    p.add_argument("--no-report", action="store_true", help="Skip HTML report generation.")
+    p.add_argument("--report", action="store_true", help="Also write report.html (summary plots of the run).")
     p.add_argument(
-        "--export-graphs", action="store_true", help="Also save each report figure as a separate PNG under figures/."
+        "--export-graphs",
+        action="store_true",
+        help="Also write report.html and save each of its figures as a separate PNG under figures/.",
     )
     # Common performance/config toggles (SUPPRESS defaults so we can detect presence)
     p.add_argument(
@@ -185,7 +223,6 @@ def build_parser() -> argparse.ArgumentParser:
         default=argparse.SUPPRESS,
         help="Disable TF32 tensor-core matmuls on the GPU (on by default).",
     )
-    p.add_argument("--threads-per-block", type=int, default=argparse.SUPPRESS)
 
     # Batch sizing
     p.add_argument(
@@ -314,24 +351,13 @@ def build_parser() -> argparse.ArgumentParser:
         action="store_false",
         default=argparse.SUPPRESS,
         help="Turn the re-ranker off on every contig (= dgf_infer --no-gbm). By default it runs on contigs >= "
-        "--auto-gbm-min-len when a <ckpt stem>.reranker.bin / .pkl sidecar exists.",
+        "--auto-gbm-min-len when a <ckpt stem>.reranker.bin sidecar exists.",
     )
     p.add_argument(
         "--gbm-model",
         dest="gbm_reranker_path",
         default=argparse.SUPPRESS,
-        help="Explicit path to a GBM re-ranker sidecar (else the --gbm-format one next to --ckpt). A .pkl is a Python pickle: "
-        "loading it can execute code, so use trusted files only (as for --ckpt). A .bin path is read as the "
-        "pickle-free flat-tree format.",
-    )
-    p.add_argument(
-        "--gbm-format",
-        dest="gbm_reranker_format",
-        choices=["pickle", "binary"],
-        default=argparse.SUPPRESS,
-        help="Which re-ranker sidecar to auto-load: 'binary' (<ckpt stem>.reranker.bin, default: the C++ engine's flat "
-        "trees, no pickle, no scikit-learn) or 'pickle' (<ckpt stem>.reranker.pkl). Identical scores; when the chosen "
-        "file is missing the other is loaded.",
+        help="Explicit path to a GBM re-ranker sidecar, a .reranker.bin file (else the one next to --ckpt).",
     )
     p.add_argument(
         "--no-auto-gbm",
@@ -351,18 +377,38 @@ def build_parser() -> argparse.ArgumentParser:
         "the re-ranker, longer ones get it.",
     )
 
-    # Progress bars
+    # Progress display and verbosity
     p.add_argument(
-        "--no-tqdm", dest="tqdm_bar", action="store_false", default=argparse.SUPPRESS, help="Hide progress bars."
+        "--progress",
+        choices=PROGRESS_MODES,
+        default="fudge",
+        help="Progress display: 'fudge' (default) Fudge, the DeepGeneFinder dog, walks along the bar; 'normal' the "
+        "bar alone; 'blank' no bar (the start and end lines only). Not on a terminal (a log file, a pipe, a cluster "
+        "job) it is 'blank'.",
+    )
+    loudness = p.add_mutually_exclusive_group()
+    loudness.add_argument(
+        "-q", "--quiet", action="store_true", help="Print only warnings and errors: no progress, no summary."
+    )
+    loudness.add_argument(
+        "-v", "--verbose", action="store_true", help="Also print the detailed log (each file, each stage, each output)."
     )
 
     return p
 
 
+def check_settings(cfg_kwargs: dict) -> None:
+    """Exit with one line when a setting is invalid. A placeholder device keeps the check from loading PyTorch."""
+    try:
+        InferenceConfig(**{"device": "cpu", **cfg_kwargs})
+    except (TypeError, ValueError) as e:
+        raise SystemExit(f"Error: {e}")
+
+
 def resolve_cfg_kwargs(p: argparse.ArgumentParser, args: argparse.Namespace) -> dict:
     """``InferenceConfig`` keywords from ``--config`` JSON overridden by the CLI flags actually passed, with predict's
     threshold rule (a scalar ``--threshold`` selects the scalar regime; with ``--length-threshold`` it is an error)
-    and lone-ORF-bound rule (the other bound keeps its default). Exits when no checkpoint is given."""
+    and lone-ORF-bound rule (the other bound keeps its default). Without a checkpoint, the default model."""
     args_dict = vars(args)
     # Start with JSON overrides (if any)
     cfg_kwargs = {}
@@ -379,12 +425,17 @@ def resolve_cfg_kwargs(p: argparse.ArgumentParser, args: argparse.Namespace) -> 
 
     # Map CLI -> InferenceConfig
     set_if_present("ckpt_path", "ckpt")
+    if "model" in args_dict:  # a shipped model by name (exclusive with --ckpt)
+        from gene_finder.utils.default_paths import model_ckpt
+
+        try:
+            cfg_kwargs["ckpt_path"] = model_ckpt(args_dict["model"])
+        except (ValueError, FileNotFoundError) as e:
+            raise SystemExit(f"Error: --model: {e}")
     set_if_present("device", "device")
     set_if_present("precision", "precision")
     set_if_present("use_tensor_cores", "use_tensor_cores")
-    set_if_present("threads_per_block", "threads_per_block")
     set_if_present("batch_size", "batch_size")
-    set_if_present("tqdm_bar", "tqdm_bar")
     set_if_present("top_k_per_stop_frame", "top_k_per_stop_frame")
     set_if_present("genetic_code", "genetic_code")
     set_if_present("partial_genes", "partial_genes")
@@ -399,13 +450,12 @@ def resolve_cfg_kwargs(p: argparse.ArgumentParser, args: argparse.Namespace) -> 
     set_if_present("keep_argmax_with_wis", "keep_argmax_with_wis")
     set_if_present("gbm_reranker_enabled", "gbm_reranker_enabled")
     set_if_present("gbm_reranker_path", "gbm_reranker_path")
-    set_if_present("gbm_reranker_format", "gbm_reranker_format")
     set_if_present("auto_gbm", "auto_gbm")
     set_if_present("auto_gbm_min_len", "auto_gbm_min_len")
     if "length_bins" in args_dict:
         try:
             cfg_kwargs["length_threshold_bins"] = [tuple(b) for b in json.loads(args_dict["length_bins"])]
-            from gene_finder.inference.post_processing.length_threshold import validate_length_bins
+            from gene_finder.inference.post_processing.bins import validate_length_bins
 
             validate_length_bins(cfg_kwargs["length_threshold_bins"])
         except (ValueError, TypeError) as e:  # json.JSONDecodeError is a ValueError
@@ -444,9 +494,16 @@ def resolve_cfg_kwargs(p: argparse.ArgumentParser, args: argparse.Namespace) -> 
         hi = default_hi if hi is None else hi
         cfg_kwargs["orf_valid_length"] = (int(lo), int(hi))
 
-    # Ensure ckpt is provided either via JSON or CLI
+    # No --ckpt and none in the JSON: the default model (source checkout or bundled with the installed package)
     if "ckpt_path" not in cfg_kwargs or not cfg_kwargs["ckpt_path"]:
-        raise SystemExit("Error: you must provide a model checkpoint via --ckpt or in the JSON as 'ckpt_path'.")
+        from gene_finder.utils.default_paths import DEFAULT_CKPT
+
+        if not os.path.isfile(DEFAULT_CKPT):
+            raise SystemExit(
+                f"Error: no --ckpt given and the default model is missing ({DEFAULT_CKPT}); "
+                "pass a model with --model, or a checkpoint with --ckpt or in the JSON as 'ckpt_path'."
+            )
+        cfg_kwargs["ckpt_path"] = DEFAULT_CKPT
     return cfg_kwargs
 
 
@@ -470,10 +527,15 @@ def check_device(device) -> None:
         raise SystemExit(f"Error: --device {device}: only {n} CUDA device(s) visible (cuda:0..cuda:{n - 1})")
 
 
-def predict_files(pipeline, fasta_files: List[str], want_faa: bool, want_ffn: bool):
+def predict_files(
+    pipeline, fasta_files: list[str], want_faa: bool, want_ffn: bool, display=None, sizes=None, stats=None
+):
     """Predict every FASTA (one pipeline, model loaded once) -> ``(dataframes, record_names, record_stems,
     row_records)``. With ``want_faa`` / ``want_ffn`` each frame gains ``protein`` / ``table`` / ``cds`` columns,
-    and the record bookkeeping feeds the per-gene FASTA ids (:func:`write_gene_fasta`)."""
+    and the record bookkeeping feeds the per-gene FASTA ids (:func:`write_gene_fasta`). ``display``
+    (:class:`~gene_finder.inference.progress.ProgressDisplay`) gets each file's progress; ``sizes`` are the files'
+    byte sizes it measures progress in. ``stats`` (a list, ``--run-summary``) gets one :func:`file_stats` row per
+    file."""
     import numpy as np
     import pandas as pd
 
@@ -482,18 +544,29 @@ def predict_files(pipeline, fasta_files: List[str], want_faa: bool, want_ffn: bo
     # contig name (within a file, or a repeated stem|name) gets {contig}#{k}_{rank}. The labels
     # are assigned over every record of every input in input order (protein.contig_labels).
     pooled = len(fasta_files) > 1
-    record_names: List[str] = []  # every record, all inputs, in input order
-    record_stems: List[str] = []
-    row_records: List[np.ndarray] = []  # per kept file: global record index of each row
+    record_names: list[str] = []  # every record, all inputs, in input order
+    record_stems: list[str] = []
+    row_records: list[np.ndarray] = []  # per kept file: global record index of each row
 
     # Run prediction on each file, collect DataFrames
     all_dfs = []
     empty_df = None  # the (empty) frame of a file without calls: the output schema when no file has any
-    for fasta_path in fasta_files:
+    for i, fasta_path in enumerate(fasta_files):
         source_file = os.path.basename(fasta_path)
         logger.info(f"Predicting: {source_file}")
 
-        pred_output = pipeline.predict(fasta_path)
+        size = sizes[i] if sizes else 0
+        t_file = time.monotonic()
+        if display is not None and display.mode != "blank":
+            pred_output = pipeline.predict(
+                fasta_path, progress_callback=lambda fraction, _stage, s=size: display.file_progress(s, fraction)
+            )
+        else:
+            pred_output = pipeline.predict(fasta_path)
+        seconds = time.monotonic() - t_file  # the prediction alone (not the protein output's re-read below)
+        if display is not None:
+            bp = getattr(pipeline, "last_input_bp", 0)
+            display.file_done(size, bp if isinstance(bp, int) else 0, len(pred_output))
         if (want_faa or want_ffn) and (len(pred_output) or pooled):
             from .fasta_io import load_sequences_from_fasta
 
@@ -502,6 +575,8 @@ def predict_files(pipeline, fasta_files: List[str], want_faa: bool, want_ffn: bo
             record_names.extend(names)
             record_stems.extend([_fasta_stem(source_file)] * len(names))
         df = pred_output.to_dataframe()
+        if stats is not None:
+            stats.append(file_stats(source_file, pipeline, df, seconds))
         df.insert(0, "source_file", source_file)
         if len(pred_output) == 0:
             logger.warning(f"  No predictions for {source_file}")
@@ -539,7 +614,7 @@ def predict_files(pipeline, fasta_files: List[str], want_faa: bool, want_ffn: bo
     return all_dfs, record_names, record_stems, row_records
 
 
-def write_tables(df_all, out_formats: List[str], output_dir: str, coords: str, n_files: int) -> None:
+def write_tables(df_all, out_formats: list[str], output_dir: str, coords: str, n_files: int) -> None:
     """Write ``predictions.<fmt>`` for every coordinate-table format in ``out_formats`` (faa / ffn are written by
     :func:`write_gene_fasta`). One scoring pass feeds them all, so the files describe the same call set."""
 
@@ -570,8 +645,11 @@ def write_tables(df_all, out_formats: List[str], output_dir: str, coords: str, n
         logger.info(f"Predictions: {out_path} ({len(df_all):,} rows from {n_files} file(s))")
 
 
-def write_gene_fasta(df_all, args, want_faa, want_ffn, record_names, record_stems, row_records, pooled) -> None:
-    """``predictions.faa`` / ``predictions.ffn`` with contig-qualified per-gene ids (:func:`protein.contig_labels`)."""
+def write_gene_fasta(
+    df_all, output_dir, fasta_label, want_faa, want_ffn, record_names, record_stems, row_records, pooled
+) -> None:
+    """``predictions.faa`` / ``predictions.ffn`` in ``output_dir`` with contig-qualified per-gene ids
+    (:func:`protein.contig_labels`); ``fasta_label`` names the input in the renamed-contigs warning."""
     import numpy as np
 
     # Per-gene FASTA - the primary output for --out-format faa/ffn, a side-car otherwise.
@@ -580,118 +658,409 @@ def write_gene_fasta(df_all, args, want_faa, want_ffn, record_names, record_stem
         from .protein import contig_labels, warn_renamed
 
         labels, n_renamed = contig_labels(record_names, record_stems if pooled else None)
-        warn_renamed(n_renamed, args.fasta)
+        warn_renamed(n_renamed, fasta_label)
         gene_labels = np.asarray(labels, dtype=object)[np.concatenate(row_records)]
     if want_faa:
         from .protein import write_faa
 
-        faa_path = os.path.join(args.output_dir, "predictions.faa")
+        faa_path = os.path.join(output_dir, "predictions.faa")
         n_faa = write_faa(df_all, faa_path, labels=gene_labels)
         logger.info(f"Proteins:    {faa_path} ({n_faa:,} sequences)")
     if want_ffn:
         from .protein import write_ffn
 
-        ffn_path = os.path.join(args.output_dir, "predictions.ffn")
+        ffn_path = os.path.join(output_dir, "predictions.ffn")
         n_ffn = write_ffn(df_all, ffn_path, labels=gene_labels)
         logger.info(f"CDS:         {ffn_path} ({n_ffn:,} sequences)")
 
 
+def _file_size(path: str) -> int:
+    """Bytes of ``path`` (the progress measure); 0 when it cannot be read here (prediction reports the error)."""
+    try:
+        return os.path.getsize(path)
+    except OSError:
+        return 0
+
+
+def _human_bytes(n: int) -> str:
+    for unit in ("B", "KB", "MB", "GB"):
+        if n < 1000 or unit == "GB":
+            return f"{n:.0f} {unit}" if unit == "B" else f"{n:.1f} {unit}"
+        n /= 1000
+    return f"{n:.1f} TB"  # pragma: no cover - the loop returns at GB
+
+
+def backend_line(pipeline) -> str:
+    """``Backend: Python (PyTorch 2.6.0, model lean_cl1_edge) on <GPU name | CPU>``."""
+    import torch
+
+    device = getattr(pipeline, "device", None)
+    where = "CPU"
+    if isinstance(device, torch.device) and device.type == "cuda":
+        try:
+            where = torch.cuda.get_device_name(device)
+        except (RuntimeError, AssertionError):  # pragma: no cover - a visible device always has a name
+            where = str(device)
+    ckpt = getattr(getattr(pipeline, "cfg", None), "ckpt_path", None)
+    model = os.path.splitext(os.path.basename(ckpt))[0] if isinstance(ckpt, str) else "?"
+    return f"Backend: Python (PyTorch {torch.__version__.split('+')[0]}, model {model}) on {where}"
+
+
+def output_files(out_formats: list[str], want_faa: bool, want_ffn: bool, report: bool) -> list[str]:
+    """The files predict writes into the output directory, for the summary line."""
+    files = [f"predictions.{fmt}" for fmt in out_formats if fmt not in ("faa", "ffn")]
+    files += ["predictions.faa"] * want_faa + ["predictions.ffn"] * want_ffn + ["report.html"] * report
+    return files
+
+
 def main(argv=None):
     """CLI entry point for inference."""
+    t_start = time.monotonic()
     p = build_parser()
     args = p.parse_args(argv)
+    args.report = args.report or args.export_graphs
 
-    import pandas as pd
+    # Logging: the start / end lines and the progress display by default; the detailed log with -v
+    from gene_finder.utils.runtime import configure_logging
 
+    from .cpp_backend import choose
+    from .progress import ProgressDisplay, resolve_mode
+
+    configure_logging(logging.INFO if args.verbose else logging.WARNING)
+    logger.info("Starting inference CLI")
+    cfg_kwargs = resolve_cfg_kwargs(p, args)
+    try:
+        out_formats = parse_out_formats(args.out_format)
+    except ValueError as e:
+        raise SystemExit(f"Error: {e}")
+    if "parquet" in out_formats:
+        from .parquet_schema import PYARROW_HINT, have_pyarrow
+
+        if not have_pyarrow():  # before the model loads and the run starts, not after it
+            raise SystemExit(f"Error: --out-format {args.out_format}: {PYARROW_HINT}")
+    want_faa = args.faa or "faa" in out_formats
+    want_ffn = args.ffn or "ffn" in out_formats
+
+    # Resolve input path to list of FASTA files; their sizes measure the progress
+    fasta_files = _resolve_fasta_paths(args.fasta)
+    logger.info(f"Processing {len(fasta_files)} FASTA file(s)")
+    if args.per_genome:
+        genome_dirs = per_genome_dirs(fasta_files)  # before the model loads: two inputs may not share a folder
+    sizes = [_file_size(f) for f in fasta_files]
+    stems = [_fasta_stem(os.path.basename(f)) for f in fasta_files]
+
+    # The backend: the C++ engine when it is installed and deployed for this GPU and model, else Python
+    pooled_fasta = len(fasta_files) > 1 and not args.per_genome and (want_faa or want_ffn)
+    choice = choose(args.backend, cfg_kwargs, fasta_files, stems if pooled_fasta else None, args.output_dir)
+    if choice.backend == "python":
+        check_device(cfg_kwargs.get("device"))
+    check_settings(cfg_kwargs)
+
+    # tqdm_bar=false in a JSON config keeps its meaning: no progress display. The pipeline's own
+    # per-stage tqdm bar stays off under predict either way: the display below replaces it.
+    show_bar = cfg_kwargs.get("tqdm_bar", InferenceConfig.tqdm_bar)
+    mode = resolve_mode(args.progress if show_bar else "blank", quiet=args.quiet)
+    new_display = partial(ProgressDisplay, mode, sum(sizes), len(fasta_files), quiet=args.quiet)
+    stats = [] if args.run_summary else None
+    os.makedirs(args.output_dir, exist_ok=True)
+
+    if choice.backend == "cpp":
+        from gene_finder.preprocess.fasta import FastaFormatError, check_fasta_start
+
+        from . import cpp_backend
+
+        try:  # (the engine skips text before the first header; the Python backend stops there)
+            for f in fasta_files:
+                check_fasta_start(f)
+        except FastaFormatError as e:
+            raise SystemExit(f"Error: {e}")
+        model = os.path.splitext(os.path.basename(cfg_kwargs["ckpt_path"]))[0]
+        snapshot = cpp_backend.config_snapshot(choice, cfg_kwargs, show_bar)
+        # one set of files per genome (--per-genome, or the one input) or pooled; the config next to each
+        out_dirs = None
+        if args.per_genome:
+            out_dirs = [os.path.join(args.output_dir, d) for d in genome_dirs]
+        elif len(fasta_files) == 1:
+            out_dirs = [args.output_dir]
+        for out_dir in out_dirs or [args.output_dir]:
+            os.makedirs(out_dir, exist_ok=True)
+            write_config(snapshot, out_dir)
+        threshold = snapshot["threshold"] if snapshot["threshold"] is not None else choice.engine.get("score_threshold")
+        report = _report_writer(args, threshold, snapshot["length_threshold_enabled"]) if args.report else None
+        header = [
+            cpp_backend.backend_line(choice, model),
+            f"Input: {len(fasta_files)} file{'s' * (len(fasta_files) != 1)}, {_human_bytes(sum(sizes))}",
+        ]
+        predict_seconds, display = cpp_backend.run(
+            choice,
+            fasta_files,
+            sizes,
+            args=args,
+            out_formats=out_formats,
+            want_faa=want_faa,
+            want_ffn=want_ffn,
+            new_display=new_display,
+            header=header,
+            out_dirs=out_dirs,
+            stems=stems,
+            report=report,
+            stats=stats,
+        )
+        run_info = dict(backend="cpp", model=model, device=f"cuda:{choice.device}")
+    else:
+        display = new_display()
+        predict_seconds, run_info = _run_python(
+            args,
+            cfg_kwargs,
+            choice,
+            fasta_files,
+            sizes,
+            display,
+            show_bar,
+            out_formats,
+            want_faa,
+            want_ffn,
+            stats,
+            genome_dirs if args.per_genome else None,
+        )
+        if run_info is None:  # no input record at all
+            return
+
+    logger.info("Done.")
+    elapsed = time.monotonic() - t_start
+    if stats is not None:
+        paths = write_run_summary(stats, args.output_dir, elapsed=elapsed, predict_seconds=predict_seconds, **run_info)
+    files = output_files(out_formats, want_faa, want_ffn, args.report)
+    where = os.path.join(args.output_dir, "<genome>") if args.per_genome else args.output_dir
+    display.summary(elapsed, predict_seconds, where, files)
+    if stats is not None:
+        display.print(f"Run summary: {', '.join(paths)}")
+    return run_info["backend"]
+
+
+def cli():
+    """``gene-finder predict``: :func:`main`; after a C++ engine run the process ends without Python's shutdown."""
+    if main() == "cpp":
+        logging.shutdown()
+        sys.stdout.flush()
+        sys.stderr.flush()
+        os._exit(0)
+
+
+def _report_writer(args, threshold: float, length_gate: bool):
+    """``report(df, path, fasta_label)``: one report.html, as :func:`write_outputs` writes it."""
+
+    def report(df, path, fasta_label):
+        from .report import generate_inference_report
+
+        generate_inference_report(
+            df,
+            path,
+            fasta_path=fasta_label,
+            threshold=threshold,
+            export_graphs=args.export_graphs,
+            # in the length-bin regime the per-length bins selected the calls, not the scalar threshold
+            threshold_label="per-length bins" if length_gate else None,
+        )
+        logger.info(f"Report:      {path}")
+
+    return report
+
+
+def _run_python(
+    args, cfg_kwargs, choice, fasta_files, sizes, display, show_bar, out_formats, want_faa, want_ffn, stats, genome_dirs
+):
+    """The Python backend's run: the pipeline built once (the model loads once), every input predicted and written.
+    Returns ``(predict_seconds, run_info)``; ``run_info`` None when the input has no FASTA record."""
     from gene_finder.inference.post_processing.partial_genes.predict import (
         PartialGenesBundleNotFoundError,
         PartialGenesConfigError,
     )
     from gene_finder.preprocess.fasta import FastaFormatError
 
-    # Logging
-    from gene_finder.utils.runtime import configure_logging
-
     from .pipeline import GenePredictionPipeline
-
-    configure_logging()
-    logger.info("Starting inference CLI")
-    cfg_kwargs = resolve_cfg_kwargs(p, args)
-    check_device(cfg_kwargs.get("device"))
 
     # The model's tuned length thresholds (<ckpt stem>.thresholds.json, from `gene-finder tune-reranker`) are
     # auto-loaded by the pipeline itself (GenePredictionPipeline._load_threshold_sidecar), the one loader: when
     # the bins are left at their defaults and no scalar threshold is set; the GBM bins too once a re-ranker loads.
-
     # Build the pipeline once (model loads once, reused across files). User errors (partial-gene assets missing or
     # fitted under another configuration) exit with one line; anything else keeps its traceback.
-    try:
-        pipeline = GenePredictionPipeline(**cfg_kwargs)
-    except (PartialGenesBundleNotFoundError, PartialGenesConfigError) as e:
-        raise SystemExit(f"Error: {e}")
-    threshold = pipeline.threshold
-    if pipeline.cfg.length_threshold_enabled:
-        logger.info("Score gate: per-length-bin thresholds")
-    else:
-        logger.info(f"Score gate: scalar threshold {threshold:.4f}")
+    with display:
+        try:
+            pipeline = GenePredictionPipeline(**{**cfg_kwargs, "tqdm_bar": False})
+        except (PartialGenesBundleNotFoundError, PartialGenesConfigError) as e:
+            raise SystemExit(f"Error: {e}")
+        except FileNotFoundError as e:
+            if e.filename == cfg_kwargs["ckpt_path"]:
+                raise SystemExit(f"Error: checkpoint not found: {e.filename}")
+            if e.filename == cfg_kwargs.get("gbm_reranker_path"):
+                raise SystemExit(f"Error: --gbm-model not found: {e.filename}")
+            raise
+        display.print(backend_line(pipeline))
+        if choice.reason and not choice.quiet:
+            display.print(f"C++ engine not used: {choice.reason}")
+        display.print(f"Input: {len(fasta_files)} file{'s' * (len(fasta_files) != 1)}, {_human_bytes(sum(sizes))}")
+        threshold = pipeline.threshold
+        if pipeline.cfg.length_threshold_enabled:
+            logger.info("Score gate: per-length-bin thresholds")
+        else:
+            logger.info(f"Score gate: scalar threshold {threshold:.4f}")
 
-    # Resolve input path to list of FASTA files
-    fasta_files = _resolve_fasta_paths(args.fasta)
-    logger.info(f"Processing {len(fasta_files)} FASTA file(s)")
+        # The config snapshot (with the run's own tqdm_bar, not the pipeline's forced-off copy) goes next to the
+        # predictions: in the output directory, or in each genome's folder with --per-genome.
+        snapshot = asdict(pipeline.cfg)
+        snapshot["tqdm_bar"] = show_bar
+        write = dict(args=args, out_formats=out_formats, want_faa=want_faa, want_ffn=want_ffn, pipeline=pipeline)
 
-    # Prepare output directory
-    os.makedirs(args.output_dir, exist_ok=True)
+        # Sequence output needs the source nucleotides, and (in genetic_code="auto" mode) the table
+        # the classifier picked for *that* file - so extract per file, right after its prediction.
+        predict_seconds = 0.0
+        try:
+            if genome_dirs is not None:  # each genome's files as a run on it alone writes them, the model loaded once
+                for fasta_path, size, genome_dir in zip(fasta_files, sizes, genome_dirs):
+                    out_dir = os.path.join(args.output_dir, genome_dir)
+                    os.makedirs(out_dir, exist_ok=True)
+                    write_config(snapshot, out_dir)
+                    t_predict = time.monotonic()
+                    frames = predict_files(
+                        pipeline, [fasta_path], want_faa, want_ffn, display=display, sizes=[size], stats=stats
+                    )
+                    predict_seconds += time.monotonic() - t_predict
+                    write_outputs(frames, out_dir, fasta_path, pooled=False, **write)
+            else:
+                write_config(snapshot, args.output_dir)
+                t_predict = time.monotonic()
+                frames = predict_files(
+                    pipeline, fasta_files, want_faa, want_ffn, display=display, sizes=sizes, stats=stats
+                )
+                predict_seconds = time.monotonic() - t_predict
+        except FastaFormatError as e:
+            raise SystemExit(f"Error: {e}")
+    if genome_dirs is None:
+        if not frames[0]:  # no input record at all
+            logger.warning("No FASTA records in the input.")
+            return predict_seconds, None
+        write_outputs(frames, args.output_dir, args.fasta, pooled=len(fasta_files) > 1, **write)
+    ckpt = getattr(pipeline.cfg, "ckpt_path", None)
+    model = os.path.splitext(os.path.basename(ckpt))[0] if isinstance(ckpt, str) else None
+    return predict_seconds, dict(backend="python", model=model, device=str(getattr(pipeline, "device", "")))
 
-    # Save config snapshot
-    cfg_path = os.path.join(args.output_dir, "inference_config.json")
+
+SUMMARY_COLUMNS = ("file", "contigs", "bp", "genes", "partial_genes", "genetic_code", "seconds")
+
+
+def file_stats(source_file: str, pipeline, df, seconds: float) -> dict:
+    """One ``--run-summary`` row, from what the prediction already computed (no extra pass over the input):
+    ``partial_genes`` is None without ``--partial-genes``, ``genetic_code`` None for a file without records."""
+
+    def count(value):
+        return value if isinstance(value, int) else 0  # a mocked pipeline has no counts
+
+    contigs = count(getattr(pipeline, "last_input_contigs", 0))
+    return {
+        "file": source_file,
+        "contigs": contigs,
+        "bp": count(getattr(pipeline, "last_input_bp", 0)),
+        "genes": len(df),
+        "partial_genes": int((df["partial"] != "00").sum()) if "partial" in df.columns else None,
+        "genetic_code": int(pipeline.resolved_genetic_code) if contigs else None,
+        "seconds": round(seconds, 3),
+    }
+
+
+def write_run_summary(
+    rows: list[dict],
+    output_dir: str,
+    *,
+    backend: str,
+    model: str | None,
+    device: str,
+    elapsed: float,
+    predict_seconds: float,
+) -> list:
+    """``run_summary.json`` (the run's totals and ``per_file``) and ``run_summary.tsv`` (one row per file) in
+    ``output_dir``; returns their paths."""
+    partial = [r["partial_genes"] for r in rows if r["partial_genes"] is not None]
+    bp = sum(r["bp"] for r in rows)
+    summary = {
+        "deepgenefinder": __version__,
+        "backend": backend,
+        "model": model,
+        "device": device,
+        "files": len(rows),
+        "contigs": sum(r["contigs"] for r in rows),
+        "bp": bp,
+        "genes": sum(r["genes"] for r in rows),
+        "partial_genes": sum(partial) if partial else None,
+        "seconds": round(elapsed, 3),
+        "predict_seconds": round(predict_seconds, 3),
+        "mbp_per_second": round(bp / 1e6 / predict_seconds, 3) if predict_seconds > 0 else None,
+        "per_file": rows,
+    }
+    json_path = os.path.join(output_dir, "run_summary.json")
+    with open(json_path, "w") as f:
+        json.dump(summary, f, indent=2)
+    tsv_path = os.path.join(output_dir, "run_summary.tsv")
+    with open(tsv_path, "w") as f:
+        f.write("\t".join(SUMMARY_COLUMNS) + "\n")
+        for r in rows:
+            f.write("\t".join("" if r[c] is None else str(r[c]) for c in SUMMARY_COLUMNS) + "\n")
+    return [json_path, tsv_path]
+
+
+def per_genome_dirs(fasta_files: list[str]) -> list[str]:
+    """``--per-genome`` folder of each input: its file name without the FASTA extension. Exits when two inputs would
+    share one (``a.fa`` and ``a.fna``)."""
+    dirs = [_fasta_stem(os.path.basename(f)) for f in fasta_files]
+    seen = {}
+    for f, d in zip(fasta_files, dirs):
+        if d in seen:
+            raise SystemExit(
+                f"Error: --per-genome: {os.path.basename(seen[d])} and {os.path.basename(f)} would both write to "
+                f"{d}/; rename one of them"
+            )
+        seen[d] = f
+    return dirs
+
+
+def write_config(snapshot: dict, output_dir: str) -> None:
+    """``inference_config.json``: the run's settings, which ``-c`` reads back to repeat the calls."""
+    cfg_path = os.path.join(output_dir, "inference_config.json")
     with open(cfg_path, "w") as f:
-        json.dump(asdict(pipeline.cfg), f, indent=2, default=str)
+        json.dump(snapshot, f, indent=2, default=str)
+    logger.info(f"Config:      {cfg_path}")
 
-    # Sequence output needs the source nucleotides, and (in genetic_code="auto" mode) the table
-    # the classifier picked for *that* file - so extract per file, right after its prediction.
-    try:
-        out_formats = parse_out_formats(args.out_format)
-    except ValueError as e:
-        raise SystemExit(f"error: {e}")
-    want_faa = args.faa or "faa" in out_formats
-    want_ffn = args.ffn or "ffn" in out_formats
 
-    pooled = len(fasta_files) > 1
-    try:
-        all_dfs, record_names, record_stems, row_records = predict_files(pipeline, fasta_files, want_faa, want_ffn)
-    except FastaFormatError as e:
-        raise SystemExit(f"Error: {e}")
-    if not all_dfs:  # no input record at all
-        logger.warning("No FASTA records in the input.")
-        return
+def write_outputs(frames, output_dir, fasta_label, *, args, out_formats, want_faa, want_ffn, pipeline, pooled):
+    """Every requested file of one set of predictions (:func:`predict_files`' ``frames``) into ``output_dir``: the
+    tables, the per-gene FASTA and the report."""
+    import pandas as pd
 
-    # Concatenate all results
+    all_dfs, record_names, record_stems, row_records = frames
     df_all = pd.concat(all_dfs, ignore_index=True)
     if len(df_all) == 0:
-        logger.warning("No predictions produced for any input file; writing empty output files.")
+        logger.warning(f"No predictions for {'any input file' if pooled else fasta_label}; writing empty output files.")
     coords = args.coords.replace("-", "_")  # "half-open" -> "half_open" (delimited/parquet only)
     n_files = len(all_dfs) if len(df_all) else 0
-    write_tables(df_all, out_formats, args.output_dir, coords, n_files)
-    write_gene_fasta(df_all, args, want_faa, want_ffn, record_names, record_stems, row_records, pooled)
+    write_tables(df_all, out_formats, output_dir, coords, n_files)
+    write_gene_fasta(
+        df_all, output_dir, fasta_label, want_faa, want_ffn, record_names, record_stems, row_records, pooled
+    )
 
-    # Generate HTML report
-    if not args.no_report:
+    if args.report:
         from .report import generate_inference_report
 
-        report_path = os.path.join(args.output_dir, "report.html")
+        report_path = os.path.join(output_dir, "report.html")
         generate_inference_report(
             df_all,
             report_path,
-            fasta_path=args.fasta,
-            threshold=threshold,
+            fasta_path=fasta_label,
+            threshold=pipeline.threshold,
             export_graphs=args.export_graphs,
             # in the length-bin regime the per-length bins selected the calls, not the scalar threshold
             threshold_label="per-length bins" if pipeline.cfg.length_threshold_enabled else None,
         )
         logger.info(f"Report:      {report_path}")
-
-    logger.info("Done.")
-    logger.info(f"Config:      {cfg_path}")
 
 
 if __name__ == "__main__":

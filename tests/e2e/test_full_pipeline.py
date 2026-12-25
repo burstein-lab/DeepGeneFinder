@@ -58,7 +58,6 @@ class TestFullPipeline(unittest.TestCase):
                     "--threshold",
                     "0.0",
                     "--no-wis",
-                    "--no-report",
                     "-o",
                     pred_dir,
                 ],

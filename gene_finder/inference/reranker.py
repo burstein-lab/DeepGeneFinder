@@ -1,28 +1,20 @@
 """Coding-potential GBM re-ranker - the optional post-process that rescreens the network's per-stop survivors.
 
-Placement (wiki/Re-ranker.md): argmax (keep-best-per-stop) -> RE-RANK -> WIS -> length threshold. The re-ranker
+Placement (wiki/How-It-Works.md#the-re-ranker): argmax (keep-best-per-stop) -> RE-RANK -> WIS -> length threshold. The re-ranker
 recomputes each survivor's score from six single-genome features (the network score, named ``cl1`` in
 ``FEAT_NAMES``; coding_adapt; gc1, gc2, gc3; loglen) with a gradient-boosted tree model, giving the whole-ORF
 coding signal (which the network's boundary towers miss) full weight.
 
 One feature-assembly function (`assemble_features`) is shared by training, threshold tuning, and inference
-so train-time and serve-time features are identical. The GBM ships per checkpoint as `<ckpt stem>.reranker.bin`
-(flat trees: the default auto-load, also read by the C++ engine) and `<ckpt stem>.reranker.pkl` (sklearn pickle,
-the fallback), next to the thresholds sidecar, which carries a second, GBM-tuned length-threshold set.
-
-Trust boundary: the `.pkl` sidecar is a Python pickle (sklearn model), and loading it executes code. It is
-auto-loaded next to a `--ckpt` that has no `.bin`, so only point inference at checkpoints from a trusted source.
-The `.bin` sidecar is plain data and is what inference loads by default
-(`InferenceConfig.gbm_reranker_format = "binary"`, :class:`FlatForest`: no pickle, no scikit-learn, bit-identical
-probabilities); `predict --gbm-format pickle` (or a `--gbm-model x.pkl`) loads the pickle instead, and a checkpoint
-with only a `.pkl` falls back to it.
+so train-time and serve-time features are identical. `tune-reranker` saves the GBM per checkpoint as
+`<ckpt stem>.reranker.bin` (flat trees, :class:`FlatForest`, what inference and the C++ engine load), next to the
+thresholds sidecar, which carries a second, GBM-tuned length-threshold set.
 """
 
 from __future__ import annotations
 
 import logging
 import os
-import pickle
 from typing import List, Optional
 
 import numpy as np
@@ -38,23 +30,16 @@ FEAT_NAMES = ["cl1", "coding_adapt", "gc1", "gc2", "gc3", "loglen"]
 ENUM_MINLEN = MINLEN  # candidate enumeration floor for the coding table (must include ORFs >= 900 bp)
 
 
-def reranker_sidecar_path(ckpt_path: str, binary: bool = False) -> str:
-    """Per-checkpoint GBM sidecar path (``<ckpt stem>.reranker.pkl``; ``binary``: the flat-tree ``<ckpt stem>.reranker.bin``)
-    - mirrors thresholds_sidecar_path."""
-    return os.path.splitext(ckpt_path)[0] + (".reranker.bin" if binary else ".reranker.pkl")
+def reranker_sidecar_path(ckpt_path: str) -> str:
+    """Per-checkpoint GBM sidecar path, ``<ckpt stem>.reranker.bin`` - mirrors thresholds_sidecar_path."""
+    return os.path.splitext(ckpt_path)[0] + ".reranker.bin"
 
 
-def find_reranker_sidecar(ckpt_path: str, fmt: str = "binary") -> Optional[str]:
-    """The re-ranker sidecar to auto-load next to ``ckpt_path``: the ``fmt`` one (``"binary"``: ``.reranker.bin``,
-    ``"pickle"``: ``.reranker.pkl``) when it exists, else the other format, else None. Both give bit-identical
-    probabilities (:class:`FlatForest`); the binary needs neither pickle nor scikit-learn."""
-    binary = fmt == "binary"
-    for path in (reranker_sidecar_path(ckpt_path, binary), reranker_sidecar_path(ckpt_path, not binary)):
-        if os.path.exists(path):
-            if path != reranker_sidecar_path(ckpt_path, binary):
-                logger.info(f"no {fmt} re-ranker sidecar next to {ckpt_path}: loading {path}")
-            return path
-    return None
+def find_reranker_sidecar(ckpt_path: str) -> Optional[str]:
+    """The re-ranker sidecar to auto-load next to ``ckpt_path``: ``<ckpt stem>.reranker.bin`` when it exists, else
+    None."""
+    path = reranker_sidecar_path(ckpt_path)
+    return path if os.path.exists(path) else None
 
 
 class FlatForest:
@@ -167,11 +152,6 @@ class Reranker:
         X = assemble_features(coords, nn_scores, seq, device, table=table)
         return self.gbm.predict_proba(X)[:, 1].astype(np.float32)
 
-    def save(self, path: str):
-        with open(path, "wb") as f:
-            pickle.dump({"gbm": self.gbm, "feat_names": FEAT_NAMES}, f)
-        self.save_binary(os.path.splitext(path)[0] + ".bin")  # C++-loadable flat trees alongside
-
     def save_binary(self, path: str):
         """Serialize the GBM to a portable flat-tree binary the C++ engine loads (see coding_reranker.cu).
         Layout (little-endian): magic 'DGFRRNK2'(8) | baseline f64 | n_nodes i32 | n_trees i32 |
@@ -209,18 +189,7 @@ class Reranker:
 
     @classmethod
     def load(cls, path: str) -> "Reranker":
-        """Load a sidecar. A ``.bin`` path loads the pickle-free :class:`FlatForest` (:meth:`load_binary`).
-
-        A ``.pkl`` is unpickled: loading it can execute arbitrary code, so only load trusted sidecars."""
-        if str(path).endswith(".bin"):
-            return cls.load_binary(path)
-        with open(path, "rb") as f:
-            d = pickle.load(f)  # noqa: S301 - trusted sidecar (see the module docstring's trust boundary)
-        return cls(d["gbm"] if isinstance(d, dict) else d)
-
-    @classmethod
-    def load_binary(cls, path: str) -> "Reranker":
-        """The flat-tree ``.reranker.bin`` sidecar (no pickle, no scikit-learn)."""
+        """The flat-tree ``.reranker.bin`` sidecar."""
         return cls(FlatForest.load(path))
 
 
@@ -386,7 +355,7 @@ def main(argv=None):
             fixed = {s[:4] for s in sv_skip if s[5] >= thr_nn[len_bin(s[4])]}
             # a bin with no re-ranked survivors keeps the plain threshold (its F1 is flat in the threshold)
             thr_gbm = G.tune_length_cond(sv_gbm, gt, fixed=fixed, fallback=thr_nn)
-            rk.save(reranker_sidecar_path(ck))
+            rk.save_binary(reranker_sidecar_path(ck))
             rule = TS.gbm_tuning_rule(
                 args.auto_gbm_min_len,
                 n_tune=args.n_tune,

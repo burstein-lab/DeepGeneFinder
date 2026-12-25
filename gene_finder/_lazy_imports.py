@@ -2,12 +2,11 @@
 
 import importlib
 import importlib.util
-from typing import Dict
 
 
 def make_lazy_getattr(
     package_name: str,
-    submodules: Dict[str, str],
+    submodules: dict[str, str],
     swallow_import_errors: bool = False,
 ):
     """Return a module-level ``__getattr__`` that lazily imports *submodules*.

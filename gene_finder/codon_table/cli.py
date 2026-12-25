@@ -62,6 +62,8 @@ def main(argv: Optional[List[str]] = None) -> int:
         result = classify_fasta(args.fasta, long_threshold=args.long_threshold)
     except OSError as e:  # missing / unreadable file: a usage error, not a traceback
         parser.error(f"cannot read {args.fasta}: {e.strerror or e}")
+    if result.nt_scanned == 0:
+        parser.error(f"no sequence in {args.fasta} (not a FASTA file?)")
 
     payload = {
         "fasta": args.fasta,

@@ -2,6 +2,7 @@ __all__ = ["GenePredictionPipeline"]
 
 import contextlib
 import copy
+import errno
 import logging
 import os
 import time
@@ -53,7 +54,7 @@ class GenePredictionPipeline:
     single-pass neural scoring -> per-stop argmax (best start per stop) -> re-ranker (gradient-boosted, contigs >= ``auto_gbm_min_len`` by default; ``gbm_reranker_enabled``)
     -> weighted-interval scheduling (overlap resolution) -> length-bin thresholds -> optional partial genes at
     contig edges (``partial_genes``). Thresholds, re-ranker and partial-gene assets are loaded from the files next
-    to the checkpoint (``<ckpt stem>.thresholds.json``, ``<ckpt stem>.reranker.bin`` / ``.pkl``,
+    to the checkpoint (``<ckpt stem>.thresholds.json``, ``<ckpt stem>.reranker.bin``,
     ``<ckpt stem>.partial/``)."""
 
     def __init__(
@@ -162,14 +163,16 @@ class GenePredictionPipeline:
             logger.warning(f"GBM tuning rule mismatch: {msg}. Re-tune (gene-finder tune-reranker) or match it.")
 
     def _load_reranker(self):
-        """Auto-load the coding-potential GBM re-ranker sidecar (<ckpt stem>.reranker.bin, else .pkl) when enabled."""
+        """Auto-load the coding-potential GBM re-ranker sidecar (<ckpt stem>.reranker.bin) when enabled."""
         if not self.cfg.gbm_reranker_enabled:
             return
         from gene_finder.inference.reranker import Reranker, find_reranker_sidecar
 
         path = self.cfg.gbm_reranker_path
+        if path and not os.path.exists(path):
+            raise FileNotFoundError(errno.ENOENT, "re-ranker not found", path)
         if not path and self.cfg.ckpt_path:
-            path = find_reranker_sidecar(self.cfg.ckpt_path, self.cfg.gbm_reranker_format)
+            path = find_reranker_sidecar(self.cfg.ckpt_path)
         if path and os.path.exists(path):
             self.reranker = Reranker.load(path)
             # it needs one row per stop (see _apply_reranker): forced once a re-ranker is loaded, as in C++
@@ -388,7 +391,6 @@ class GenePredictionPipeline:
             start_codons=start_codons,
             stop_codons=stop_codons,
             min_len=min_orf_len,
-            threads_per_block=self.cfg.threads_per_block,
             max_n_fraction=self.cfg.max_n_fraction,
         )
 
@@ -487,6 +489,8 @@ class GenePredictionPipeline:
         _progress(0.0, "Loading FASTA...")
         self.predicted_genetic_code = None  # an empty FASTA returns before scoring: drop the previous file's table
         sequences, sequence_names = load_sequences_from_fasta(fasta_path)
+        self.last_input_bp = sum(map(len, sequences))  # predict's summary (Mbp/s) and --run-summary
+        self.last_input_contigs = len(sequences)
 
         if not sequences:
             if getattr(self, "partial_caller", None) is not None:  # same schema (partial column) as a non-empty run
@@ -538,7 +542,7 @@ class GenePredictionPipeline:
         if self.reranker is not None:
             output = self._apply_reranker(output, sequences)
         # WIS before the length threshold: the order the thresholds are tuned in (tune_length_cond runs on WIS
-        # survivors), so they apply as tuned (wiki/Post-Processing.md).
+        # survivors), so they apply as tuned (wiki/How-It-Works.md#post-processing).
         if self.cfg.wis_enabled:
             output = output.filter_by_wis(
                 overlap_budget=self.cfg.wis_overlap_budget,

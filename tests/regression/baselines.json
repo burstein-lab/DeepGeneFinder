@@ -1,6 +1,6 @@
 {
  "schema": 1,
- "note": "Regression baselines for `gene-finder regression` (wiki/Testing.md). Rewrite only with --record, deliberately, when an intended change lands.",
+ "note": "Regression baselines for `gene-finder regression` (wiki/Code-and-Tests.md#regression-suite). Rewrite only with --record, deliberately, when an intended change lands.",
  "quick": {
   "checks": {
    "identity/lean_cl1_edge": {

@@ -6,13 +6,13 @@ import tempfile
 import unittest
 from pathlib import Path
 
-import pyarrow.parquet as pq
-
 from gene_finder.inference import run
+from gene_finder.inference.parquet_schema import have_pyarrow
 
 REPO = Path(__file__).resolve().parents[2]
 DEFAULT_CKPT = REPO / "models" / "genemodel" / "lean_cl1_edge.pt"
-FORMATS = ("parquet", "csv", "tsv", "gff3", "bed", "faa", "ffn")
+# parquet only with the optional [parquet] extra (pyarrow); every other format always
+FORMATS = (("parquet",) if have_pyarrow() else ()) + ("csv", "tsv", "gff3", "bed", "faa", "ffn")
 
 
 @unittest.skipUnless(DEFAULT_CKPT.exists(), f"default model missing: {DEFAULT_CKPT}")
@@ -24,7 +24,18 @@ class TestPredictNoCalls(unittest.TestCase):
         with open(fasta, "w") as f:
             f.write(fasta_text)
         out = os.path.join(tmp.name, "out")
-        argv = [fasta, "--ckpt", str(DEFAULT_CKPT), "--device", "cpu", "-o", out, "--out-format", ",".join(FORMATS)]
+        argv = [
+            fasta,
+            "--ckpt",
+            str(DEFAULT_CKPT),
+            "--device",
+            "cpu",
+            "-o",
+            out,
+            "--out-format",
+            ",".join(FORMATS),
+            "--report",
+        ]
         run.main(argv + list(extra))
         return Path(out)
 
@@ -32,9 +43,12 @@ class TestPredictNoCalls(unittest.TestCase):
         for fmt in FORMATS:
             self.assertTrue((out / f"predictions.{fmt}").is_file(), fmt)
         self.assertTrue((out / "report.html").is_file())
-        table = pq.read_table(out / "predictions.parquet")
-        self.assertEqual(table.num_rows, 0)
-        self.assertEqual("partial" in table.column_names, partial)
+        if "parquet" in FORMATS:
+            import pyarrow.parquet as pq
+
+            table = pq.read_table(out / "predictions.parquet")
+            self.assertEqual(table.num_rows, 0)
+            self.assertEqual("partial" in table.column_names, partial)
         header = (out / "predictions.tsv").read_text().splitlines()
         self.assertEqual(len(header), 1)
         self.assertEqual("partial" in header[0].split("\t"), partial)

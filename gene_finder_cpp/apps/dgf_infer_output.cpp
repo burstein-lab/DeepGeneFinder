@@ -34,6 +34,35 @@ std::string sidecar_path(const std::string &output, const char *ext) {
   return output.substr(0, dot) + ext;
 }
 
+const char *format_extension(dgf::OutputFormat fmt) {
+  switch (fmt) {
+  case dgf::OutputFormat::CSV:
+    return ".csv";
+  case dgf::OutputFormat::TSV:
+    return ".tsv";
+  case dgf::OutputFormat::GFF3:
+    return ".gff3";
+  case dgf::OutputFormat::BED:
+    return ".bed";
+  case dgf::OutputFormat::PARQUET:
+    return ".parquet";
+  case dgf::OutputFormat::FAA:
+    return ".faa";
+  case dgf::OutputFormat::FFN:
+    return ".ffn";
+  }
+  return "";
+}
+
+void check_extra_paths(const std::string &output, const CliOptions &cli) {
+  for (const dgf::OutputFormat extra : cli.extra_formats)
+    if (sidecar_path(output, format_extension(extra)) == output)
+      throw std::runtime_error(
+          "-f: the " + std::string(format_extension(extra) + 1) +
+          " output would overwrite " + output +
+          "; name the output with the first format's extension");
+}
+
 void ensure_output_dir(const std::string &output) {
   const std::filesystem::path dir = std::filesystem::path(output).parent_path();
   if (dir.empty())
@@ -79,6 +108,10 @@ make_writers(const std::string &output, dgf::OutputFormat fmt,
     writers.push_back(
         dgf::OutputWriter::create(output, fmt, cli.coords, partial));
   }
+  for (const dgf::OutputFormat extra : cli.extra_formats) // -f a,b,...
+    writers.push_back(
+        dgf::OutputWriter::create(sidecar_path(output, format_extension(extra)),
+                                  extra, cli.coords, partial));
   return writers;
 }
 

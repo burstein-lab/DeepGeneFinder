@@ -157,7 +157,10 @@ class WriterUnitTests(unittest.TestCase):
         self.assertIn("score=0.800000 aa_len=31 table=11", heads[1])
 
     def test_parquet_partial_column(self):
-        from gene_finder.inference.parquet_schema import load_predictions, save_predictions
+        from gene_finder.inference.parquet_schema import have_pyarrow, load_predictions, save_predictions
+
+        if not have_pyarrow():
+            self.skipTest("pyarrow not installed (the optional [parquet] extra)")
 
         with tempfile.TemporaryDirectory() as td:
             p = os.path.join(td, "x.parquet")

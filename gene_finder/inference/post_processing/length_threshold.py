@@ -11,41 +11,14 @@ from typing import Sequence, Tuple
 
 import numpy as np
 
+from .bins import bin_values, validate_length_bins  # noqa: F401
+
 
 def _bin_arrays(bins: Sequence[Tuple[int, float]]):
     """Validated ``(upper_bounds int64, thresholds float64)`` of a bin list (see
     :func:`apply_length_conditional_threshold`); raises ``ValueError`` on a malformed list."""
-    if len(bins) == 0:
-        raise ValueError("bins must contain at least one entry")
-    for b in bins:
-        try:
-            _upper, _thr = b
-        except (TypeError, ValueError):
-            raise ValueError(f"each bin must be a (max_length, threshold) pair, got {b!r}") from None
-    upper_bounds = []
-    thresholds = []
-    prev = None
-    for i, (upper, thr) in enumerate(bins):
-        is_last = i == len(bins) - 1
-        if upper is None:
-            if not is_last:
-                raise ValueError("only the final bin may have max_length=None")
-            value = np.iinfo(np.int64).max
-        else:
-            value = int(upper)
-        if prev is not None and value <= prev:
-            raise ValueError(f"bin max_length must be strictly increasing; got {value} after {prev}")
-        prev = value
-        upper_bounds.append(value)
-        thresholds.append(float(thr))
-
+    upper_bounds, thresholds = bin_values(bins)
     return np.asarray(upper_bounds, dtype=np.int64), np.asarray(thresholds, dtype=np.float64)
-
-
-def validate_length_bins(bins: Sequence[Tuple[int, float]]) -> None:
-    """Raise ``ValueError`` when ``bins`` is not a valid length-threshold bin list (checked up front by
-    ``InferenceConfig``, so a bad ``--length-bins`` fails before a genome is scored)."""
-    _bin_arrays(bins)
 
 
 def apply_length_conditional_threshold(

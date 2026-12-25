@@ -641,8 +641,6 @@ def _decide(
 # exact and the C++ port (codon_classifier.cpp) is bit-identical. About READTHROUGH_MAX_ORFS ORFs are examined: with
 # more, an order-independent hash of (contig index, forward start, strand) keeps those with hash % stride == 0
 # (stride = smallest power of two with N <= max * stride), so every backend samples the same ORFs.
-#
-# Rationale: wiki/Genetic-Code-Detection.md (stage 2).
 
 READTHROUGH_WINDOW_CODONS = 80
 READTHROUGH_MAX_ORFS = 512

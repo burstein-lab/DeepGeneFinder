@@ -4,8 +4,8 @@ step).
 Behavioral contract, pinned by ``tests/inference/test_partial_genes.py`` and the C++ goldens: the same groups / frames
 / feature values (tolerance 0), bit-equal probabilities and identical call lists in both backends. Start / stop
 codon sets come from the RESOLVED genetic code via :mod:`gene_finder.codon_table` instead of a hard-coded table 11.
-The C++ twin is ``gene_finder_cpp/src/partial_genes_contig.cpp`` (``wiki/Partial-Genes-Cpp.md``, "How it runs"); the
-user-level description is ``wiki/Partial-Genes.md``.
+The C++ twin is ``gene_finder_cpp/src/partial_genes_contig.cpp``; the user-level description is
+``wiki/Partial-Genes.md``.
 
 "v0" below means the engine's complete calls without the partial-gene step: the WIS survivors of the raw ``C`` rows
 that pass the length threshold (what ``predict`` outputs without ``--partial-genes``).

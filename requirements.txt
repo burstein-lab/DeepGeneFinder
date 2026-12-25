@@ -1,15 +1,16 @@
-# Lockfile: the versions in the environment the shipped models (incl. *.reranker.pkl) were built and
+# Lockfile: the versions in the environment the shipped models were built and
 # validated with. Derived from pyproject.toml - keep both files in sync.
 
-bioenc @ git+https://github.com/nuniz/BioEnc.git@7606c5b1337536f0d6131a0e996e2f55a68c5487
+bioenc==0.3.2
 biopython==1.87
 # GPU-only: cupy-cuda12x==13.5.1
 numpy==2.0.2
 pandas==2.2.3
 plotly==5.24.1
-pyarrow==20.0.0
+pyarrow==20.0.0  # the parquet extra (Parquet output)
 pyrodigal==3.7.1
 pyyaml==6.0.2
+rich==15.0.0
 scikit-learn==1.7.1
 scipy==1.13.1
 threadpoolctl==3.6.0

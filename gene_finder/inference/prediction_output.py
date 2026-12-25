@@ -4,7 +4,6 @@ import dataclasses
 import functools
 import json
 import numbers
-import pickle
 from dataclasses import dataclass, field
 from dataclasses import fields as dc_fields
 from pathlib import Path
@@ -305,34 +304,16 @@ class PredictionOutput:
         return json_str
 
     # ==================== I/O Operations ====================
-    def save(self, filepath: Union[str, Path], format: str = "pkl") -> None:
-        """Save to file."""
+    def save(self, filepath: Union[str, Path], format: str = "csv") -> None:
+        """Save to file: ``csv`` (the :meth:`to_dataframe` table) or ``json``."""
         filepath = Path(filepath)
 
-        if format.lower() in ["pkl", "pickle"]:
-            with open(filepath, "wb") as f:
-                pickle.dump(self, f)
-        elif format.lower() in ["csv"]:
+        if format.lower() in ["csv"]:
             self.to_dataframe().to_csv(filepath, index=False)
         elif format.lower() in ["json"]:
             self.to_json(filepath)
         else:
             raise ValueError(f"Unsupported format: {format}")
-
-    @classmethod
-    def load(cls, filepath: Union[str, Path], format: str = "pkl") -> "PredictionOutput":
-        """Load from file.
-
-        WARNING: pickle format can execute arbitrary code during deserialization.
-        Only load files from trusted sources.
-        """
-        filepath = Path(filepath)
-
-        if format.lower() in ["pkl", "pickle"]:
-            with open(filepath, "rb") as f:
-                return pickle.load(f)  # noqa: S301 - caller must ensure trusted source
-        else:
-            raise ValueError(f"Loading format {format} not implemented")
 
     # ==================== Filtering Methods ====================
     def filter_most_probable_by_stop(self, compact: bool = False) -> "PredictionOutput":

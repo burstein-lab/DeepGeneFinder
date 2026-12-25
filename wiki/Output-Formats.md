@@ -2,25 +2,28 @@
 
 This page specifies every file DeepGeneFinder writes. The Python CLI (`gene-finder predict`) and the C++ engine
 (`dgf_infer`) write the same formats; how their outputs compare:
-[Compatibility](Compatibility.md#byte-identity-and-the-regression-suite).
+[FAQ](FAQ.md#do-python-and-c-give-the-same-output).
 
 ## Files at a glance
 
 | format | `predict` | `dgf_infer` | coordinates | content |
 |---|---|---|---|---|
-| Parquet | `--out-format parquet` (default) -> `predictions.parquet` | `-f parquet` or a `.parquet` output (needs a build with Arrow) | 1-based closed (default, `--coords`) | gene table |
+| GFF3 | `--out-format gff3` (default) -> `predictions.gff3` | `.gff3` output | always 1-based closed | one `CDS` line per gene |
+| Parquet | `--out-format parquet` (needs the `[parquet]` extra: pyarrow) -> `predictions.parquet` | `-f parquet` or a `.parquet` output (needs a build with Arrow) | 1-based closed (default, `--coords`) | gene table |
 | CSV / TSV | `--out-format csv` / `tsv` | `.csv` / `.tsv` output | 1-based closed (default, `--coords`) | gene table |
-| GFF3 | `--out-format gff3` | `.gff3` output | always 1-based closed | one `CDS` line per gene |
 | BED | `--out-format bed` | `.bed` output | always 0-based half-open | BED6 (BED6+1 with partial genes) |
 | FAA | `--faa` or `--out-format faa` | `--faa` or a `.faa` output | headers 1-based closed | protein per gene |
 | FFN | `--ffn` or `--out-format ffn` | `--ffn` or a `.ffn` output | headers 1-based closed | CDS nucleotides per gene |
-| HTML report | `report.html` (off with `--no-report`) | - | - | summary plots of the run |
+| HTML report | `report.html` (with `--report`) | - | - | summary plots of the run |
 | run settings | `inference_config.json` | - | - | every setting the run used |
+| run summary | `run_summary.json` / `.tsv` (with `--run-summary`) | - | - | per input file: contigs, bp, genes, table, seconds |
 
 `predict -o DIR` writes `DIR/predictions.<ext>` for every format in `--out-format` (a comma list or `all`), plus
-`report.html` and `inference_config.json`; an input without any call still gets every file (header only). `dgf_infer`
-writes the one output file named on its command line (the format comes from the extension or `-f`); `--faa` / `--ffn`
-add `<output-without-extension>.faa` / `.ffn`.
+`inference_config.json` (and `report.html` with `--report`); an input without any call still gets every file
+(header only). With `--per-genome` each input FASTA gets those files in `DIR/<file name without extension>/`.
+`dgf_infer` writes the output file named on its command line (the format comes from the extension or `-f`), plus
+`<output-without-extension>.<format>` for each further format of `-f a,b,...`; `--faa` / `--ffn` add
+`<output-without-extension>.faa` / `.ffn`.
 
 A run over a **directory** of FASTA files (`predict DIR`) pools every file's calls into one output per format. The
 Parquet table has a leading `source_file` column (the FASTA file name), also for a single input file.
@@ -35,7 +38,7 @@ All coordinates are on the forward strand of the contig, whatever the gene's str
 |---|---|---|
 | GFF3, FAA / FFN headers, CSV / TSV / Parquet written by the CLIs (default) | 1-based, both ends included | `start=28`, `stop=774` |
 | BED; CSV / TSV / Parquet with `--coords half-open` | 0-based start, end excluded | `start=27`, `stop=774` |
-| Python library writers (`output_writers.write_csv` / `write_tsv`, `parquet_schema.save_predictions`, `PredictionOutput.to_dataframe()`) | **0-based half-open by default**; pass `coords="closed"` to match the CLI files | `start=27`, `stop=774` |
+| Python library writers (`output_writers.write_csv` / `write_tsv`, `parquet_schema.save_predictions`) and `PredictionOutput.to_dataframe()` | **0-based half-open by default**; the writers take `coords="closed"` to match the CLI files | `start=27`, `stop=774` |
 | C++ bindings `dgf_cpp.write_predictions` | 0-based half-open by default; pass `CoordConvention.Closed1` for the CLI convention | `start=27`, `stop=774` |
 
 Parquet files do not record which convention they use, so keep the default or note it yourself.
@@ -44,7 +47,7 @@ Parquet files do not record which convention they use, so keep the default or no
 
 | column | type | meaning |
 |---|---|---|
-| `source_file` | string | Python Parquet only: input FASTA file name |
+| `source_file` | string | `predict`'s Parquet only (not `dgf_infer`'s): input FASTA file name |
 | `sequence_id` | string | contig (FASTA record id: the header up to the first whitespace) |
 | `start` | int32 | leftmost base of the CDS (see [Coordinates](#coordinates)) |
 | `stop` | int32 | rightmost base of the CDS, stop codon included |
@@ -167,10 +170,26 @@ More: [Partial genes](Partial-Genes.md).
 `predict` writes the full `InferenceConfig` it ran with (model path, device, precision, genetic code, ORF range,
 thresholds and length bins, re-ranker and partial-gene settings). Pass it back with `predict -c
 inference_config.json` to repeat the calls; it holds no output settings, so give the output flags (`-o`,
-`--out-format`, `--faa`, ...) again. Fields: [Configuration reference](Configuration-Reference.md).
+`--out-format`, `--faa`, ...) again. Fields: [CLI reference](CLI-Reference.md#settings-file--c-and-inferenceconfig).
+
+## Run summary (`--run-summary`)
+
+`run_summary.tsv` has one row per input file, in input order; `run_summary.json` has the same rows (`per_file`) and
+the run's totals (`files`, `contigs`, `bp`, `genes`, `partial_genes`, `seconds` for the whole run, `predict_seconds`,
+`mbp_per_second`) with the `deepgenefinder` version, `backend` (`python` or `cpp`), `model` and `device`. Both go in
+the output directory (also with `--per-genome`: one summary for all genomes).
+
+| column | meaning |
+|---|---|
+| `file` | the input FASTA's file name |
+| `contigs` / `bp` | records and bases in the file |
+| `genes` | calls written for the file |
+| `partial_genes` | calls with an open end (`partial` other than `00`); empty without `--partial-genes` |
+| `genetic_code` | the NCBI translation table used (the classifier's pick with `--genetic-code auto`); empty for a file without records |
+| `seconds` | the file's prediction time (model loading and writing the outputs excluded); on the C++ engine, from its scoring's start to its files written, which overlaps other genomes' with several pipelines |
 
 ## `report.html`
 
-An HTML summary of the run (gene map of the largest contigs, strand and frame balance, and other summary plots). It
+Written with `--report`: an HTML summary of the run (gene map of the largest contigs, strand and frame balance, and other summary plots). It
 loads plotly.js from a CDN, so the plots need an internet connection to show. It is for a quick look, not a data
 format.

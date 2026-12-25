@@ -2,6 +2,7 @@
 #define DGF_TRT_LOADER_HPP
 
 #include <memory>
+#include <string>
 
 namespace nvinfer1 {
 class ILogger;
@@ -18,6 +19,9 @@ namespace dgf {
 /// if the library or the entry point is missing.
 void trt_prefetch();
 nvinfer1::IRuntime *trt_create_runtime(nvinfer1::ILogger &logger);
+// "TensorRT X.Y.Z" of the library this process loaded (with "from <libnvinfer
+// path>" when it was loaded with dlopen), for error messages.
+std::string trt_loaded_info();
 
 /// Owning pointer for a TensorRT object (runtime, engine, execution context;
 /// TensorRT 10 objects are released with delete). The holder's destructor

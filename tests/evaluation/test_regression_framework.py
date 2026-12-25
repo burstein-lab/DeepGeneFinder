@@ -1,6 +1,6 @@
 """Unit tests of the ``gene-finder regression`` framework itself (comparison, recording, diff summary, the committed
 baselines file). Data-free and CPU-only: the regression checks are NOT run here (they need the evaluation data, the
-engines and a GPU; see wiki/Testing.md and tests/regression/)."""
+engines and a GPU; see wiki/Code-and-Tests.md#regression-suite and tests/regression/)."""
 
 import contextlib
 import gzip

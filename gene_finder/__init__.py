@@ -14,24 +14,5 @@ _SUBMODULES = {
 }
 
 
-def _version() -> str:
-    """The installed distribution's version; in a source checkout without an install, pyproject.toml's."""
-    from importlib.metadata import PackageNotFoundError, version
-
-    try:
-        return version("gene-finder")
-    except PackageNotFoundError:
-        import os
-        import re
-
-        pyproject = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "pyproject.toml")
-        try:
-            with open(pyproject) as f:
-                m = re.search(r'^version\s*=\s*"([^"]+)"', f.read(), re.M)
-            return m.group(1) if m else "unknown"
-        except OSError:
-            return "unknown"
-
-
-__version__ = _version()
+__version__ = "0.2.4"
 __getattr__ = make_lazy_getattr(__name__, _SUBMODULES)

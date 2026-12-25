@@ -2,15 +2,18 @@
 
 Provides save/load functions with optimal compression and column pruning.
 Works on Parquet files produced by both the C++ and Python pipelines.
+
+pyarrow is optional (``pip install "deepgenefinder[parquet]"``): it is imported only to write or read Parquet, so
+the column names and :func:`apply_coord_convention` (used by every output writer) work without it.
 """
 
-from pathlib import Path
-from typing import List, Optional, Union
+from __future__ import annotations
 
-import numpy as np
-import pandas as pd
-import pyarrow as pa
-import pyarrow.parquet as pq
+from pathlib import Path
+from typing import TYPE_CHECKING, List, Optional, Union
+
+if TYPE_CHECKING:
+    import pandas as pd
 
 # ---------------------------------------------------------------------------
 # Schema - matches gene_finder_cpp/src/output_writer_parquet.cpp exactly
@@ -19,45 +22,68 @@ import pyarrow.parquet as pq
 # Core columns present in BOTH C++ and Python output
 CORE_COLUMNS = ["sequence_id", "start", "stop", "strand", "frame", "score", "length"]
 
-CORE_SCHEMA = pa.schema(
-    [
-        pa.field("sequence_id", pa.utf8()),
-        pa.field("start", pa.int32()),
-        pa.field("stop", pa.int32()),
-        pa.field("strand", pa.utf8()),
-        pa.field("frame", pa.int8()),
-        pa.field("score", pa.float32()),
-        pa.field("length", pa.int32()),
-    ]
-)
-
-# Full schema - Python output adds source_file for multi-file runs
-PREDICTIONS_SCHEMA = pa.schema(
-    [
-        pa.field("source_file", pa.utf8()),
-        pa.field("sequence_id", pa.utf8()),
-        pa.field("start", pa.int32()),
-        pa.field("stop", pa.int32()),
-        pa.field("strand", pa.utf8()),
-        pa.field("frame", pa.int8()),
-        pa.field("score", pa.float32()),
-        pa.field("length", pa.int32()),
-    ]
-)
-
 # Optional column of partial-genes runs (``predict --partial-genes``): Prodigal-style partial code ("00" complete,
 # "10"/"01"/"11" = left/right end open in forward coordinates). Present only in that mode, as in the C++ writer.
 PARTIAL_COLUMN = "partial"
-OPTIONAL_FIELDS = [pa.field(PARTIAL_COLUMN, pa.utf8())]
 
 # Compression and row-group settings
 _COMPRESSION = "zstd"
 _ROW_GROUP_SIZE = 500_000
 
+PYARROW_HINT = 'Parquet needs pyarrow: pip install "deepgenefinder[parquet]" (or pip install pyarrow)'
 
-def _build_schema_for_df(df: pd.DataFrame) -> pa.Schema:
+
+def have_pyarrow() -> bool:
+    """True when pyarrow can be imported (Parquet output and input)."""
+    try:
+        import pyarrow  # noqa: F401
+    except ImportError:
+        return False
+    return True
+
+
+def _pyarrow():
+    try:
+        import pyarrow as pa
+        import pyarrow.parquet as pq
+    except ImportError as e:
+        raise ImportError(PYARROW_HINT) from e
+    return pa, pq
+
+
+def _schemas():
+    """``CORE_SCHEMA`` (both pipelines' columns), ``PREDICTIONS_SCHEMA`` (+ ``source_file``, Python's multi-file
+    runs) and ``OPTIONAL_FIELDS`` (``partial``), built on first use."""
+    pa, _ = _pyarrow()
+    core = [
+        pa.field("sequence_id", pa.utf8()),
+        pa.field("start", pa.int32()),
+        pa.field("stop", pa.int32()),
+        pa.field("strand", pa.utf8()),
+        pa.field("frame", pa.int8()),
+        pa.field("score", pa.float32()),
+        pa.field("length", pa.int32()),
+    ]
+    return {
+        "CORE_SCHEMA": pa.schema(core),
+        "PREDICTIONS_SCHEMA": pa.schema([pa.field("source_file", pa.utf8()), *core]),
+        "OPTIONAL_FIELDS": [pa.field(PARTIAL_COLUMN, pa.utf8())],
+    }
+
+
+def __getattr__(name):  # CORE_SCHEMA / PREDICTIONS_SCHEMA / OPTIONAL_FIELDS without importing pyarrow up front
+    if name in ("CORE_SCHEMA", "PREDICTIONS_SCHEMA", "OPTIONAL_FIELDS"):
+        value = _schemas()[name]
+        globals()[name] = value
+        return value
+    raise AttributeError(f"module {__name__!r} has no attribute {name!r}")
+
+
+def _build_schema_for_df(df: pd.DataFrame):
     """Build an Arrow schema matching the columns actually present in df."""
-    full_map = {f.name: f for f in list(PREDICTIONS_SCHEMA) + OPTIONAL_FIELDS}
+    pa, _ = _pyarrow()
+    schemas = _schemas()
+    full_map = {f.name: f for f in list(schemas["PREDICTIONS_SCHEMA"]) + schemas["OPTIONAL_FIELDS"]}
     fields = [full_map[col] for col in df.columns if col in full_map]
     return pa.schema(fields)
 
@@ -111,6 +137,7 @@ def save_predictions(
             The ``predict`` CLI writes ``closed`` by default (``--coords``); this library default does not, and
             the Parquet file records no convention, so pass ``coords="closed"`` to match the CLI's files.
     """
+    pa, pq = _pyarrow()
     df = apply_coord_convention(df, coords)
     path = _local_path(path)
     schema = _build_schema_for_df(df)
@@ -147,6 +174,7 @@ def load_predictions(
     Returns:
         pandas DataFrame with available columns.
     """
+    pa, pq = _pyarrow()
     path = _local_path(path)
     with pa.memory_map(path, "r") as source:
         file_columns = pq.read_schema(source).names
@@ -164,6 +192,8 @@ def load_predictions(
 
     # Add derived columns on demand
     if threshold is not None and "score" in df.columns:
+        import numpy as np
+
         df["prediction"] = (df["score"] >= threshold).astype(np.int8)
 
     return df

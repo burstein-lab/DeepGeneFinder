@@ -48,8 +48,24 @@ inline nvinfer1::ICudaEngine *deserialize(nvinfer1::IRuntime *rt,
   if (!f.read(buf.data(), n))
     throw std::runtime_error("Cannot read engine (short read): " + path);
   auto *e = rt->deserializeCudaEngine(buf.data(), buf.size());
-  if (!e)
-    throw std::runtime_error("Failed to deserialize engine: " + path);
+  if (!e) {
+    // `gene-finder deploy` names the engine folder <gpu>_trt<version>.
+    std::string built;
+    const auto at = path.rfind("_trt");
+    if (at != std::string::npos) {
+      const auto end = path.find('/', at);
+      built = path.substr(at + 4, end == std::string::npos ? std::string::npos
+                                                           : end - at - 4);
+    }
+    throw std::runtime_error(
+        "Failed to deserialize engine: " + path + "\n  This process loaded " +
+        trt_loaded_info() +
+        (built.empty() ? std::string()
+                       : "; the engine was built with TensorRT " + built) +
+        ".\n  An engine loads only in the TensorRT version and on the GPU "
+        "model that built it: rerun `gene-finder deploy` here, or load the "
+        "TensorRT that built it (DGF_TRT_LIB_DIR=<its lib folder>).");
+  }
   return e;
 }
 

@@ -4,9 +4,7 @@ Every loader goes through the model class's ``from_checkpoint`` (params validate
 state-dict load). Do not re-implement ``torch.load`` + ``cls(**params)`` + ``load_state_dict`` at a call site.
 
 Checkpoints hold only ``{"config": <plain dict>, "model_state_dict": <tensors>}`` (what ``train-two-phase`` writes)
-and are read with ``torch.load(weights_only=True)``, which refuses arbitrary pickled objects. The
-``<ckpt stem>.reranker.pkl`` sidecar is a full pickle: load it from trusted sources only (the default
-``reranker.FlatForest`` reads the pickle-free ``.bin``).
+and are read with ``torch.load(weights_only=True)``, which refuses arbitrary pickled objects.
 """
 
 __all__ = ["load_checkpoint", "load_model", "model_params"]

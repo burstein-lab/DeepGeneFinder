@@ -1,81 +1,63 @@
-# DeepGeneFinder container: the Python package + the C++/CUDA/TensorRT engine (dgf_cpp, dgf_infer) in one image,
-# for command-line runs (`gene-finder predict`, `dgf_infer`, `gene-finder deploy`, ...).
+# DeepGeneFinder container: `pip install "deepgenefinder[cuda12]"` (or `[cuda13]`, with --build-arg CUDA=13), the
+# Python package with its bundled models and the C++/TensorRT engine, for command-line runs (`predict`,
+# `deploy-engine`, `dgf_infer`, ...). Runs on an NVIDIA GPU (NVIDIA Container Toolkit) and on the CPU:
+#   CUDA=12 (the default; tags :<version> and :latest): NVIDIA driver 525 or newer. Its PyTorch (CUDA 12.6) has no
+#     Blackwell code, so `deploy-engine` fails on RTX 50 / B200.
+#   CUDA=13 (tags :<version>-cuda13 and :latest-cuda13): driver 580 or newer, every GPU from Turing to Blackwell.
 #
-# Base is NVIDIA's TensorRT image (CUDA 12.8 + TensorRT 10.8 + nvcc + Python 3.12) so the C++ engine can
-# be BUILT here and RUN in the container. The pinned torch build is cu128, matching this base.
-#
-# The model is NOT baked in (TensorRT engines are GPU-arch + TRT-version specific): mount the models at /models
-# (the repo's models/ directory, so the default model is /models/genemodel/lean_cl1_edge.pt; where to get the model
-# files: wiki/Installation.md#getting-the-models). `deploy-engine` builds, tunes and verifies the engine for the
-# running GPU (`gene-finder deploy`) into /engines (a volume), so /models can be mounted read-only. Build + run REQUIRE
-# an NVIDIA GPU host with the NVIDIA Container Toolkit.
-#
+# The release workflow builds both from the release's wheels in dist/. To build one yourself, put them there first:
+#   pip download --no-deps --python-version 3.12 --platform manylinux_2_28_x86_64 -d dist \
+#     "deepgenefinder==0.2.4" "deepgenefinder-cpp-cu12==0.2.4"
 #   docker build -t deepgenefinder .
-#   docker run --rm --gpus 1 -v "$PWD/models:/models:ro" -v dgf-engines:/engines deepgenefinder deploy-engine
-#   docker run --rm --gpus 1 -v "$PWD/models:/models:ro" -v "$PWD/data:/data" deepgenefinder \
-#       predict /data/genome.fasta --ckpt /models/genemodel/lean_cl1_edge.pt -o /data/out
+# (CUDA 13: "deepgenefinder-cpp-cu13==0.2.4" and `docker build --build-arg CUDA=13 ...`)
+#
+# TensorRT engines are specific to a GPU model and TensorRT version, so the image holds none: `deploy-engine` builds,
+# tunes and verifies them once into the /engines volume, and `predict` then runs on them (without them it runs on
+# PyTorch and says why). The two images use the same TensorRT version and can share the volume:
+#   docker run --rm --gpus 1 -v dgf-engines:/engines ghcr.io/burstein-lab/deepgenefinder deploy-engine
+#   docker run --rm --gpus 1 -v dgf-engines:/engines -v "$PWD/data:/data" ghcr.io/burstein-lab/deepgenefinder \
+#       predict /data/genome.fasta -o /data/out
 
-FROM nvcr.io/nvidia/tensorrt:25.01-py3
+# CUDA and TensorRT come from pip (the engine has the CUDA runtime built in), so the base needs no CUDA: the NVIDIA
+# Container Toolkit adds the driver and nvidia-smi. (An nvidia/cuda:12.8 base would refuse drivers older than 570.)
+FROM python:3.12-slim-bookworm
+LABEL org.opencontainers.image.source="https://github.com/burstein-lab/DeepGeneFinder"
 
-ENV DEBIAN_FRONTEND=noninteractive \
-    PYTHONUNBUFFERED=1 \
-    PIP_NO_CACHE_DIR=1
+ENV PYTHONUNBUFFERED=1 \
+    PIP_NO_CACHE_DIR=1 \
+    PIP_DISABLE_PIP_VERSION_CHECK=1 \
+    NVIDIA_DRIVER_CAPABILITIES=compute,utility
 
-# Build tools for the C++ engine (the TRT base already has CUDA/nvcc, TensorRT, cuDNN and python3). The base's own
-# CMake (3.24, first on PATH in /usr/local/bin) is older than the 3.25 gene_finder_cpp requires, so Ubuntu's CMake
-# (3.28) is installed and called as /usr/bin/cmake below.
-RUN apt-get update && \
-    apt-get install -y --no-install-recommends git build-essential ninja-build cmake && \
-    rm -rf /var/lib/apt/lists/*
+# PyTorch: with CUDA 12 its CUDA 12.6 build (the same driver range, 525+, as the engine), installed first so that pip
+# keeps it (PyPI's PyTorch is built for CUDA 13, which CUDA=13 uses)
+ARG CUDA=12
+COPY dist/ /tmp/dist/
+RUN case "$CUDA" in \
+      12) pip install torch --index-url https://download.pytorch.org/whl/cu126 ;; \
+      13) ;; \
+      *) echo "CUDA must be 12 or 13, not '$CUDA'" >&2; exit 1 ;; \
+    esac && \
+    pip install "$(ls /tmp/dist/deepgenefinder-*.whl)[cuda$CUDA]" /tmp/dist/deepgenefinder_cpp_cu$CUDA-*.whl && \
+    rm -rf /tmp/dist
 
-WORKDIR /app
-COPY . .
-
-# Python package with the gpu extra, at the lockfile's versions (requirements.txt: the versions the release was
-# tested with, incl. torch 2.7.1+cu128 from the PyTorch index it names; cu128 matches the base's CUDA 12.8). onnx is
-# the engine export's dependency from the `trt` extra; tensorrt itself comes with the base image (not reinstalled).
-RUN python3 -m pip install --upgrade pip && \
-    python3 -m pip install -r requirements.txt -e ".[gpu]" "onnx>=1.16" pybind11
-
-# Build the C++/CUDA/TensorRT engine (pybind11 module dgf_cpp + the dgf_infer CLI). Tests are not built (no GPU
-# during `docker build` to run them); `gene-finder deploy` verifies the engine against PyTorch at deploy time. The CUDA
-# arch list is broad so the CUDA kernels run on common datacenter/workstation GPUs; the TensorRT engine
-# itself is built per GPU by `deploy-engine`. DGF_MARCH_NATIVE=OFF: no -march=native, so the host code
-# runs on any x86-64 CPU, not only on CPUs with the build machine's instruction set (e.g. AVX-512).
-# DGF_BUILD_JOBS: parallel compile jobs (default: all CPU threads). Each CUDA compile job can take 1-2 GB of RAM, so
-# on a machine with little memory pass e.g. --build-arg DGF_BUILD_JOBS=8.
-ARG DGF_BUILD_JOBS=
-RUN PYBIND11_DIR="$(python3 -c 'import pybind11; print(pybind11.get_cmake_dir())')" && \
-    /usr/bin/cmake -S gene_finder_cpp -B gene_finder_cpp/build -G Ninja \
-        -DCMAKE_BUILD_TYPE=Release \
-        -Dpybind11_DIR="$PYBIND11_DIR" \
-        -DDGF_BUILD_PYTHON=ON -DDGF_BUILD_CLI=ON -DDGF_BUILD_TESTS=OFF \
-        -DDGF_WITH_OPENMP=ON -DDGF_MARCH_NATIVE=OFF -DDGF_CUDA_ARCH="70;75;80;86;89;90" && \
-    /usr/bin/cmake --build gene_finder_cpp/build -j"${DGF_BUILD_JOBS:-$(nproc)}"
-
-# Make the built dgf_cpp module + dgf_infer CLI importable/runnable.
-ENV PYTHONPATH=/app/gene_finder_cpp/build:/app \
-    PATH=/app/gene_finder_cpp/build:$PATH
-
-RUN chmod +x docker/entrypoint.sh
+COPY docker/entrypoint.sh /usr/local/bin/dgf-entrypoint
 
 # Run as an unprivileged user `dgf`, not root: uid 1000 and gid 1000 by default (the usual first user on a Linux host),
 # so files written to a bind mount (outputs) belong to that user and group; pass --build-arg DGF_UID=<uid> (and
-# DGF_GID=<gid>, default: the uid) to match another owner. The base image's own user `ubuntu` (uid 1000) is removed
-# first so that `dgf` gets the uid and its own group. Deployed engines go to $DGF_ENGINE_ROOT (/engines, a volume;
-# ./models is mounted read-only).
+# DGF_GID=<gid>, default: the uid) to match another owner. Deployed engines go to $DGF_ENGINE_ROOT (/engines, a
+# volume).
 ARG DGF_UID=1000
 ARG DGF_GID=
-RUN (userdel --remove ubuntu 2>/dev/null || true) && \
-    groupadd --non-unique --gid "${DGF_GID:-$DGF_UID}" dgf && \
+RUN groupadd --non-unique --gid "${DGF_GID:-$DGF_UID}" dgf && \
     useradd --create-home --non-unique --uid "${DGF_UID}" --gid dgf --shell /usr/sbin/nologin dgf && \
     mkdir -p /engines && chown -R dgf:dgf /home/dgf /engines
 ENV HOME=/home/dgf \
     DGF_ENGINE_ROOT=/engines
 USER dgf
+WORKDIR /home/dgf
 
-VOLUME ["/models", "/engines"]
+VOLUME ["/engines"]
 
 # Arguments choose what the container runs (docker/entrypoint.sh): `deploy-engine`, `dgf_infer ...`, `bash`, or a
 # gene-finder command (`predict ...`); no arguments print the usage.
-ENTRYPOINT ["/app/docker/entrypoint.sh"]
+ENTRYPOINT ["/usr/local/bin/dgf-entrypoint"]

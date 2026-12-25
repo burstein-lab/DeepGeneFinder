@@ -2,16 +2,14 @@
 
 Resolves cross-stop and (by default) cross-strand overlaps in a single ``O(n log n)`` sort + ``O(n)`` DP per
 ``sequence_id`` group. Cross-strand competition is the default; the per-strand variant (``cross_strand=False``)
-is kept for ablations (``wiki/Post-Processing.md``).
+is kept for ablations (``wiki/How-It-Works.md#post-processing``).
 """
 
 from typing import Optional
 
 import numpy as np
 
-# Single source of truth for the WIS overlap budget (60 bp keeps overlapping operon genes); the other callers import
-# it (partial_genes.core keeps a frozen copy, pinned by a test).
-DEFAULT_WIS_OVERLAP_BUDGET = 60
+from .constants import DEFAULT_WIS_OVERLAP_BUDGET
 
 
 def _compute_weights(scores: np.ndarray, lengths: np.ndarray, weight_fn: str) -> np.ndarray:
@@ -106,7 +104,7 @@ def apply_wis(
 
     # Group membership via one np.unique(return_inverse) + one global sort by (group, stop, start): O(n log n)
     # for any number of contigs. lexsort is stable, so rows tied on (stop, start) keep input order within each
-    # group (the tie order the keep-mask depends on; wiki/Post-Processing.md).
+    # group (the tie order the keep-mask depends on; wiki/How-It-Works.md#post-processing).
     if cross_strand:
         group_keys = sequence_ids
     else:

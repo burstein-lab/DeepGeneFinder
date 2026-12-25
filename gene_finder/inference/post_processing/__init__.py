@@ -5,7 +5,17 @@ without constructing a full ``PredictionOutput``. A parity test checks them
 against the C++ implementations.
 """
 
-from .length_threshold import apply_length_conditional_threshold
-from .wis import apply_wis
-
 __all__ = ["apply_length_conditional_threshold", "apply_wis"]
+
+
+def __getattr__(name):
+    """The two passes, imported on first use."""
+    if name == "apply_length_conditional_threshold":
+        from .length_threshold import apply_length_conditional_threshold
+
+        return apply_length_conditional_threshold
+    if name == "apply_wis":
+        from .wis import apply_wis
+
+        return apply_wis
+    raise AttributeError(f"module {__name__!r} has no attribute {name!r}")

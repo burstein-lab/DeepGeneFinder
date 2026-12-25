@@ -3,13 +3,13 @@ requires = ["setuptools>=77", "wheel"]
 build-backend = "setuptools.build_meta"
 
 [project]
-name = "gene-finder"
+name = "deepgenefinder"
 version = "0.2.4"
 description = "Deep-learning gene prediction for prokaryotic genomes and metagenomes"
-readme = "README.md"
-license = "GPL-3.0-or-later"
-license-files = ["LICENSE", "NOTICE"]
-requires-python = ">=3.10"
+dynamic = ["readme"]  # setup.py: README.md with absolute links (PyPI)
+license = "GPL-3.0-or-later AND CC-BY-NC-4.0"  # the code; the bundled model files (models/LICENSE.md)
+license-files = ["LICENSE", "NOTICE", "models/LICENSE.md"]
+requires-python = ">=3.10,<3.15"
 authors = [{name = "Asaf Zorea"}, {name = "David Burstein"}]
 keywords = ["gene prediction", "prokaryotes", "metagenomics", "deep learning", "bioinformatics"]
 classifiers = [
@@ -20,33 +20,51 @@ classifiers = [
     "Programming Language :: Python :: 3.10",
     "Programming Language :: Python :: 3.11",
     "Programming Language :: Python :: 3.12",
+    "Programming Language :: Python :: 3.13",
+    "Programming Language :: Python :: 3.14",
     "Programming Language :: C++",
     "Environment :: GPU :: NVIDIA CUDA",
     "Topic :: Scientific/Engineering :: Bio-Informatics",
 ]
 dependencies = [
-    # pinned: the k=1 token mapping is a hard invariant shared with the C++ engine
-    "bioenc @ git+https://github.com/nuniz/BioEnc.git@7606c5b1337536f0d6131a0e996e2f55a68c5487",
+    # pinned: the k=1 token mapping is a hard invariant shared with the C++ engine (0.3.2 = BioEnc commit 7606c5b)
+    "bioenc==0.3.2",
     "biopython>=1.84,<2",
-    "numpy>=2.0,<3",  # shipped *.reranker.pkl need NumPy 2; biopython/pandas/pyarrow bounds: 1st NumPy-2 releases
+    "numpy>=2.0,<3",  # biopython/pandas/pyarrow bounds: their first NumPy-2 releases
     "pandas>=2.2.2,<3",
     "plotly>=5.0,<7",
     "pyrodigal>=3.5,<4",
     "pyyaml>=6.0",
-    "scikit-learn>=1.7,<1.8",  # sklearn pickles are version-bound; the shipped re-rankers are 1.7.1
+    "scikit-learn>=1.7,<1.8",  # tune-reranker / tune-partial: the shipped GBMs were fitted with 1.7.1
     "scipy>=1.10",  # imported directly by the re-ranker (also a scikit-learn dependency)
     "threadpoolctl>=3.1",  # imported directly by tune-partial (also a scikit-learn dependency)
     "torch>=2.6,<3",  # 2.6: torch.load(weights_only=True) fix for CVE-2025-32434
     "tqdm>=4.66",
-    "pyarrow>=16.0",
+    "rich>=13.7",  # predict's progress display; the other commands keep tqdm
 ]
 
 [project.urls]
 Homepage = "https://github.com/burstein-lab/DeepGeneFinder"
 Documentation = "https://github.com/burstein-lab/DeepGeneFinder/wiki"
+Paper = "https://doi.org/10.64898/2026.12.12.773494"
+Changelog = "https://github.com/burstein-lab/DeepGeneFinder/blob/main/CHANGELOG.md"
 Issues = "https://github.com/burstein-lab/DeepGeneFinder/issues"
 
 [project.optional-dependencies]
+# Parquet output (`predict --out-format parquet`); every other format needs nothing extra.
+parquet = [
+    "pyarrow>=16.0",
+]
+# The C++/TensorRT engine from pip (dgf_infer, TensorRT included; only the NVIDIA driver is needed).
+# onnx: `gene-finder deploy` exports the model to ONNX before building the engines.
+cuda13 = [
+    "deepgenefinder-cpp-cu13==0.2.4",  # driver 580+
+    "onnx>=1.16",
+]
+cuda12 = [
+    "deepgenefinder-cpp-cu12==0.2.4",  # driver 525+
+    "onnx>=1.16",
+]
 gpu = [
     "cupy-cuda12x>=13.0",
 ]
@@ -80,9 +98,16 @@ debug = [
 
 [project.scripts]
 gene-finder = "gene_finder.__main__:main"
+deepgenefinder = "gene_finder.__main__:main"
 
-[tool.setuptools.packages.find]
-include = ["gene_finder*"]
+# Packages: setup.py (gene_finder* plus gene_finder._model: the default model, and the six presets when present).
+[tool.setuptools.package-data]
+"gene_finder._model" = [
+    "lean_cl1_edge*.pt",
+    "lean_cl1_edge*.reranker.bin",
+    "lean_cl1_edge*.thresholds.json",
+    "lean_cl1_edge*.partial/*",
+]
 
 [tool.black]
 line-length = 120

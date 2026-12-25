@@ -1,0 +1,259 @@
+name: Release
+
+# The three PyPI packages of a release, built and checked together:
+#   deepgenefinder                                 sdist + wheel (pure Python, the seven models bundled)
+#   deepgenefinder-cpp-cu12 / deepgenefinder-cpp-cu13   wheels of the C++ engine (deepgenefinder[cuda12] / [cuda13])
+# and the Docker images (ghcr.io/<owner>/deepgenefinder from these wheels: deepgenefinder[cuda12], and [cuda13] tagged
+# -cuda13).
+# Manual run (Actions > Release > Run workflow): build, check and upload them to TestPyPI; images :<version>-rc and
+# :<version>-cuda13-rc.
+# Push a version tag (v<version>): build, check and publish them to PyPI; images :<version> and :latest,
+# :<version>-cuda13 and :latest-cuda13.
+on:
+  push:
+    tags: ["v*"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  python:
+    name: deepgenefinder (sdist and wheel)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - name: One version in every package
+        run: |
+          python3 - <<'EOF'
+          import re, tomllib
+          main = tomllib.load(open("pyproject.toml", "rb"))["project"]
+          engine = tomllib.load(open("gene_finder_cpp/pyproject.toml", "rb"))["project"]
+          cmake = re.search(r"project\(\s*\w+\s+VERSION\s+([0-9.]+)", open("gene_finder_cpp/CMakeLists.txt").read())[1]
+          package = re.search(r'^__version__ = "([^"]+)"', open("gene_finder/__init__.py").read(), re.M)[1]
+          v = main["version"]
+          assert engine["version"] == v == cmake == package, (v, engine["version"], cmake, package)
+          pins = sorted(r for k in ("cuda12", "cuda13") for r in main["optional-dependencies"][k] if "-cpp-" in r)
+          assert pins == [f"deepgenefinder-cpp-cu12=={v}", f"deepgenefinder-cpp-cu13=={v}"], pins
+          print("version", v)
+          EOF
+      - name: The six speed presets from Zenodo (the default model is in git)
+        run: |
+          python3 -c "from gene_finder.utils.default_paths import fetch_models; fetch_models()"
+          (cd models && sha256sum -c --quiet MANIFEST.sha256)
+      - run: pipx run build
+      - name: The wheel holds the seven models
+        run: test "$(unzip -Z1 dist/deepgenefinder-*.whl | grep -c '^gene_finder/_model/lean_cl1_edge[a-z0-9_]*\.pt$')" = 7
+      - name: PyPI description has only absolute links
+        run: |
+          unzip -p dist/deepgenefinder-*.whl '*/METADATA' > METADATA
+          grep -q '^Description-Content-Type: text/markdown' METADATA
+          if grep -nP '\]\((?!https?://|#)|\b(href|src|srcset)="(?!https?://|#)' METADATA; then echo "relative links in the PyPI description" >&2; exit 1; fi
+          pipx run twine check --strict dist/*
+      - uses: actions/upload-artifact@v7
+        with:
+          name: dist-python
+          path: dist/*
+
+  engine:
+    name: deepgenefinder-cpp-cu${{ matrix.cuda }} (wheel)
+    runs-on: ubuntu-latest
+    # glibc 2.28: the wheels install on RHEL 8, Ubuntu 20.04 and newer. A dated image: its GCC 14 is the newest
+    # that CUDA 12.8's nvcc accepts
+    container: quay.io/pypa/manylinux_2_28_x86_64:2026.12.19-1
+    strategy:
+      matrix:
+        cuda: ["12", "13"]
+    steps:
+      - uses: actions/checkout@v7
+      # pinned CUDA and TensorRT headers, auditwheel, then the wheel checks (files, metadata, libraries, no build
+      # paths, dgf_infer --version)
+      - run: bash .github/scripts/build_engine_wheel.sh ${{ matrix.cuda }} dist
+      - uses: actions/upload-artifact@v7
+        with:
+          name: dist-engine-cu${{ matrix.cuda }}
+          path: dist/*.whl
+
+  check:
+    name: Install ${{ matrix.install }} on Python ${{ matrix.python }} and run predict (CPU)
+    needs: [python, engine]
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { python: "3.14", install: "deepgenefinder", cuda: "" }
+          - { python: "3.10", install: "deepgenefinder[cuda12]", cuda: "12" }
+          - { python: "3.13", install: "deepgenefinder[cuda13]", cuda: "13" }
+    steps:
+      - uses: actions/checkout@v7  # (the test FASTA)
+      - uses: actions/setup-python@v7
+        with:
+          python-version: ${{ matrix.python }}
+      - uses: actions/download-artifact@v8
+        with:
+          pattern: dist-*
+          merge-multiple: true
+          path: dist
+      - name: Install from the built files, outside the source tree (CPU PyTorch)
+        run: |
+          python -m pip install --upgrade pip
+          wheel=$(ls dist/deepgenefinder-*.whl)
+          if [ -n "${{ matrix.cuda }}" ]; then
+            set -- "$wheel[cuda${{ matrix.cuda }}]" dist/deepgenefinder_cpp_cu${{ matrix.cuda }}-*.whl
+          else
+            set -- "$wheel"
+          fi
+          # (TensorRT is 4 GB: no second copy in pip's cache)
+          pip install --no-cache-dir "$@" --extra-index-url https://download.pytorch.org/whl/cpu
+      - name: predict without --ckpt, through both commands (no GPU here, so on Python)
+        run: |
+          cd "$RUNNER_TEMP"
+          fa="$GITHUB_WORKSPACE/tests/inference/data/partial_genes/contigs.fa"
+          gene-finder --version | tee version.txt
+          grep -qx "gene-finder $(python -c 'import importlib.metadata as m; print(m.version("deepgenefinder"))')" version.txt
+          gene-finder predict "$fa" -o a --progress blank
+          deepgenefinder predict "$fa" -o b --progress blank
+          cmp a/predictions.gff3 b/predictions.gff3
+          grep -c CDS a/predictions.gff3
+          gene-finder predict "$fa" -o c --model c004w16 --progress blank
+          grep -c CDS c/predictions.gff3
+      - name: The engine is installed and found
+        if: matrix.cuda != ''
+        run: |
+          cd "$RUNNER_TEMP"
+          version=$(python -c 'import importlib.metadata as m; print(m.version("deepgenefinder"))')
+          dgf_infer --version | tee version.txt
+          grep -q "^dgf_infer $version (CUDA runtime ${{ matrix.cuda }}\." version.txt
+          python - <<'EOF'
+          import importlib.metadata, os, sysconfig
+          from gene_finder.utils.default_paths import default_dgf_infer
+          cuda = "${{ matrix.cuda }}"
+          binary = os.path.join(sysconfig.get_path("platlib"), f"deepgenefinder_cpp_cu{cuda}.scripts", "dgf_infer")
+          assert default_dgf_infer() == binary, default_dgf_infer()
+          trt = importlib.metadata.version(f"tensorrt-cu{cuda}-libs")
+          assert trt.startswith("10.16."), trt
+          print("dgf_infer:", binary, "; TensorRT", trt)
+          EOF
+          fa="$GITHUB_WORKSPACE/tests/inference/data/partial_genes/contigs.fa"
+          if gene-finder predict "$fa" -o c --backend cpp 2> err.txt; then exit 1; fi
+          cat err.txt
+          grep -q "Error: --backend cpp:" err.txt
+
+  testpypi:
+    name: Upload to TestPyPI
+    needs: check
+    if: github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-latest
+    environment: testpypi
+    permissions:
+      id-token: write  # trusted publishing: no token stored in the repository
+    steps:
+      - uses: actions/download-artifact@v8
+        with:
+          pattern: dist-engine-*
+          merge-multiple: true
+          path: engine
+      - uses: actions/download-artifact@v8
+        with:
+          name: dist-python
+          path: dist
+      # The engines first, so deepgenefinder[cuda12|cuda13] resolves once deepgenefinder is up. The engines are
+      # published as wheels only: their sources are in this repository and need CUDA and TensorRT to build.
+      - uses: pypa/gh-action-pypi-publish@release/v1
+        with:
+          packages-dir: engine
+          repository-url: https://test.pypi.org/legacy/
+          skip-existing: true  # a version can be uploaded once; later manual runs keep the first upload
+      - uses: pypa/gh-action-pypi-publish@release/v1
+        with:
+          repository-url: https://test.pypi.org/legacy/
+          skip-existing: true
+
+  publish:
+    name: Publish to PyPI
+    needs: check
+    if: github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v')
+    runs-on: ubuntu-latest
+    environment: pypi
+    permissions:
+      id-token: write
+    steps:
+      - uses: actions/download-artifact@v8
+        with:
+          pattern: dist-engine-*
+          merge-multiple: true
+          path: engine
+      - uses: actions/download-artifact@v8
+        with:
+          name: dist-python
+          path: dist
+      - name: Check that the tag matches the package version
+        run: |
+          v=$(ls dist/*.tar.gz | sed -E 's/.*deepgenefinder-(.*)\.tar\.gz/\1/')
+          [ "v$v" = "$GITHUB_REF_NAME" ] || { echo "tag $GITHUB_REF_NAME != version $v"; exit 1; }
+          ls engine/deepgenefinder_cpp_cu12-$v-*.whl engine/deepgenefinder_cpp_cu13-$v-*.whl
+      - uses: pypa/gh-action-pypi-publish@release/v1
+        with:
+          packages-dir: engine
+          skip-existing: true  # a re-run after a partial upload
+      - uses: pypa/gh-action-pypi-publish@release/v1
+        with:
+          skip-existing: true
+
+  docker:
+    name: Docker image (CUDA ${{ matrix.cuda }})
+    needs: [check, publish]
+    # after the PyPI release on a tag; on a manual run (no publish) after the checks
+    if: >-
+      !cancelled() && needs.check.result == 'success' &&
+      (needs.publish.result == 'success' || github.event_name == 'workflow_dispatch')
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        cuda: ["12", "13"]
+    permissions:
+      contents: read
+      packages: write
+    steps:
+      - uses: actions/checkout@v7
+      - name: Free disk space (PyTorch and TensorRT make a 9-12 GB image)
+        run: |
+          sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc /opt/hostedtoolcache/CodeQL
+          sudo docker image prune --all --force
+          df -h /
+      - uses: actions/download-artifact@v8
+        with:
+          name: dist-python
+          path: dist
+      - uses: actions/download-artifact@v8
+        with:
+          name: dist-engine-cu${{ matrix.cuda }}
+          path: dist
+      - run: docker build --build-arg CUDA=${{ matrix.cuda }} -t deepgenefinder .
+      - name: Check the image (no GPU here, so predict runs on the CPU)
+        run: |
+          docker run --rm deepgenefinder --version
+          docker run --rm deepgenefinder dgf_infer --version | tee version.txt
+          grep -q "(CUDA runtime ${{ matrix.cuda }}\." version.txt
+          # PyTorch built for the same CUDA (pip prefers PyPI's newer, CUDA 13 build over the CUDA 12.6 index's)
+          docker run --rm deepgenefinder sh -c 'python3 -c "import torch; print(torch.version.cuda)"' | tee torch.txt
+          grep -q "^${{ matrix.cuda }}\." torch.txt
+          mkdir -p "$RUNNER_TEMP/data" && chmod 777 "$RUNNER_TEMP/data"
+          cp tests/inference/data/partial_genes/contigs.fa "$RUNNER_TEMP/data/"
+          docker run --rm -v "$RUNNER_TEMP/data:/data" deepgenefinder predict /data/contigs.fa -o /data/out --progress blank
+          grep -c CDS "$RUNNER_TEMP/data/out/predictions.gff3"
+      - name: Push to ghcr.io
+        env:
+          GHCR_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          v=$(ls dist/*.tar.gz | sed -E 's/.*deepgenefinder-(.*)\.tar\.gz/\1/')
+          image="ghcr.io/${GITHUB_REPOSITORY_OWNER,,}/deepgenefinder"
+          if [ "${{ matrix.cuda }}" = 13 ]; then suffix=-cuda13; else suffix=; fi
+          if [ "$GITHUB_EVENT_NAME" = push ]; then tags="$v$suffix latest$suffix"; else tags="$v$suffix-rc"; fi
+          echo "$GHCR_TOKEN" | docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
+          for t in $tags; do
+            docker tag deepgenefinder "$image:$t"
+            docker push "$image:$t"
+          done

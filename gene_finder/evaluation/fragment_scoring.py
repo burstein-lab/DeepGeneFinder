@@ -1,4 +1,6 @@
-"""Scoring gene callers on contigs / genome fragments: protocols P0, P1, P2 (wiki/Scoring-Protocols.md).
+"""Scoring gene callers on contigs / genome fragments: protocols P0, P1, P2.
+
+Definitions: wiki/Reproduce.md#scoring-calls-on-contigs-p0-p1-p2.
 
 A call is ``(start, stop, strand, kind)`` in fragment-local forward 0-based half-open coordinates; ``kind`` in
 {``'c'`` complete, ``'p5'`` 5'-partial (start unknown, runs to the 5' edge), ``'p3'`` 3'-partial (stop unknown, runs

@@ -9,7 +9,7 @@
 * :mod:`.tune` -- ``gene-finder tune-partial``: fits a checkpoint's assets (sklearn; not used at inference).
 
 Opt-in (``predict --partial-genes`` / ``InferenceConfig.partial_genes``); the C++ engine mirrors it
-(``wiki/Partial-Genes-Cpp.md``, user guide ``wiki/Partial-Genes.md``).
+(user guide ``wiki/Partial-Genes.md``).
 Submodules load lazily (numpy only; torch only inside :func:`candidates.score_rows`).
 """
 

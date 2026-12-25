@@ -27,6 +27,8 @@ class ORFFinder(ORFFinderBase):
         [26]
     """
 
+    _BLOCK_SIZE = 256
+
     # ---- CUDA Kernel (compiled lazily on first use) ----
     _FIND_CODONS_KERNEL_SOURCE = r"""
     extern "C" __global__
@@ -66,10 +68,8 @@ class ORFFinder(ORFFinderBase):
         stop_codons: Optional[Iterable[str]] = None,
         min_len: int = 0,
         max_len: int = 10_000_000_000,
-        threads_per_block: int = 256,
         max_n_fraction: float = 0.1,
     ):
-        self.threads_per_block = threads_per_block
         super().__init__(
             cp,
             start_codons=start_codons,
@@ -95,8 +95,8 @@ class ORFFinder(ORFFinderBase):
         start_mask_rev = cp.zeros(n, dtype=cp.int8)
         stop_mask_rev = cp.zeros(n, dtype=cp.int8)
 
-        blocks = (n + self.threads_per_block - 1) // self.threads_per_block
-        kernel_args = (blocks,), (self.threads_per_block,)
+        blocks = (n + self._BLOCK_SIZE - 1) // self._BLOCK_SIZE
+        kernel_args = (blocks,), (self._BLOCK_SIZE,)
         n_i64 = np.int64(n)  # Match kernel's long long parameter type
 
         # --- Forward Strand ---

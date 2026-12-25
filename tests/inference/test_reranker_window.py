@@ -7,7 +7,6 @@ no contig rule to check (``load_gbm_tuning_rule`` gives None) and its re-ranker 
 
 import json
 import os
-import pickle
 import tempfile
 import unittest
 
@@ -101,14 +100,6 @@ class RerankerSidecarTests(unittest.TestCase):
         np.testing.assert_array_equal(
             rk.rescore(coords, cl1, seq, dev), rk.gbm.predict_proba(want)[:, 1].astype(np.float32)
         )
-        p = os.path.join(self.tmp, "s.reranker.pkl")
-        rk.save_binary = lambda path: None  # the stand-in has no trees to export
-        rk.save(p)
-        with open(p, "rb") as fh:
-            self.assertEqual(set(pickle.load(fh)), {"gbm", "feat_names"})
-        np.testing.assert_array_equal(
-            R.Reranker.load(p).rescore(coords, cl1, seq, dev), rk.rescore(coords, cl1, seq, dev)
-        )
         self.assertTrue((coords[:, 2] == -1).any())
 
 
@@ -123,7 +114,7 @@ class TuneRerankerOverlapTests(unittest.TestCase):
             saved = {}
 
             class _RK:
-                def save(self, path):
+                def save_binary(self, path):
                     pass
 
             def save_thr(path, thr, **kw):
