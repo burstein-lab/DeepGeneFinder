@@ -76,7 +76,7 @@ for found in "OpenMP Found" "Found ZLIB" "TensorRT Include: .* (headers only"; d
   grep -q "$found" "$work/build.log" || { echo "build log lacks '$found'" >&2; exit 1; }
 done
 
-auditwheel repair --plat manylinux_2_28_x86_64 -w "$out" "$work/raw/"*.whl
+auditwheel repair --plat manylinux_2_28_x86_64 --only-plat -w "$out" "$work/raw/"*.whl  # only the 2_28 tag in the name
 
 echo "Checking"
 "$py" - "$out" "$cuda" "$repo/gene_finder_cpp/pyproject.toml" "$work" "$repo" << 'EOF'
