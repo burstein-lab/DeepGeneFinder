@@ -2,6 +2,12 @@
 """Interpretability report for a single-pass GeneModel: visualize the learned weights and compare them with
 known prokaryotic biology, then probe them on real candidate windows (when a cache is given).
 
+A development script, not a ``gene-finder`` command: its informative half reads the training candidate cache,
+which a user who installed the package to annotate a genome has no reason to build, and what it says about the
+weights is an inspection, not a measurement - ``gene-finder explain`` answers "what did the model use here?" by
+replacing part of the input and re-scoring. Needs ``matplotlib`` (``pip install matplotlib``), which the package
+itself does not.
+
 Produces one HTML report (figures embedded as PNG) with:
   Weight-level      1. nucleotide embedding   2. start-tower codon detectors
                     3. codon salience         4. positional encodings   5. codon-GC feature weights
@@ -15,8 +21,8 @@ Sections 6-10 need a halo-extended candidate cache (``--cache``, a ``build-halo-
 arrays); without one (``--cache none``, or a missing file) only sections 1-5 are written.
 
 Usage:
-    gene-finder interpret -o report.html                     # the default model
-    gene-finder interpret --model c032 --cache cache/sp_up90st60_det.npz -o report.html
+    python scripts/interpret_model.py -o report.html                     # the default model
+    python scripts/interpret_model.py --model c032 --cache cache/sp_up90st60_det.npz -o report.html
 
 Tokens (bioenc k=1): PAD=0 N=1 A=2 C=3 G=4 T=5.
 """

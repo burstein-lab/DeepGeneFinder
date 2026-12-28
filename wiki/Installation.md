@@ -68,7 +68,6 @@ The installs above are all you need to annotate genomes from the command line. A
 | find ORFs on the GPU (faster; NumPy on the CPU is used otherwise) | `[gpu]` (CuPy) |
 | write Parquet (`--out-format parquet`, or `all`; every other format needs nothing extra) | `[parquet]` (pyarrow) |
 | build the C++ engine from source (a clone) | `[trt]` with the same TensorRT version as the C++ build (e.g. `pip install tensorrt==10.8.0.43`), the TensorRT C++ SDK (the pip wheel has no headers; `gene_finder_cpp/setup_deps.sh --install-ubuntu` installs it), then the build step in [C++ engine -> Build](Cpp-Engine.md#build) |
-| make `gene-finder interpret` figures | `[analysis]` (matplotlib) |
 | save report figures as PNG files with `--export-graphs` (`predict`, `train-two-phase`) | `[export]` (kaleido) |
 | lint and test the code (linters, pre-commit) | `[dev]` ([Code and tests](Code-and-Tests.md#set-up)) |
 | debug engine fidelity (rarely needed) | `[debug]` |

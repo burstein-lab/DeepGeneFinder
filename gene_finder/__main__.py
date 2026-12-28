@@ -17,7 +17,6 @@ Commands (`gene-finder --help` prints the same groups):
     benchmark-genome  Genome-level exact-match F1 benchmark of a checkpoint vs RefSeq GFF
     benchmark-altcode Exact-match benchmark on NCBI table-4/25 genomes (correct stop set) vs Prodigal
     regression        Accuracy / output-identity / runtime regression checks vs committed baselines
-    interpret         Figures of a checkpoint's learned weights and mechanism
   Train and tune (production recipe):
     build-halo-cache  Build halo-extended candidate .npz caches for single-pass training
     merge-halo-cache  Concatenate halo candidate caches (table-11 base + table-4/25 slice)
@@ -82,11 +81,6 @@ COMMANDS = {
         "group": "Benchmark and audit",
         "module": "gene_finder.evaluation.regression.cli",
         "help": "Accuracy / output-identity / runtime regression checks vs committed baselines (--quick / --full)",
-    },
-    "interpret": {
-        "group": "Benchmark and audit",
-        "module": "gene_finder.evaluation.interpret",
-        "help": "Interpretability report: visualize a checkpoint's learned weights + confirm mechanism",
     },
     # ---- Train and tune (production recipe) ----
     "build-halo-cache": {

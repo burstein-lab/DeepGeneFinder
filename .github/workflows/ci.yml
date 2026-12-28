@@ -48,8 +48,8 @@ jobs:
       - name: Install CPU PyTorch
         run: python -m pip install --upgrade pip && pip install torch --index-url https://download.pytorch.org/whl/cpu
       # bioenc==0.3.2 comes from PyPI as a prebuilt wheel.
-      - name: Install gene-finder (dev + analysis extras; no gpu / trt)
-        run: pip install -e ".[dev,analysis,parquet]"
+      - name: Install gene-finder (dev extras; no gpu / trt)
+        run: pip install -e ".[dev,parquet]"
       - name: Unit tests
         run: python -m unittest discover -s tests -p "test_*.py"
 

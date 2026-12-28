@@ -23,7 +23,6 @@ and warnings go to stderr, result tables to stdout.
 | [`benchmark-genome`](#benchmark-genome) | table-11 exact-match F1 on the development genomes |
 | [`benchmark-altcode`](#benchmark-altcode) | table-4 / 25 exact-match F1 |
 | [`regression`](#regression) | accuracy / identity / runtime checks against committed baselines |
-| [`interpret`](#interpret) | report on a model's learned weights |
 | [`build-halo-cache` / `merge-halo-cache` / `train-two-phase`](#build-halo-cache--merge-halo-cache--train-two-phase) | training caches and the trainer |
 | [`tune-reranker`](#tune-reranker) | re-ranker + length thresholds for a checkpoint |
 | [`tune-partial`](#tune-partial) | partial-gene assets for a checkpoint |
@@ -403,14 +402,6 @@ gene-finder regression --full --only f1    # only the checks whose name contains
 | `--work-dir` / `--out` | `outputs/regression/run_<timestamp>` / - | scratch dir / full results JSON |
 | `--runtime-reps-scale` | 1 | scale the runtime repetitions |
 | `--list` | off | list the checks of the selected tier(s) and exit |
-
-### interpret
-
-HTML report explaining a single-pass GeneModel's learned weights and mechanism: `--model NAME` or `--ckpt` (as for
-`predict`; default `lean_cl1_edge`), `--cache` (halo upstream candidate cache for the data-driven panels, default
-`cache/sp_up90st60_det.npz`, or `none`; a clone has no cache: build one with `build-halo-cache`, otherwise the report
-skips the activation sections), `--n-samples` 20000, `--device` (`cuda`, falls back to CPU), `-o` (default
-`model_interpretation.html` in the working directory). Needs the `[analysis]` extra (matplotlib).
 
 ## Train and tune (production recipe)
 

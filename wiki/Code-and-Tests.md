@@ -16,6 +16,10 @@ out the `gpu` extra (`pip install -e ".[dev]"`). For C++ work, build the engine 
 Only the default model is in git; the six speed presets are fetched from Zenodo the first time `--model` asks for
 one ([Getting the models](Installation.md#getting-the-models)).
 
+The package itself needs no plotting library. `scripts/interpret_model.py`, which draws a trained model's weights
+and probes them on a training candidate cache, is the exception: it needs `matplotlib` (`pip install matplotlib`),
+and its tests in `tests/scripts/` skip where it is not installed.
+
 ## Project structure
 
 ```text
@@ -27,7 +31,7 @@ gene_finder/            # the Python package; the `gene-finder` commands are lis
   inference/            # predict: config, pipeline, re-ranker, writers, report, deploy
     export/             # ONNX + TensorRT export and the C++-vs-PyTorch fidelity check
     post_processing/    # WIS, length thresholds, partial genes (tune-partial)
-  evaluation/           # benchmarks, contig scoring protocols, interpret, regression
+  evaluation/           # benchmarks, contig scoring protocols, regression
   data/                 # ground truth, taxonomy, training caches
   utils/                # default paths, GPU check, model registry, logging
 gene_finder_cpp/        # the C++/CUDA/TensorRT engine (build.sh, setup_deps.sh)
@@ -36,7 +40,7 @@ gene_finder_cpp/        # the C++/CUDA/TensorRT engine (build.sh, setup_deps.sh)
   apps/                 # the dgf_infer CLI
   python/               # the dgf_cpp module (pybind11)
   tests/                # GoogleTest suites and the CLI checks
-scripts/                # genome download scripts and accession lists; publish_wiki.py
+scripts/                # genome download scripts and accession lists; publish_wiki.py, interpret_model.py
 tests/                  # Python unit tests; regression/ holds the regression baselines
 wiki/                   # the documentation (this page)
 models/                 # MANIFEST.sha256 and the default model (the speed presets: Zenodo)

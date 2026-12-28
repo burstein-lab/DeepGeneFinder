@@ -22,6 +22,11 @@ Behavior changes:
 - Every gene states the genetic code it was called under: `transl_table=11` at the end of the GFF3 attributes, and a last
   column `transl_table` in CSV, TSV and Parquet. BED is unchanged.
 
+- `interpret` is no longer a `gene-finder` command: it moved to `scripts/interpret_model.py`. Its data-driven
+  half needs the training candidate cache, and its weight-level half describes the network rather than measuring
+  what a call used. With it goes the `[analysis]` extra: the package no longer depends on matplotlib, however
+  it is installed.
+
 Other changes:
 
 - Genetic code 15 (TAG = Gln, some phages): `--genetic-code contig` gives it to contigs with strong evidence, and
@@ -29,7 +34,6 @@ Other changes:
 - `--two-table-scoring` (off by default): contigs whose own evidence is unclear are scored
   under tables 11 and 4. Finds more short recoded contigs, with some false ones.
 - `--run-summary` has a new column, `contig_tables` (contigs per table).
-- `interpret` takes a shipped model by name, `--model`, as `predict` does.
 
 ## 0.2.4
 
