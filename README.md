@@ -24,8 +24,8 @@ genes cut by contig ends, and with its GPU engine annotates a 3 Mbp genome in a 
 - **Accurate.** The highest F1 among the gene callers compared in the
   [paper](https://doi.org/10.64898/2026.12.12.773494), on curated start sites (Swiss-Prot), two *E. coli* references
   and CAMI II assemblies.
-- **Built for metagenomes.** With `--partial-genes`, F1 0.881 on the CAMI II gold-standard assembly, scoring complete
-  and cut genes.
+- **Built for metagenomes.** Genes cut by a contig end are called by default: F1 0.881 on the CAMI II gold-standard
+  assembly, scoring complete and cut genes.
 - **Alternative genetic codes.** Mycoplasma (table 4), SR1 / Gracilibacteria (table 25) and phages that read TAG as
   glutamine (table 15) are detected automatically, also single recoded contigs in a metagenome (from about 10 kb;
   phages from about 20 kb).
@@ -80,7 +80,8 @@ NC_011295.1	DeepGeneFinder	CDS	937	1782	743.5014	+	0	ID=gene_2;score=0.743501;fr
 The run writes `predictions.gff3`, `predictions.tsv` and `predictions.faa` (proteins); `--report` adds
 `report.html`, summary plots ([output formats](wiki/Output-Formats.md)).
 
-- Metagenome assembly or MAG: add `--partial-genes` ([partial genes](wiki/Partial-Genes.md)).
+- Metagenome assembly or MAG: the same command; genes cut by a contig end are included, `--no-partial-genes` leaves
+  them out ([partial genes](wiki/Partial-Genes.md)).
 - Which translation table does a genome use? `gene-finder identify-table genome.fasta`
   ([genetic codes](wiki/Genetic-Codes.md)).
 

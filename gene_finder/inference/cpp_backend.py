@@ -101,6 +101,9 @@ def engine_flags(cfg_kwargs: dict, engine: dict):
     defaults["length_threshold_bins"] = list(DEFAULT_LENGTH_THRESHOLD_BINS)
     flags: list[str] = []
     for key, value in cfg_kwargs.items():
+        if key == "partial_genes":  # always said: the engine's own default is on
+            flags.append("--partial-genes" if value else "--no-partial-genes")
+            continue
         if key in _NOT_ENGINE or (key in defaults and _norm(value) == _norm(defaults[key])):
             continue
         if key in _SIDECAR_KEYS and _norm(value) == _norm(engine.get(key)):
@@ -139,8 +142,6 @@ def engine_flags(cfg_kwargs: dict, engine: dict):
             flags.append("--no-gbm")
         elif key == "top_k_per_stop_frame":
             flags += ["-K", str(int(value))]
-        elif key == "partial_genes" and value:
-            flags.append("--partial-genes")
         elif key == "partial_genes_bundle":
             path = str(value)
             if not cfg_kwargs.get("partial_genes"):
@@ -153,6 +154,28 @@ def engine_flags(cfg_kwargs: dict, engine: dict):
         else:
             return [], f"{_OPTION.get(key, key)} is not supported by the C++ engine"
     return flags, ""
+
+
+def _partial_unavailable(cfg_kwargs: dict, engine: dict, sidecar: str) -> str:
+    """Why a run that did not ask for partial genes or against them goes without; empty when it gets them."""
+    from .inference_config import InferenceConfig
+    from .post_processing.partial_genes.assets import PartialGeneBundle
+    from .post_processing.partial_genes.predict import UNAVAILABLE, check_config, resolve_bundle_path
+
+    block = engine.get("partial_genes") or {}
+    if not block:
+        return f"the deployed engine has no partial-gene assets (run '{_deploy_hint(cfg_kwargs['ckpt_path'])}')"
+    if not set(cfg_kwargs) - {*_NOT_ENGINE, "partial_genes", "genetic_code", "two_table_scoring"}:
+        return ""  # the defaults, which deploy checked the assets with
+    if not cfg_kwargs.get("keep_argmax_with_wis", True):
+        return "they need the per-stop argmax (no --no-keep-argmax-with-wis)"
+    try:
+        path = resolve_bundle_path(os.path.join(os.path.dirname(sidecar), block.get("dir") or "."), None)
+        cfg = InferenceConfig(**config_snapshot(Choice("cpp", engine=engine), cfg_kwargs, False))
+        check_config(cfg, PartialGeneBundle.load(path))
+    except UNAVAILABLE as e:
+        return str(e)
+    return ""
 
 
 def _utf8(path: str) -> bool:
@@ -296,6 +319,11 @@ def _choose_cpp(
             engine = json.load(f)
     except (OSError, ValueError) as e:
         return _python(f"cannot read the engine sidecar {sidecar} ({e})")
+    if cfg_kwargs.get("partial_genes", False) is None:
+        off = _partial_unavailable(cfg_kwargs, engine, sidecar)
+        cfg_kwargs = {**cfg_kwargs, "partial_genes": not off}
+    else:
+        off = ""
     flags, why = engine_flags(cfg_kwargs, engine)
     if why:
         return _python(why)
@@ -308,6 +336,10 @@ def _choose_cpp(
     stale = _stale_companions(engine, sidecar, cfg_kwargs)
     if stale:
         return _python(f"the {stem} {stale} changed since its engine was deployed (run '{_deploy_hint(ckpt)}')")
+    if off:
+        from .post_processing.partial_genes.predict import OFF_WARNING
+
+        logger.warning(OFF_WARNING, off)
     return Choice("cpp", dgf_infer=exe, sidecar=sidecar, flags=flags, device=index, gpu=gpu, engine=engine)
 
 

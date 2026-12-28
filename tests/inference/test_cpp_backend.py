@@ -123,13 +123,33 @@ class EngineFlagsTest(unittest.TestCase):
                 snapshot = cpp_backend.config_snapshot(choice, {"ckpt_path": str(DEFAULT_CKPT), **cfg}, False)
                 self.assertFalse(snapshot["length_threshold_enabled"])
 
+    def test_partial_genes_always_said(self):
+        # the engine's own default is on, so off needs its flag (also from the snapshot of an earlier run)
+        self.assertEqual(self.flags(partial_genes=True), (["--partial-genes"], ""))
+        self.assertEqual(self.flags(partial_genes=False), (["--no-partial-genes"], ""))
+
+    def test_partial_genes_unless_told_otherwise(self):
+        ckpt = {"ckpt_path": str(DEFAULT_CKPT), "partial_genes": None}
+        sidecar = str(DEFAULT_CKPT.with_suffix(".singlepass.json"))
+        engine = {**self.engine, "partial_genes": {"dir": DEFAULT_CKPT.stem + ".partial"}}
+
+        def off(engine=engine, **cfg):
+            return cpp_backend._partial_unavailable({**ckpt, **cfg}, engine, sidecar)
+
+        self.assertEqual(off(), "")
+        self.assertEqual(off(genetic_code=4, orf_valid_length=(90, 200000)), "")
+        self.assertIn("orf_valid_length", off(orf_valid_length=(60, 100000)))
+        self.assertIn("length-conditional thresholds", off(threshold=0.4, length_threshold_enabled=False))
+        self.assertIn("per-stop argmax", off(keep_argmax_with_wis=False))
+        self.assertIn("no partial-gene assets", off(engine={**self.engine, "partial_genes": None}))
+
     def test_a_run_snapshot_needs_no_flag(self):
         # -c inference_config.json of an earlier run: every key present, the thresholds the engine's own
         choice = cpp_backend.Choice("cpp", device=0, engine=self.engine)
         snapshot = cpp_backend.config_snapshot(choice, {"ckpt_path": str(DEFAULT_CKPT)}, True)
         snapshot["threshold"] = None  # (resolve_cfg_kwargs drops a null threshold)
         cfg = {k: v for k, v in snapshot.items() if k != "threshold"}
-        self.assertEqual(cpp_backend.engine_flags(cfg, self.engine), ([], ""))
+        self.assertEqual(cpp_backend.engine_flags(cfg, self.engine), (["--no-partial-genes"], ""))
 
 
 @unittest.skipUnless(DEFAULT_CKPT.exists(), "default model missing")
@@ -279,6 +299,10 @@ class ChooseTest(unittest.TestCase):
         self.assertEqual(self.choose(partial_genes=True).backend, "cpp")
         del engine["partial_genes"]  # deployed without them (their check failed, or tune-partial ran after)
         Path(self.sidecar).write_text(json.dumps(engine))
+        with self.assertLogs(cpp_backend.logger, "WARNING") as log:  # not asked for: the engine runs without them
+            c = self.choose(partial_genes=None)
+        self.assertEqual((c.backend, "--no-partial-genes" in c.flags), ("cpp", True))
+        self.assertIn("Partial genes are off", log.output[0])
         c = self.choose(partial_genes=True)
         self.assertIn("the deployed lean_cl1_edge engine has no partial-gene assets (run 'gene-finder deploy", c.reason)
         Path(base + ".reranker.bin").write_bytes(b"retuned trees")

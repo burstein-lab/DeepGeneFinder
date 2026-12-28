@@ -201,6 +201,18 @@ TEST(CliParse, BadValuesExitOne) {
   }
 }
 
+TEST(CliParse, PartialGenesOnByDefault) {
+  const auto on = dgf::PartialGenesMethod::On;
+  auto r = parse({"g", "e", "o"});
+  EXPECT_TRUE(r.cli.partial_method == on && r.cli.partial_by_default);
+  r = parse({"--partial-genes", "g", "e", "o"});
+  EXPECT_TRUE(r.cli.partial_method == on && !r.cli.partial_by_default);
+  r = parse({"--partial-assets", "d", "g", "e", "o"});
+  EXPECT_TRUE(r.cli.partial_method == on && !r.cli.partial_by_default);
+  r = parse({"--no-partial-genes", "g", "e", "o"});
+  EXPECT_TRUE(r.cli.partial_method == dgf::PartialGenesMethod::None);
+}
+
 TEST(CliParse, PartialOptionsNeedPartialGenes) {
   for (const std::vector<std::string> &bad :
        std::vector<std::vector<std::string>>{
@@ -209,10 +221,10 @@ TEST(CliParse, PartialOptionsNeedPartialGenes) {
            {"--partial-dump", "x.tsv", "g", "e", "o"},
            {"--partial-param", "stream=0", "g", "e", "o"},
            {"--partial-backend", "cpu", "g", "e", "o"}}) {
-    EXPECT_EQ(parse(bad).rc, 1) << bad[0];
-    std::vector<std::string> ok = bad;
-    ok.insert(ok.begin(), "--partial-genes");
-    EXPECT_EQ(parse(ok).rc, -1) << bad[0];
+    EXPECT_EQ(parse(bad).rc, -1) << bad[0];
+    std::vector<std::string> off = bad;
+    off.insert(off.begin(), "--no-partial-genes");
+    EXPECT_EQ(parse(off).rc, 1) << bad[0];
   }
 }
 

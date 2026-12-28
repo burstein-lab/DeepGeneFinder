@@ -36,8 +36,8 @@ Release notes: [CHANGELOG.md](../CHANGELOG.md).
 | re-ranker | a gradient-boosted model over coding-potential features that re-scores calls on contigs >= 100 kb (the paper's "coding-potential rescoring"); off with `predict --no-gbm` or `dgf_infer --no-gbm` |
 | WIS | weighted interval scheduling: resolves overlapping calls (60 bp overlap allowed) |
 | length bins | the tuned, length-dependent score thresholds stored in `<model>.thresholds.json` |
-| partial gene | a gene cut by a contig end (5' end, 3' end or both open), called with `--partial-genes`; marked `partial=XY` |
-| partial-gene assets | the classifiers behind `--partial-genes`, in `<model>.partial/` (also called the bundle) |
+| partial gene | a gene cut by a contig end (5' end, 3' end or both open), called unless `--no-partial-genes` is given; marked `partial=XY` |
+| partial-gene assets | the classifiers that call partial genes, in `<model>.partial/` (also called the bundle) |
 | companion files | a checkpoint's `<model>.thresholds.json`, `<model>.reranker.bin` and `<model>.partial/`, kept next to the `.pt` |
 | C++ engine, C++ backend | the whole `dgf_infer` backend (`gene_finder_cpp/`: the `dgf_infer` CLI and, in a source build, the `dgf_cpp` Python module), as opposed to the Python (PyTorch) backend; `gene-finder predict` runs either |
 | engine | the C++ engine; also the TensorRT plan files `gene-finder deploy` builds for one GPU model, with their engine sidecar |

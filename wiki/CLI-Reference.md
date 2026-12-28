@@ -65,7 +65,7 @@ gene-finder predict <fasta> [--model NAME] [options]
 | `--genetic-code` (`genetic_code`) | `contig` | `contig` runs the codon-table classifier on the file (long-ORF tree + TGA read-through test, see [identify-table](#identify-table)) and gives [a contig its own table](Genetic-Codes.md#one-table-per-contig) (4, 15 or 11) where its evidence is strong; `file` keeps the file's table for every contig (`auto`, its name before 0.3.0, still works); `11` / `4` / `15` / `25` pins the table |
 | `--two-table-scoring` (`two_table_scoring`) | off | Score the contigs whose table is unclear under tables 11 and 4 and keep the better one ([Genetic codes](Genetic-Codes.md#short-recoded-contigs---two-table-scoring)) |
 | `--top-k-per-stop-frame K` (`top_k_per_stop_frame`) | 0 (off) | Keep only the K longest ORFs per (seq, strand, frame, biological stop) before scoring |
-| `--partial-genes` (`partial_genes`) | off | Also call genes cut by a contig end (5'-open, 3'-open, both open) with the model's `<ckpt stem>.partial/` assets; adds a `partial` column and GFF3 `partial=XY`. See [Metagenomes and partial genes](Partial-Genes.md) |
+| `--partial-genes` / `--no-partial-genes` (`partial_genes`) | on | Also call genes cut by a contig end (5'-open, 3'-open, both open) with the model's `<ckpt stem>.partial/` assets; adds a `partial` column and GFF3 `partial=XY`. Without the option they are off, with a warning, for a model without assets or settings the assets do not support; with `--partial-genes` that is an error. `InferenceConfig` in Python: off by default. See [Metagenomes and partial genes](Partial-Genes.md) |
 | `--partial-genes-bundle` (`partial_genes_bundle`) | `<ckpt stem>.partial/` | Assets for `--partial-genes`: a `v3_bundle.json` or its directory |
 | `--progress {fudge,normal,blank}` | `fudge` | Progress display: `fudge` = Fudge, the DeepGeneFinder dog, walks along the bar; `normal` = the bar alone; `blank` = no bar (the start and end lines only). Not on a terminal (a log file, a pipe, a cluster job) it is `blank` |
 | `-q` / `--quiet` | off | Print only warnings and errors: no progress, no summary |
@@ -269,7 +269,8 @@ Options:
   -q, --quiet             Suppress progress output
   -v, --verbose           Verbose output
 
-Partial genes (off by default; outputs are unchanged without it):
+Partial genes (on by default):
+      --no-partial-genes  Complete genes only, without the 'partial' column
       --partial-genes     Also call genes cut by a contig edge: 5'-open,
                           3'-open and both-open. GFF3 marks them
                           partial=XY (Prodigal convention) + start_type=Edge
@@ -278,6 +279,9 @@ Partial genes (off by default; outputs are unchanged without it):
                           Needs the model the assets were fitted to (<stem>.partial/),
                           length thresholds + WIS at their defaults, the per-stop
                           argmax, no --all-orfs / --top-k-per-stop-frame.
+                          Without the option, partial genes are off, with a
+                          warning, where these do not hold; with it that is an
+                          error.
       --partial-assets DIR  Partial-gene assets (v3_bundle.json + v3_hexamer.bin).
                           Default: the dir recorded in the sidecar by
                           'gene-finder deploy', else <engine-stem>.partial/
@@ -298,7 +302,7 @@ writes):
   dgf_infer --faa genome.fasta <stem>.singlepass.json out.tsv
   dgf_infer --manifest genomes.tsv <stem>.singlepass.json
   dgf_infer --pipelines auto contigs.fa <stem>.singlepass.json out.gff3
-  dgf_infer --partial-genes contigs.fa <stem>.singlepass.json out.gff3
+  dgf_infer --no-partial-genes contigs.fa <stem>.singlepass.json out.gff3
   dgf_infer --serve <stem>.singlepass.json < jobs.tsv
 ```
 

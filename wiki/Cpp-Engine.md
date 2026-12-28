@@ -21,7 +21,6 @@ and TensorRT ([Installation](Installation.md#install)). A source build needs the
 pip install "deepgenefinder[cuda13]"             # or [cuda12] (Installation)
 gene-finder deploy                               # once per GPU, TensorRT version and model
 gene-finder predict genomes/ -o results/         # predict runs on it (below)
-gene-finder predict contigs.fa --partial-genes -o contigs/   # assembly / MAG / short contigs
 ```
 
 In a source build, `deploy` puts the engines in `outputs/rt_engines/` ([Build](#build)).
@@ -30,7 +29,7 @@ The engine reads the thresholds, re-ranker and partial-gene assets from the engi
 so the defaults reproduce the model's tuned calls with no flags. The models come with the package
 ([Getting the models](Installation.md#getting-the-models)).
 
-**Assemblies and MAGs:** the defaults plus `--partial-genes`, as in Python ([Partial genes](Partial-Genes.md)).
+**Assemblies and MAGs:** the defaults, as in Python ([Partial genes](Partial-Genes.md)).
 
 ## From `gene-finder predict`
 
@@ -171,7 +170,7 @@ The ones most runs need:
 |---|---|---|
 | `-f, --format FMT` | from the extension | `csv`, `tsv`, `gff3`, `bed`, `parquet` (needs `-DDGF_WITH_PARQUET=ON`), `faa`, `ffn`; a list such as `gff3,tsv,bed` writes the output in the first and the others next to it (`<output-without-extension>.<fmt>`) from one scoring pass |
 | `--faa` / `--ffn` | off | also write `<output-without-extension>.faa` / `.ffn` ([ids](Output-Formats.md)) |
-| `--partial-genes` | off | also call genes cut by a contig edge ([partial genes](#partial-genes)) |
+| `--partial-genes` / `--no-partial-genes` | on | also call genes cut by a contig edge ([partial genes](#partial-genes)) |
 | `--no-gbm` | off | re-ranker off on every contig, base thresholds (= Python `--no-gbm`) |
 | `--genetic-code C` | `contig` | NCBI table: `contig` = one per file, and its own for a contig with strong evidence; `file` (or 0) = one per file; or 4, 11, 15, 25 |
 | `--two-table-scoring` | off | score unclear contigs under tables 11 and 4, keep the better ([Genetic codes](Genetic-Codes.md#short-recoded-contigs---two-table-scoring)) |
@@ -184,7 +183,7 @@ E=$(python -c "from gene_finder.inference.deploy import deployed_sidecar; print(
 dgf_infer genome.fasta "$E" genes.gff3                          # one genome
 dgf_infer --faa --ffn genome.fasta "$E" genes.gff3             # + proteins and CDS
 dgf_infer --genetic-code 4 mycoplasma.fna "$E" genes.gff3      # pin the table
-dgf_infer --partial-genes contigs.fa "$E" genes.gff3            # assembly / MAG / short contigs
+dgf_infer --no-partial-genes contigs.fa "$E" genes.gff3         # complete genes only
 mkdir -p out
 printf 'a.fasta\tout/a.gff3\nb.fasta\tout/b.gff3\n' > jobs.tsv
 dgf_infer --pipelines auto --manifest jobs.tsv "$E"             # many genomes, one engine load
@@ -214,7 +213,7 @@ batch; `--genetic-code file` keeps the file's table for all. See
 
 ### ORF finder
 
-ORFs are 90-100000 bp by default (`-m` / `-M`; a larger `-M` also works with `--partial-genes`). Ambiguous bases are
+ORFs are 90-100000 bp by default (`-m` / `-M`; a larger `-M` also works with partial genes). Ambiguous bases are
 handled as in Python ([Quick start](Quick-Start.md#input-requirements)).
 
 ### Re-ranker
@@ -224,9 +223,9 @@ it off. A missing file is reported on stderr and the run goes on without it.
 
 ### Partial genes
 
-`--partial-genes` (off by default) also calls 5'-open, 3'-open and both-open genes at contig edges with the model's
-`<stem>.partial/` assets (from the sidecar; `--partial-assets DIR` overrides); from the same scores the calls equal
-Python's. Output marks: [Output formats](Output-Formats.md#partial-genes); required settings and design:
+By default 5'-open, 3'-open and both-open genes at contig edges are called too (`--no-partial-genes`: not), with the
+model's `<stem>.partial/` assets (from the sidecar; `--partial-assets DIR` overrides); from the same scores the calls
+equal Python's. Output marks: [Output formats](Output-Formats.md#partial-genes); required settings and design:
 [Metagenomes and partial genes](Partial-Genes.md#c-engine); cost: [Model card](Model-Card.md#speed).
 
 ## Running fast on any GPU

@@ -171,8 +171,8 @@ Table 25 has only two RefSeq test genomes, so its numbers are noisy.
 ### Contigs and metagenomes (P0 / P1 / P2)
 
 The protocols are in `gene_finder/evaluation/fragment_scoring.py` and
-[below](#scoring-calls-on-contigs-p0-p1-p2). DGF without `--partial-genes` is built for P0 / P1; with
-`--partial-genes` it is built for P2. The fragment and CAMI
+[below](#scoring-calls-on-contigs-p0-p1-p2). DGF with `--no-partial-genes` is built for P0 / P1; with
+partial genes (the default) it is built for P2. The fragment and CAMI
 inputs are study data, not in this repository. The scripts that ran the other gene callers
 are in the paper repository ([Paper figures and tables](#paper-figures-and-tables)). With the fragments in place,
 `gene-finder regression --full --only metagenome` re-checks 1,000 fragments per length at 1, 5 and 20 kb against
@@ -201,24 +201,24 @@ cat /sys/firmware/acpi/platform_profile          # laptops with platform profile
 pgrep -a nvidia-powerd                           # laptops: Dynamic Boost, needed above the base limit
 ```
 
-Protocol for the single-genome Mbp/s: `dgf_infer -v --pipelines auto` on the 2.97 Mbp *C. saccharolyticus* genome,
-**re-ranker off**, best of 15 runs, metric = the engine's `Total time` (the scoring span, engine load excluded).
-For a manual timing, turn the re-ranker off with `dgf_infer --no-gbm` (in a source build `dgf_infer` is
-`gene_finder_cpp/build/dgf_infer`):
+Protocol for the single-genome Mbp/s: `dgf_infer -v --no-partial-genes --pipelines auto` on the 2.97 Mbp *C.
+saccharolyticus* genome, **re-ranker off**, best of 15 runs, metric = the engine's `Total time` (the scoring span,
+engine load excluded). For a manual timing, turn the re-ranker off with `dgf_infer --no-gbm` (in a source build
+`dgf_infer` is `gene_finder_cpp/build/dgf_infer`):
 
 ```bash
 G=$(ls work/runtime/*.fasta)                                          # the runtime genome downloaded above
 E=$(ls outputs/rt_engines/*/lean_cl1_edge/lean_cl1_edge.singlepass.json)
 for i in $(seq 15); do
-  dgf_infer -v --no-gbm --pipelines auto "$G" "$E" out.gff3 2>&1 | grep 'Total time'
+  dgf_infer -v --no-gbm --no-partial-genes --pipelines auto "$G" "$E" out.gff3 2>&1 | grep 'Total time'
 done
 ```
 
-Interleave the variants you compare and repeat; a single run is not a measurement. Process wall time (spawn to
-exit) includes the start-up (CUDA context creation and engine loading) and is reported separately
-([Model card](Model-Card.md#speed)). The CAMI timings run one `dgf_infer --genetic-code 11 --no-gbm [--partial-genes]`
-process on the whole contig FASTA (process wall, median of 3 after 10 warm-up runs); the paper's Mbp/s leave out
-the start-up (0.16-0.18 s per process).
+Interleave the variants you compare and repeat; a single run is not a measurement. Process wall time (spawn to exit)
+includes the start-up (CUDA context creation and engine loading) and is reported separately ([Model
+card](Model-Card.md#speed)). The CAMI timings run one `dgf_infer --genetic-code 11 --no-gbm --[no-]partial-genes`
+process on the whole contig FASTA (process wall, median of 3 after 10 warm-up runs); the paper's Mbp/s leave out the
+start-up (0.16-0.18 s per process).
 
 ## Paper figures and tables
 

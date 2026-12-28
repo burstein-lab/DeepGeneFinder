@@ -106,9 +106,18 @@ class GenePredictionPipeline:
                 self.threshold = self.cfg.threshold
             self._finalize_model_setup(do_fuse_bn=False)
 
-        # Partial genes (opt-in): load + verify the bundle now so an incompatible setup fails before scoring.
+        # Partial genes: load + verify the bundle now so an incompatible setup fails before scoring (None: turns
+        # partial genes off instead).
         self.partial_caller = None
-        if getattr(self.cfg, "partial_genes", False):
+        if getattr(self.cfg, "partial_genes", False) is None:
+            from gene_finder.inference.post_processing.partial_genes.predict import OFF_WARNING, UNAVAILABLE
+
+            try:
+                self._load_partial_genes()
+            except UNAVAILABLE as e:
+                logger.warning(OFF_WARNING, e)
+            self.cfg.partial_genes = self.partial_caller is not None
+        elif getattr(self.cfg, "partial_genes", False):
             self._load_partial_genes()
 
         # Setup optimizations

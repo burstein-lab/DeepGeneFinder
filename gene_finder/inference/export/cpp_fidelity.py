@@ -77,7 +77,7 @@ def check_engine(
         dump = os.path.join(td, "scores.txt")
         env = dict(os.environ, DGF_DUMP_SCORES=dump)
         r = subprocess.run(
-            [dgf_infer, "-q", "--genetic-code", "11", fa, sidecar, os.path.join(td, "out.gff")],
+            [dgf_infer, "-q", "--genetic-code", "11", "--no-partial-genes", fa, sidecar, os.path.join(td, "out.gff")],
             env=env,
             capture_output=True,
             text=True,

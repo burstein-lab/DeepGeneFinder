@@ -11,12 +11,12 @@ re-ranker. Both backends run the same steps. The genetic-code detector is on
 FASTA -> genetic code (detected: 11 / 4 / 15 / 25) -> ORFs (90-100000 bp, both strands)
       -> single-pass network scoring -> per-stop argmax (best start per stop codon)
       -> re-ranker (contigs >= 100 kb) -> WIS overlap resolution (60 bp budget)
-      -> length-bin thresholds -> [partial genes] -> writers (+ report.html with --report)
+      -> length-bin thresholds -> partial genes -> writers (+ report.html with --report)
 ```
 
-Every step but partial genes (`--partial-genes`) is on by default, and each uses the checkpoint's tuned settings: the thresholds from `<ckpt>.thresholds.json`,
-the re-ranker from `<ckpt>.reranker.bin`, the partial-gene assets from `<ckpt stem>.partial/`. The
-C++ engine runs the same steps in the same order.
+Every step is on by default (`--no-partial-genes` turns partial genes off), and each uses the checkpoint's tuned
+settings: the thresholds from `<ckpt>.thresholds.json`, the re-ranker from `<ckpt>.reranker.bin`, the partial-gene
+assets from `<ckpt stem>.partial/`. The C++ engine runs the same steps in the same order.
 
 ## The network: `GeneModel`
 
@@ -82,7 +82,7 @@ here is **on by default**; the defaults are the configuration every published F1
 | 2 | re-ranker (contigs >= 100 kb only; see [below](#the-re-ranker)) |
 | 3 | **genome-wide WIS** over the survivors: weight `score x length`, overlap budget **60 bp**, cross-strand |
 | 4 | **length-conditional thresholds** on the WIS survivors |
-| 5 | (opt-in, `--partial-genes`) partial genes at contig edges ([Metagenomes and partial genes](Partial-Genes.md)) |
+| 5 | partial genes at contig edges ([Metagenomes and partial genes](Partial-Genes.md)) |
 
 WIS runs before the threshold: it lays out the full argmax-survivor set, then the per-length cutoff trims weak calls
 from that layout. The thresholds are tuned in this order (`benchmark-genome` / `tune-reranker` tune on WIS
