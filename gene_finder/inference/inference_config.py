@@ -8,6 +8,9 @@ from gene_finder.utils.runtime import resolve_device
 
 logger = logging.getLogger(__name__)
 
+# genetic_code settings that read the table(s) from the sequence: one per contig, one per file.
+DETECT_GENETIC_CODE = ("contig", "file")
+
 # Fallback length-conditional score thresholds (no re-ranker, WIS overlap budget 60), used only when a
 # checkpoint has no ``<ckpt stem>.thresholds.json`` sidecar; every shipped model has one, and its bins replace these.
 # Ordered ``(max_length, threshold)`` pairs; the final entry's ``max_length`` is the catch-all sentinel. The
@@ -47,16 +50,23 @@ class InferenceConfig:
     max_n_fraction: float = 0.1  # Max fraction of N bases in an ORF. 1.0 = disabled.
 
     # NCBI translation table. Controls the stop-codon set used by ORFFinder
-    # and (when "auto") triggers the in-pipeline codon-table classifier
+    # and (when "file" / "contig") triggers the in-pipeline codon-table classifier
     # (gene_finder.codon_table). Accepted values:
-    #   "auto" - run ORFFinder with set B {TAA, TAG}, classify, then for
-    #            table 11 re-extract under {TAA, TAG, TGA} (as the C++
-    #            engine does; not a split of the set-B ORFs at TGAs).
+    #   "contig" - (default) run ORFFinder with set B {TAA, TAG}, classify
+    #            the file, then for table 11 re-extract under {TAA, TAG, TGA}
+    #            (as the C++ engine does; not a split of the set-B ORFs at
+    #            TGAs). A contig with strong evidence of its own gets its own
+    #            table (codon_table.classify_contigs).
+    #   "file" - the same with the file's table for every contig ("auto", its
+    #            name before 0.3.0, is read as "file").
     #   11     - bacterial / archaeal (TGA = stop). ORFFinder runs with
     #            {TAA, TAG, TGA}.
     #   4      - Mycoplasma / Spiroplasma (TGA = Trp).
     #   25     - Gracilibacteria / SR1 (TGA = Gly).
-    genetic_code: str | int = "auto"
+    genetic_code: str | int = "contig"
+    # With "contig": score the contigs whose own evidence is unclear under tables 11 and 4 and keep the better one
+    # (codon_table.classifier, TWO_TABLE_*).
+    two_table_scoring: bool = False
 
     # Post-processing
     max_score_per_stop_frame: bool = True  # Keep max score per (sequence, strand, stop, frame)
@@ -173,16 +183,18 @@ class InferenceConfig:
             raise ValueError(f"threshold must be in [0, 1], got {self.threshold}")
 
     def _validate_genetic_code(self) -> None:
-        if isinstance(self.genetic_code, str):
-            if self.genetic_code != "auto":
-                try:
-                    self.genetic_code = int(self.genetic_code)
-                except ValueError as exc:
-                    raise ValueError(
-                        f"genetic_code must be 'auto' or one of {{11, 4, 25}}, got {self.genetic_code!r}"
-                    ) from exc
+        message = f"genetic_code must be 'contig', 'file' or one of {{11, 4, 25}}, got {self.genetic_code!r}"
+        if self.genetic_code == "auto":
+            self.genetic_code = "file"
+        if isinstance(self.genetic_code, str) and self.genetic_code not in DETECT_GENETIC_CODE:
+            try:
+                self.genetic_code = int(self.genetic_code)
+            except ValueError as exc:
+                raise ValueError(message) from exc
         if isinstance(self.genetic_code, int) and self.genetic_code not in (11, 4, 25):
-            raise ValueError(f"genetic_code must be 'auto' or one of {{11, 4, 25}}, got {self.genetic_code!r}")
+            raise ValueError(message)
+        if self.two_table_scoring and self.genetic_code != "contig":
+            raise ValueError("two_table_scoring needs genetic_code 'contig'")
 
     def _validate_orf_lengths(self) -> None:
         if self.orf_valid_length is not None:

@@ -50,6 +50,16 @@ int InferencePipeline::classify_table(
     const std::vector<std::string> &clean_seqs) {
   return impl_->classify_table(clean_seqs);
 }
+TableChoice
+InferencePipeline::classify_tables(const std::vector<std::string> &clean_seqs) {
+  return impl_->classify_tables(clean_seqs, nullptr);
+}
+std::vector<GenePrediction>
+InferencePipeline::predict_clean(std::vector<std::string> &clean_seqs,
+                                 const std::vector<int32_t> &fasta_index,
+                                 const TableChoice &tables) {
+  return impl_->predict_clean(clean_seqs, fasta_index, tables);
+}
 std::vector<GenePrediction>
 InferencePipeline::predict_clean(const std::vector<std::string> &clean_seqs,
                                  const std::vector<int32_t> &fasta_index,
@@ -130,6 +140,10 @@ const PipelineConfig &InferencePipeline::config() const {
 }
 int InferencePipeline::resolved_genetic_code() const {
   return impl_->resolved_genetic_code_;
+}
+const std::vector<std::uint8_t> &
+InferencePipeline::contig_genetic_codes() const {
+  return impl_->contig_genetic_codes_;
 }
 bool InferencePipeline::is_ready() const { return impl_->is_ready(); }
 void InferencePipeline::warmup() { impl_->warmup(); }
@@ -245,12 +259,12 @@ void InferencePipeline::Impl::init_components() {
   // Create sequence encoder
   seq_encoder_ = std::make_unique<SequenceEncoder>();
 
-  // Create ORF finder. In auto mode, build it for table 11 (set-A stops), the
+  // Create ORF finder. When detecting, build it for table 11 (set-A stops), the
   // classifier's pick for almost every genome, so warmup() primes the finder
   // the scan will use and the first genome does not rebuild it inside its
   // timed run; a T4 / T25 genome rebuilds it on demand (set-B stops).
   rebuild_orf_finder_for_table(
-      config_.genetic_code == 0 ? 11 : config_.genetic_code);
+      detects_genetic_code(config_.genetic_code) ? 11 : config_.genetic_code);
 
   init_single_pass();
 }
@@ -417,7 +431,7 @@ void InferencePipeline::Impl::warmup() {
     std::vector<std::string> seqs{seq};
     std::vector<int32_t> idx{0};
     trace_mark("warmup_seq_built");
-    if (config_.genetic_code == 0)
+    if (detects_genetic_code(config_.genetic_code))
       (void)dgf::classify_scan(seqs, dgf::ClassifyBackend::GPU);
     (void)process_batch(seqs, idx);
     CHECK_CUDA(cudaDeviceSynchronize());

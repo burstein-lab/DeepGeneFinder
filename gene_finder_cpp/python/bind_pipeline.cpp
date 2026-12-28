@@ -81,9 +81,10 @@ void bind_pipeline(py::module_ &m) {
                                               partial_params, partial_bundle);
             auto raw = self.predict(fasta_path, false);
             auto contigs = self.take_clean_sequences();
-            return dgf::partial::run(prep, raw, contigs,
-                                     self.resolved_genetic_code(),
-                                     cfg.post_process, cfg.device_id);
+            return dgf::partial::run(
+                prep, raw, contigs, self.resolved_genetic_code(),
+                cfg.post_process, cfg.device_id, nullptr, nullptr, nullptr,
+                self.contig_genetic_codes());
           },
           py::arg("fasta_path"), py::arg("apply_post_processing") = true,
           py::arg("partial_params") = std::vector<std::string>{},
@@ -122,7 +123,7 @@ void bind_pipeline(py::module_ &m) {
           py::call_guard<py::gil_scoped_release>(),
           "Predict genes with streaming output for large files: raw rows "
           "(no post-processing) per batch of sequences. genetic_code 0 "
-          "(auto) classifies the whole file first; partial genes are not "
+          "(file) classifies the whole file first; partial genes are not "
           "supported (ValueError).")
       .def("stats", &dgf::InferencePipeline::stats,
            py::return_value_policy::copy,
@@ -142,7 +143,17 @@ void bind_pipeline(py::module_ &m) {
            "last predict() call. When config.genetic_code == 0 this is the "
            "value the codon-table classifier picked (on the cleaned contigs; "
            "classify_fasta on the file in streaming predict); otherwise it "
-           "equals config.genetic_code.");
+           "equals config.genetic_code.")
+      .def(
+          "contig_genetic_codes",
+          [](const dgf::InferencePipeline &self) {
+            const auto &t = self.contig_genetic_codes();
+            return std::vector<int>(t.begin(), t.end());
+          },
+          "The table each contig of the last predict() call was scored under, "
+          "by sequence_id. Empty when it was resolved_genetic_code() for all "
+          "of "
+          "them (always, unless config.genetic_code is -1: contig).");
 
 #endif // DGF_WITH_TENSORRT
 }

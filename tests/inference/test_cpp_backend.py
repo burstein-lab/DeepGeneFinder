@@ -48,11 +48,13 @@ class EngineFlagsTest(unittest.TestCase):
 
     def test_defaults_need_no_flag(self):
         self.assertEqual(self.flags(), ([], ""))
-        self.assertEqual(self.flags(device="cuda:0", tqdm_bar=False, genetic_code="auto", wis_enabled=True), ([], ""))
+        self.assertEqual(self.flags(device="cuda:0", tqdm_bar=False, genetic_code="contig", wis_enabled=True), ([], ""))
 
     def test_each_setting_maps_to_its_flag(self):
         cases = {
             "--genetic-code 4": dict(genetic_code=4),
+            "--genetic-code auto": dict(genetic_code="file"),  # the name an older dgf_infer knows too
+            "--two-table-scoring": dict(genetic_code="contig", two_table_scoring=True),
             "-m 120 -M 5000": dict(orf_valid_length=(120, 5000)),
             "-t 0.4 --no-length-threshold": dict(threshold=0.4, length_threshold_enabled=False),
             "--no-wis --overlap-budget 30 --wis-weight score --wis-per-strand": dict(
@@ -391,7 +393,9 @@ class HelpersTest(unittest.TestCase):
         rec = {"contigs": 2, "bp": 900, "genes": 4, "partial_genes": 1, "genetic_code": 4, "ms": 1234.5678}
         row = cpp_backend.summary_row("a.fa", rec, partial_on=True)
         self.assertEqual(row, {"file": "a.fa", "contigs": 2, "bp": 900, "genes": 4, "partial_genes": 1,
-                               "genetic_code": 4, "seconds": 1.235})  # fmt: skip
+                               "genetic_code": 4, "contig_tables": None, "seconds": 1.235})  # fmt: skip
+        row = cpp_backend.summary_row("a.fa", {**rec, "contig_tables": "4:1,11:1"}, partial_on=True)
+        self.assertEqual(row["contig_tables"], "4:1,11:1")
         self.assertIsNone(cpp_backend.summary_row("a.fa", rec, partial_on=False)["partial_genes"])
         self.assertIsNone(cpp_backend.summary_row("e.fa", {**rec, "contigs": 0}, True)["genetic_code"])
 
@@ -416,7 +420,8 @@ FAKE_ENGINE = textwrap.dedent("""\
         write_genome(df, names, out, fmts, "--faa" in args, "--ffn" in args, coords)
         bp = sum(len(s) for _, s in __import__("gene_finder.preprocess.fasta", fromlist=["x"]).iter_fasta_records(fasta))
         stats.append(f"STATS\\tfasta={{fasta}}\\toutput={{out}}\\tcontigs={{len(names)}}\\tbp={{bp}}\\tgenetic_code=11\\t"
-                     f"genes={{len(df)}}\\tpartial_genes=0\\tms=1.5")
+                     f"genes={{len(df)}}\\tpartial_genes=0\\tms=1.5"
+                     + ("" if os.environ.get("FAKE_ENGINE_OLD") else f"\\tcontig_tables=11:{{len(names)}}"))
     sys.stderr.write("[DGF] Loaded re-ranker\\nWarning: something to know\\n")
     sys.stderr.write("[DGF] device order " + os.environ.get("CUDA_DEVICE_ORDER", "-") + "\\n")
     for s in reversed(stats):
@@ -692,6 +697,16 @@ class FakeEngineRunTest(unittest.TestCase):
             self.run_engine(out, ["gff3"])
         self.assertIn("WARNING:gene_finder.inference.cpp_backend:Warning: something to know", logs.output)
         self.assertIn("INFO:gene_finder.inference.cpp_backend:[DGF] device order PCI_BUS_ID", logs.output)
+        self.assertFalse([m for m in logs.output if "older than this gene_finder" in m])
+
+    def test_an_engine_without_per_contig_codes_is_named(self):
+        with (
+            tempfile.TemporaryDirectory() as out,
+            mock.patch.dict(os.environ, {"FAKE_ENGINE_OLD": "1"}),
+            self.assertLogs(cpp_backend.logger, "WARNING") as logs,
+        ):
+            self.run_engine(out, ["gff3"])
+        self.assertEqual(len([m for m in logs.output if "older than this gene_finder" in m]), 1)
 
 
 class SetUpCostTest(unittest.TestCase):

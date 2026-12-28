@@ -3,6 +3,22 @@
 All notable changes, newest first. Each release lists behavior changes (calls or output that differ) first; see
 [Versioning and compatibility](wiki/Installation.md#versioning-and-compatibility) for what a release may change.
 
+## Unreleased
+
+Behavior changes:
+
+- One genetic code per contig (`--genetic-code contig`, the new default of `predict` and `dgf_infer`), for metagenomes
+  and other files that mix codes: a contig with strong evidence of its own gets its own table, the others keep the
+  file's. Files whose contigs all use one table give the same calls as before. `--genetic-code file` keeps one table per
+  file, the previous default; its old name, `auto`, still works. See
+  [Genetic codes](wiki/Genetic-Codes.md#one-table-per-contig).
+
+Other changes:
+
+- `--two-table-scoring` (off by default): contigs whose own evidence is unclear are scored
+  under tables 11 and 4. Finds more short recoded contigs, with some false ones.
+- `--run-summary` has a new column, `contig_tables` (contigs per table), before `seconds`.
+
 ## 0.2.4
 
 The first release on PyPI. The changes are against the source code on GitHub before it (also numbered 0.2.4).

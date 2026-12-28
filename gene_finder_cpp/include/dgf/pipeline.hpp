@@ -10,6 +10,7 @@
 #include <utility>
 #include <vector>
 
+#include "codon_classifier.hpp"
 #include "config.hpp"
 #include "partial_genes.hpp"
 #include "types.hpp"
@@ -105,6 +106,15 @@ public:
   std::vector<GenePrediction>
   predict_clean(const std::vector<std::string> &clean_seqs,
                 const std::vector<int32_t> &fasta_index, int table);
+  /// The same with a table per contig (genetic_code kGeneticCodeContig; any
+  /// other setting gives one table). `tables.contig_tables` is parallel to
+  /// `clean_seqs`, which is unchanged on return (contigs are moved into one
+  /// batch per table and back).
+  TableChoice classify_tables(const std::vector<std::string> &clean_seqs);
+  std::vector<GenePrediction>
+  predict_clean(std::vector<std::string> &clean_seqs,
+                const std::vector<int32_t> &fasta_index,
+                const TableChoice &tables);
 
   /**
    * Predict genes in a FASTA file.
@@ -136,6 +146,8 @@ public:
     // NCBI table picked by preclassify() (0 = not classified yet: predict()
     // classifies).
     int table = 0;
+    // ... and its table per contig (empty: `table` for all).
+    std::vector<std::uint8_t> contig_tables;
     /// Drop the raw records and the mapped file (the cleaned contigs, names
     /// and indices stay): unmapping a large assembly takes time, so a
     /// prefetching thread does it instead of the run.
@@ -145,7 +157,7 @@ public:
     }
   };
   /**
-   * --genetic-code auto: classify a prefetched input ahead of the run (same
+   * --genetic-code file: classify a prefetched input ahead of the run (same
    * classifier, same cleaned contigs -> the same table predict() would pick)
    * and record it in `input.table`; the ORF finder is rebuilt for it now.
    * No-op for a fixed table.
@@ -161,7 +173,7 @@ public:
    * Note: post-processing (WIS / length-conditional filters) is never applied
    * here - those resolvers operate per-genome and the per-batch callback would
    * see incomplete context. Callers needing post-processed output should use
-   * ``predict()`` instead. With genetic_code 0 (auto) the whole file is
+   * ``predict()`` instead. With genetic_code 0 (file) the whole file is
    * classified first (one table per input, as predict()); partial genes are
    * not supported here (std::invalid_argument).
    *
@@ -248,6 +260,14 @@ public:
    * ``config().genetic_code``.
    */
   int resolved_genetic_code() const;
+
+  /**
+   * The table each contig of the last ``predict()`` was scored under, by FASTA
+   * index (== sequence_id). Empty when it was ``resolved_genetic_code()`` for
+   * all of them: always, unless ``config().genetic_code`` is
+   * ``kGeneticCodeContig``.
+   */
+  const std::vector<std::uint8_t> &contig_genetic_codes() const;
 
   /**
    * Check if pipeline is ready.

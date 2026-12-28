@@ -12,6 +12,17 @@
 
 namespace dgf {
 
+// PipelineConfig::genetic_code: an NCBI table for every contig, or detection.
+constexpr int kGeneticCodeFile = 0;    // one table per file
+constexpr int kGeneticCodeContig = -1; // one table per contig
+/// The tables that can be pinned.
+constexpr bool is_genetic_table(int code) {
+  return code == 4 || code == 11 || code == 25;
+}
+constexpr bool detects_genetic_code(int code) {
+  return code == kGeneticCodeFile || code == kGeneticCodeContig;
+}
+
 /**
  * Partial-gene calling method (edge-partial genes on contig ends). None = no
  * partial genes (every output byte-identical); On = the hexamer/GBM method of
@@ -67,17 +78,21 @@ struct PipelineConfig {
   // Parallelization settings
   int num_cpu_threads = 0; // 0 = auto (use OMP_NUM_THREADS or all cores)
 
-  // NCBI translation table for ORF extraction. ``0`` selects auto-detect:
-  // a GPU scan of the cleaned contigs (``dgf::classify_scan``; in
-  // ``predict_streaming``, ``dgf::classify_fasta`` on the whole file) picks
-  // 11 / 4 / 25 before the ORF finder runs. Pinning to 11, 4, or 25 skips
-  // that scan. Default 0 (auto), as in Python (``InferenceConfig.genetic_code
-  // = "auto"``).
-  // Python's auto extracts under set B, classifies (``classify_genome``, or
-  // ``classify_from_set_b_orfs`` for one N-free contig) and re-extracts under
-  // set A for table 11; here the resolved table drives ORFFinder directly.
-  // The auto-mode finder starts (and is warmed up) as table 11.
-  int genetic_code = 0;
+  // NCBI translation table for ORF extraction. The default,
+  // ``kGeneticCodeContig``, detects it (``dgf::classify_contigs``, a GPU scan
+  // before the ORF finder runs): one table for the file, except for the contigs
+  // with strong evidence of their own, which are scored under their own table.
+  // ``kGeneticCodeFile`` (0) keeps the file's table for every contig
+  // (``dgf::classify_scan``). Pinning to 11, 4 or 25 skips the scan. As in
+  // Python (``InferenceConfig.genetic_code``), which classifies from the same
+  // genome scan (from the set-B ORFs for one N-free contig) and re-extracts
+  // under set A for table 11; here the resolved table drives ORFFinder
+  // directly. The finder starts (and is warmed up) as table 11 when detecting.
+  int genetic_code = kGeneticCodeContig;
+  // With kGeneticCodeContig: score the contigs whose own evidence is unclear
+  // under tables 11 and 4 and keep the better one (codon_classifier.hpp,
+  // kTwoTable*).
+  bool two_table_scoring = false;
 
   // Post-processing: keep only the highest-scoring start per
   // (sequence, strand, frame, biological_stop) group. Biological stop =

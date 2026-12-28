@@ -133,6 +133,7 @@ struct Ctx {
   std::vector<dgf::GenePrediction>
   post_process(std::vector<dgf::GenePrediction> &preds,
                const std::vector<std::string> &contigs, int table,
+               const std::vector<std::uint8_t> &contig_tables,
                const std::vector<std::string> &names, int device);
 };
 

@@ -40,7 +40,8 @@ bool InferencePipeline::Impl::score_and_stream_partial(
       return false;
     max_id = std::max(max_id, fid);
   }
-  const size_t n_ids = static_cast<size_t>(max_id) + 1;
+  const size_t n_ids =
+      std::max(static_cast<size_t>(max_id) + 1, later_contigs_.size());
   static const std::string kEmpty;
   std::vector<const std::string *> seq_by_id(n_ids, nullptr);
   for (size_t l = 0; l < nseq; ++l) {
@@ -207,7 +208,8 @@ bool InferencePipeline::Impl::score_and_stream_partial(
         rows_of.open3_append(ob[l], ob[l + 1], preds);
   t_open3 = preds.size() - t_open3;
   for (size_t ci = 0; ci < n_ids; ++ci)
-    if (seq_by_id[ci] == &kEmpty)
+    if (seq_by_id[ci] == &kEmpty &&
+        !(ci < later_contigs_.size() && later_contigs_[ci]))
       cids.push_back(static_cast<int32_t>(ci));
   const double t_partial = now_ms();
   if (!cids.empty()) // the tail has the CPU to itself: all threads

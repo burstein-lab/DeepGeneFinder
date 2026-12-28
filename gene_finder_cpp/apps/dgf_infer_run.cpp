@@ -10,6 +10,7 @@
 #include <exception>
 #include <future>
 #include <iostream>
+#include <map>
 #include <memory>
 #include <mutex>
 #include <stdexcept>
@@ -49,8 +50,8 @@ void write_all(const Writers &writers,
 // --stats: one line per genome, once its files are written. `ms`: from the
 // start of its scoring to its files closed.
 void print_stats(Ctx &ctx, const GenomeJob &job, size_t contigs, int64_t bp,
-                 int table, const std::vector<dgf::GenePrediction> &preds,
-                 double ms) {
+                 int table, const std::vector<std::uint8_t> &contig_tables,
+                 const std::vector<dgf::GenePrediction> &preds, double ms) {
   size_t partial = 0;
   for (const auto &p : preds)
     partial += p.partial != 0;
@@ -59,7 +60,21 @@ void print_stats(Ctx &ctx, const GenomeJob &job, size_t contigs, int64_t bp,
             << "\toutput=" << protocol_field(job.output)
             << "\tcontigs=" << contigs << "\tbp=" << bp
             << "\tgenetic_code=" << table << "\tgenes=" << preds.size()
-            << "\tpartial_genes=" << partial << "\tms=" << ms << std::endl;
+            << "\tpartial_genes=" << partial << "\tms=" << ms;
+  if (ctx.config.genetic_code == dgf::kGeneticCodeContig) {
+    // the contigs scored under each table: 4:7,11:36670
+    std::map<int, size_t> n;
+    for (const std::uint8_t t : contig_tables)
+      ++n[t];
+    if (contig_tables.empty() && contigs > 0)
+      n[table] = contigs;
+    const char *sep = "\tcontig_tables=";
+    for (const auto &[t, k] : n) {
+      std::cout << sep << t << ":" << k;
+      sep = ",";
+    }
+  }
+  std::cout << std::endl;
 }
 
 } // namespace
@@ -126,6 +141,7 @@ void Ctx::adopt_pipeline_omp() const {
 std::vector<dgf::GenePrediction>
 Ctx::post_process(std::vector<dgf::GenePrediction> &preds,
                   const std::vector<std::string> &contigs, int table,
+                  const std::vector<std::uint8_t> &contig_tables,
                   const std::vector<std::string> &names, int device) {
   auto t0 = std::chrono::steady_clock::now();
   std::vector<dgf::GenePrediction> out;
@@ -133,7 +149,7 @@ Ctx::post_process(std::vector<dgf::GenePrediction> &preds,
   if (partial_on)
     out = dgf::partial::run(partial_prep, preds, contigs, table,
                             config.post_process, device, &st,
-                            partial_dump.get(), &names);
+                            partial_dump.get(), &names, contig_tables);
   else
     out = dgf::apply_post_processing(preds, config.post_process);
   stats.add_pp(ms_since(t0), &st);
@@ -352,7 +368,7 @@ void build_pipelines(Ctx &ctx, std::future<FastaInput> &fasta0) {
       ctx.inputs.resize(1);
       FastaInput &pre0 = ctx.inputs[0].emplace(fasta0.get());
       dgf::trace_mark("prefetch_joined");
-      // --genetic-code auto: classify it now too (same classifier, same
+      // --genetic-code file: classify it now too (same classifier, same
       // contigs -> the table the run would pick; the ORF finder is rebuilt
       // for it here instead of in the run).
       first->preclassify(pre0);
@@ -488,20 +504,22 @@ int run_serve(Ctx &ctx) {
         std::vector<std::string> contigs = pipeline.take_clean_sequences();
         if (ctx.partial_on) {
           ctx.stats.add_partial_pipeline(pipeline.stats());
-          preds =
-              ctx.post_process(preds, contigs, pipeline.resolved_genetic_code(),
-                               sequence_ids, ctx.pipe_dev[pi]);
+          preds = ctx.post_process(
+              preds, contigs, pipeline.resolved_genetic_code(),
+              pipeline.contig_genetic_codes(), sequence_ids, ctx.pipe_dev[pi]);
         } else if (ctx.config.post_process.any_enabled())
-          preds = ctx.post_process(preds, {}, 0, {}, -1);
+          preds = ctx.post_process(preds, {}, 0, {}, {}, -1);
         write_all(make_writers(job.output, fmt, ctx.cli, ctx.partial_on,
                                pipeline.resolved_genetic_code(),
+                               pipeline.contig_genetic_codes(),
                                [&] { return std::move(contigs); }),
                   preds, sequence_ids);
         ctx.stats.predictions += preds.size();
         const double ms = ms_since(t0);
         if (ctx.cli.stats)
           print_stats(ctx, job, n_contigs, n_bp,
-                      pipeline.resolved_genetic_code(), preds, ms);
+                      pipeline.resolved_genetic_code(),
+                      pipeline.contig_genetic_codes(), preds, ms);
         std::lock_guard<std::mutex> lk(ctx.log_mu);
         std::cout << "DONE\t" << protocol_field(job.output) << "\t"
                   << preds.size() << "\t" << ms << std::endl;
@@ -618,6 +636,7 @@ void run_worker(Ctx &ctx, dgf::InferencePipeline &pipeline,
     auto contigs = std::make_shared<std::vector<std::string>>(
         pipeline.take_clean_sequences());
     const int table = pipeline.resolved_genetic_code();
+    const std::vector<std::uint8_t> tables = pipeline.contig_genetic_codes();
     std::shared_ptr<dgf::partial::ContigProcessor> partial_proc;
     if (ctx.partial_on) {
       ctx.stats.add_partial_pipeline(pipeline.stats());
@@ -632,7 +651,7 @@ void run_worker(Ctx &ctx, dgf::InferencePipeline &pipeline,
     // nothing else needs the cleaned contigs: the per-gene FASTA writers
     // take them over.
     auto writers =
-        make_writers(job.output, fmt, cli, ctx.partial_on, table, [&] {
+        make_writers(job.output, fmt, cli, ctx.partial_on, table, tables, [&] {
           return !ctx.partial_on || partial_proc ? std::move(*contigs)
                                                  : *contigs;
         });
@@ -640,12 +659,13 @@ void run_worker(Ctx &ctx, dgf::InferencePipeline &pipeline,
         ctx.partial_on ? sequence_ids : std::vector<std::string>{};
     auto write = [writers = std::move(writers),
                   sequence_ids = std::move(sequence_ids), &ctx, job, t0,
-                  n_contigs, n_bp,
-                  table](std::vector<dgf::GenePrediction> &preds) {
+                  n_contigs, n_bp, table,
+                  tables](std::vector<dgf::GenePrediction> &preds) {
       ctx.stats.predictions += preds.size();
       write_all(writers, preds, sequence_ids);
       if (ctx.cli.stats)
-        print_stats(ctx, job, n_contigs, n_bp, table, preds, ms_since(t0));
+        print_stats(ctx, job, n_contigs, n_bp, table, tables, preds,
+                    ms_since(t0));
     };
     if (ctx.partial_on && partial_proc)
       worker.submit(
@@ -661,10 +681,10 @@ void run_worker(Ctx &ctx, dgf::InferencePipeline &pipeline,
     else if (ctx.partial_on)
       worker.submit(
           std::move(predictions),
-          [&ctx, contigs, table, names = std::move(names_for_partial),
+          [&ctx, contigs, table, tables, names = std::move(names_for_partial),
            dev = pipeline.config().device_id](
               std::vector<dgf::GenePrediction> &p) {
-            return ctx.post_process(p, *contigs, table, names, dev);
+            return ctx.post_process(p, *contigs, table, tables, names, dev);
           },
           std::move(write));
     else if (pp_done) // streamed: finish the re-ranked tail's rows
@@ -682,7 +702,7 @@ void run_worker(Ctx &ctx, dgf::InferencePipeline &pipeline,
       worker.submit(
           std::move(predictions),
           [&ctx](std::vector<dgf::GenePrediction> &p) {
-            return ctx.post_process(p, {}, 0, {}, -1);
+            return ctx.post_process(p, {}, 0, {}, {}, -1);
           },
           std::move(write));
     else
@@ -885,20 +905,21 @@ void run_sharded(Ctx &ctx, size_t gi, FastaInput &&input) {
   auto t0 = std::chrono::steady_clock::now();
   std::vector<std::string> names, clean;
   std::vector<int32_t> fidx;
-  int pre_table = 0; // classified during start-up (preclassify)
+  dgf::TableChoice tables{0, {}}; // classified during start-up (preclassify)
   size_t n_records = 0;
   {
     // the cleaned contigs; the raw records are released here
     FastaInput in = std::move(input);
-    pre_table = in.table;
+    tables = {in.table, std::move(in.contig_tables)};
     n_records = in.num_records;
     names = std::move(in.names);
     clean = std::move(in.clean);
     fidx = std::move(in.indices);
   }
   CHECK_CUDA(cudaSetDevice(ctx.pipe_dev[0]));
-  const int table =
-      pre_table > 0 ? pre_table : pipelines[0]->classify_table(clean);
+  if (tables.table <= 0)
+    tables = pipelines[0]->classify_tables(clean);
+  const int table = tables.table;
   // More shards than pipelines, handed out from a queue: the pipelines'
   // front ends (2-bit encode, ORF scan, canonical sort: CPU + small GPU
   // work) then overlap other pipelines' scoring instead of all running
@@ -962,11 +983,14 @@ void run_sharded(Ctx &ctx, size_t gi, FastaInput &&input) {
           for (int m; (m = next++) < M;) {
             std::vector<std::string> cs;
             std::vector<int32_t> ix;
+            dgf::TableChoice own{table, {}};
             for (size_t i : shard[m]) {
+              if (!tables.contig_tables.empty())
+                own.contig_tables.push_back(tables.contig_tables[i]);
               cs.push_back(std::move(clean[i]));
               ix.push_back(fidx[i]);
             }
-            part[m] = pipelines[k]->predict_clean(cs, ix, table);
+            part[m] = pipelines[k]->predict_clean(cs, ix, own);
             shard_stats[m] = pipelines[k]->stats();
             for (size_t j = 0; j < shard[m].size(); ++j) // keep for writers
               clean[shard[m][j]] = std::move(cs[j]);
@@ -1023,8 +1047,11 @@ void run_sharded(Ctx &ctx, size_t gi, FastaInput &&input) {
     for (size_t i = 0; i < clean.size(); ++i)
       partial_contigs[fidx[i]] = want_fasta ? clean[i] : std::move(clean[i]);
   }
+  std::vector<std::uint8_t> by_id(tables.contig_tables.size()); // FASTA index
+  for (size_t i = 0; i < by_id.size(); ++i)
+    by_id[fidx[i]] = tables.contig_tables[i];
   const Writers writers =
-      make_writers(job.output, fmt, cli, ctx.partial_on, table, [&] {
+      make_writers(job.output, fmt, cli, ctx.partial_on, table, by_id, [&] {
         std::vector<std::string> contigs(clean.size());
         for (size_t i = 0; i < clean.size(); ++i)
           contigs[fidx[i]] = std::move(clean[i]);
@@ -1034,16 +1061,16 @@ void run_sharded(Ctx &ctx, size_t gi, FastaInput &&input) {
   for (size_t i = 0; i < names.size(); ++i)
     sequence_ids[fidx[i]] = names[i];
   if (ctx.partial_on) {
-    predictions = ctx.post_process(predictions, partial_contigs, table,
+    predictions = ctx.post_process(predictions, partial_contigs, table, by_id,
                                    sequence_ids, ctx.pipe_dev[0]);
   } else if (ctx.config.post_process.any_enabled()) {
-    predictions = ctx.post_process(predictions, {}, 0, {}, -1);
+    predictions = ctx.post_process(predictions, {}, 0, {}, {}, -1);
   }
   write_all(writers, predictions, sequence_ids);
   ctx.stats.predictions += predictions.size();
   if (cli.stats)
     print_stats(ctx, job, n_records, static_cast<int64_t>(total_bp), table,
-                predictions, ms_since(t0));
+                by_id, predictions, ms_since(t0));
 }
 
 } // namespace dgf_infer

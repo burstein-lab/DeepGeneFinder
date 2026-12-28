@@ -6,7 +6,71 @@
 
 namespace dgf {
 
-int InferencePipeline::Impl::classify_staged(
+TableChoice InferencePipeline::Impl::classify_tables(
+    const std::vector<std::string> &clean_seqs,
+    const ClassifyStaging *staging) {
+  if (config_.genetic_code == kGeneticCodeContig) {
+    std::vector<size_t> unclear;
+    TableChoice tables =
+        dgf::classify_contigs(clean_seqs, dgf::ClassifyBackend::GPU,
+                              dgf::kCodonClassifierLongOrfCodons, staging,
+                              config_.two_table_scoring ? &unclear : nullptr);
+    if (unclear.empty())
+      return tables;
+    return score_two_tables(clean_seqs, unclear, std::move(tables));
+  }
+  if (config_.genetic_code == kGeneticCodeFile)
+    return {dgf::classify_scan(clean_seqs, dgf::ClassifyBackend::GPU,
+                               dgf::kCodonClassifierLongOrfCodons, staging)
+                .best_table,
+            {}};
+  return {config_.genetic_code, {}};
+}
+
+TableChoice InferencePipeline::Impl::score_two_tables(
+    const std::vector<std::string> &clean_seqs,
+    const std::vector<size_t> &unclear, TableChoice tables) {
+  DGF_NVTX_RANGE("two_table_scoring");
+  std::vector<std::string> seqs;
+  std::vector<int32_t> idx;
+  for (const size_t i : unclear) {
+    seqs.push_back(clean_seqs[i]);
+    idx.push_back(static_cast<int32_t>(idx.size()));
+  }
+  struct Restore { // a trial: the run's settings and counters stay as they were
+    Impl &im;
+    Stats stats;
+    bool partial, pps, pgs;
+    ~Restore() {
+      im.stats_ = stats;
+      im.config_.partial_enabled = partial;
+      im.pps_allow_ = pps;
+      im.pgs_allow_ = pgs;
+    }
+  } restore{*this, stats_, config_.partial_enabled, pps_allow_, pgs_allow_};
+  config_.partial_enabled = false;
+  pps_allow_ = pgs_allow_ = false;
+  const auto sums = [&](int table) {
+    ensure_table(table);
+    std::vector<GenePrediction> genes = process_batch(seqs, idx);
+    if (config_.post_process.any_enabled())
+      genes = dgf::apply_post_processing(genes, config_.post_process);
+    std::vector<double> sum(seqs.size(), 0.0);
+    for (const auto &g : genes)
+      sum[g.sequence_id] += static_cast<double>(g.score) * (g.stop - g.start);
+    return sum;
+  };
+  const std::vector<double> sum_4 = sums(4), sum_11 = sums(11);
+  std::vector<std::uint8_t> own(clean_seqs.size());
+  for (size_t i = 0; i < own.size(); ++i)
+    own[i] = static_cast<std::uint8_t>(tables.of(i));
+  for (size_t k = 0; k < unclear.size(); ++k)
+    if (dgf::two_table_switch(sum_11[k], sum_4[k]))
+      own[unclear[k]] = 4;
+  return dgf::table_choice(tables.table, std::move(own));
+}
+
+TableChoice InferencePipeline::Impl::classify_staged(
     const std::vector<std::string> &clean_seqs, int64_t total_bases) {
   // Upload staging: the N-mask buffers, sized for this genome now (the
   // encoder rewrites them right after classification).
@@ -16,21 +80,21 @@ int InferencePipeline::Impl::classify_staged(
       reinterpret_cast<char *>(h_n_mask_pinned_.data()),
       h_n_mask_pinned_.capacity(), reinterpret_cast<char *>(d_n_mask_.data()),
       d_n_mask_.capacity()};
-  return dgf::classify_scan(clean_seqs, dgf::ClassifyBackend::GPU,
-                            dgf::kCodonClassifierLongOrfCodons, &staging)
-      .best_table;
+  return classify_tables(clean_seqs, &staging);
 }
 
 void InferencePipeline::Impl::preclassify(FastaInput &in) {
   // Genome-sized inputs only: on large / many-contig ones (the streamed
   // shape) classifying in setup costs more wall than it takes off the run,
   // so they classify in predict().
-  if (config_.genetic_code != 0 || in.clean.empty() || stream_shape(in.clean))
-    return;
+  if (!detects_genetic_code(config_.genetic_code) || in.clean.empty() ||
+      stream_shape(in.clean) || config_.two_table_scoring)
+    return; // (two-table scoring is part of the run)
   CHECK_CUDA(cudaSetDevice(config_.device_id));
-  const int best = classify_staged(in.clean, in.total_bases);
-  ensure_table(best);
-  in.table = best;
+  TableChoice best = classify_staged(in.clean, in.total_bases);
+  ensure_table(best.table);
+  in.table = best.table;
+  in.contig_tables = std::move(best.contig_tables);
 }
 
 InferencePipeline::FastaInput
@@ -183,31 +247,34 @@ InferencePipeline::Impl::predict_input(FastaInput *pre,
   if (stage_prof)
     detail::prof_line("stage", "clean_sequences", in.clean_ms);
 
-  // Auto-detect translation table when config_.genetic_code == 0: classify the
-  // ALREADY-cleaned sequences (no redundant FASTA re-read/clean), then drive
-  // ORFFinder with the resolved table's stop set. clean_seqs is the same
+  // Auto-detect the translation table(s) (genetic_code file / contig): classify
+  // the ALREADY-cleaned sequences (no redundant FASTA re-read/clean), then
+  // drive ORFFinder with the resolved table's stop set. clean_seqs is the same
   // whitespace-stripped data classify_fasta would build, so the classification
   // is identical.
+  const bool detect = detects_genetic_code(config_.genetic_code);
+  TableChoice tables{resolved_genetic_code_, {}};
   if (clean_seqs.empty()) {
     // no records (an empty file, or no header): no genes, as in Python; the
     // table stays as it is (nothing to classify)
-  } else if (config_.genetic_code == 0 && pre && pre->table > 0) {
+  } else if (detect && pre && pre->table > 0) {
     // classified ahead of the run (preclassify)
-    ensure_table(pre->table);
+    tables = {pre->table, std::move(pre->contig_tables)};
+    ensure_table(tables.table);
     if (stage_prof)
       std::cerr << "[stage] classify 0 ms (table " << pre->table
                 << ", classified in setup)\n";
-  } else if (config_.genetic_code == 0) {
+  } else if (detect) {
     DGF_NVTX_RANGE("classify");
     auto stage_cls0 = std::chrono::high_resolution_clock::now();
-    const int best = classify_staged(clean_seqs, stats_.total_bases);
-    const bool rebuilt = ensure_table(best);
+    tables = classify_staged(clean_seqs, stats_.total_bases);
+    const bool rebuilt = ensure_table(tables.table);
     if (stage_prof)
       std::cerr << "[stage] classify "
                 << std::chrono::duration<double, std::milli>(
                        std::chrono::high_resolution_clock::now() - stage_cls0)
                        .count()
-                << " ms (table " << best
+                << " ms (table " << tables.table
                 << (rebuilt ? ", ORF finder rebuilt" : "") << ")\n";
   }
 
@@ -227,7 +294,7 @@ InferencePipeline::Impl::predict_input(FastaInput *pre,
   pgs_allow_ = stream_ok;
   std::vector<GenePrediction> predictions;
   try {
-    predictions = process_batch(clean_seqs, seq_indices);
+    predictions = process_by_table(clean_seqs, seq_indices, tables);
   } catch (...) {
     pps_allow_ = false;
     pgs_allow_ = true;
@@ -289,22 +356,144 @@ InferencePipeline::Impl::predict_input(FastaInput *pre,
 
 int InferencePipeline::Impl::classify_table(
     const std::vector<std::string> &clean_seqs) {
-  if (config_.genetic_code != 0)
+  if (!detects_genetic_code(config_.genetic_code))
     return config_.genetic_code;
   return dgf::classify_scan(clean_seqs, dgf::ClassifyBackend::GPU).best_table;
+}
+
+std::vector<GenePrediction> InferencePipeline::Impl::process_by_table(
+    std::vector<std::string> &sequences,
+    const std::vector<int32_t> &seq_indices, const TableChoice &tables) {
+  contig_genetic_codes_.clear();
+  if (tables.contig_tables.empty()) {
+    ensure_table(tables.table);
+    return process_batch(sequences, seq_indices);
+  }
+  const size_t n = sequences.size();
+  int32_t max_id = -1;
+  for (const int32_t id : seq_indices)
+    max_id = std::max(max_id, id);
+  const size_t n_ids = static_cast<size_t>(max_id + 1);
+  contig_genetic_codes_.assign(n_ids, static_cast<uint8_t>(tables.table));
+  // the file's table first: its batch is the large one, and the one streamed
+  std::vector<int> order{tables.table};
+  for (size_t i = 0; i < n; ++i) {
+    contig_genetic_codes_[seq_indices[i]] = tables.contig_tables[i];
+    if (std::find(order.begin(), order.end(), tables.contig_tables[i]) ==
+        order.end())
+      order.push_back(tables.contig_tables[i]);
+  }
+
+  struct Restore { // on every exit path
+    Impl &im;
+    bool pps, pgs;
+    ~Restore() {
+      im.later_contigs_.clear();
+      im.pps_allow_ = pps;
+      im.pgs_allow_ = pgs;
+    }
+  } restore{*this, pps_allow_, pgs_allow_};
+  std::vector<GenePrediction> rows;
+  std::vector<uint8_t> raw; // per row, once the first batch was streamed
+  std::unique_ptr<partial::ContigProcessor> proc;
+  bool first = true, streamed = false;
+  for (const int table : order) {
+    std::vector<size_t> at;
+    for (size_t i = 0; i < n; ++i)
+      if (tables.contig_tables[i] == table)
+        at.push_back(i);
+    if (at.empty())
+      continue;
+    std::vector<std::string> seqs(at.size());
+    std::vector<int32_t> idx(at.size());
+    for (size_t k = 0; k < at.size(); ++k) {
+      seqs[k] = std::move(sequences[at[k]]);
+      idx[k] = seq_indices[at[k]];
+    }
+    if (first) {
+      later_contigs_.assign(n_ids, 1);
+      for (const int32_t id : idx)
+        later_contigs_[id] = 0;
+    }
+    ensure_table(table);
+    std::vector<GenePrediction> part = process_batch(seqs, idx);
+    if (first) {
+      proc = std::move(partial_proc_);
+      if (proc)
+        proc->set_contig_tables(contig_genetic_codes_);
+      streamed = pp_applied_;
+      if (streamed) {
+        raw = std::move(pp_raw_);
+        raw.resize(part.size(), 0); // (empty: every row is finished)
+      }
+      rows = std::move(part);
+      pps_allow_ = pgs_allow_ = false; // one streamed batch per run
+      first = false;
+    } else if (proc) {
+      std::vector<const std::string *> seq_by_id(n_ids, nullptr);
+      for (size_t k = 0; k < idx.size(); ++k)
+        seq_by_id[idx[k]] = &seqs[k];
+      proc->process(idx, part, seq_by_id);
+    } else {
+      rows.insert(rows.end(), part.begin(), part.end());
+      if (streamed)
+        raw.resize(rows.size(), 1);
+    }
+    for (size_t k = 0; k < at.size(); ++k)
+      sequences[at[k]] = std::move(seqs[k]);
+  }
+  ensure_table(tables.table);
+  partial_proc_ = std::move(proc);
+
+  // Stable counting sort on the contig: each contig's rows come from one
+  // batch, in that batch's order.
+  std::vector<size_t> slot(n_ids + 1, 0);
+  for (const auto &g : rows)
+    ++slot[g.sequence_id + 1];
+  for (size_t i = 0; i < n_ids; ++i)
+    slot[i + 1] += slot[i];
+  std::vector<GenePrediction> out(rows.size());
+  std::vector<uint8_t> out_raw(raw.size());
+  for (size_t r = 0; r < rows.size(); ++r) {
+    const size_t to = slot[rows[r].sequence_id]++;
+    out[to] = rows[r];
+    if (streamed)
+      out_raw[to] = raw[r];
+  }
+  if (streamed)
+    pp_raw_ = std::move(out_raw);
+  return out;
 }
 
 std::vector<GenePrediction> InferencePipeline::Impl::predict_clean(
     const std::vector<std::string> &clean_seqs,
     const std::vector<int32_t> &fasta_index, int table) {
+  return score_clean(clean_seqs, [&] {
+    ensure_table(table);
+    contig_genetic_codes_.clear();
+    return process_batch(clean_seqs, fasta_index);
+  });
+}
+
+std::vector<GenePrediction>
+InferencePipeline::Impl::predict_clean(std::vector<std::string> &clean_seqs,
+                                       const std::vector<int32_t> &fasta_index,
+                                       const TableChoice &tables) {
+  return score_clean(clean_seqs, [&] {
+    return process_by_table(clean_seqs, fasta_index, tables);
+  });
+}
+
+std::vector<GenePrediction> InferencePipeline::Impl::score_clean(
+    const std::vector<std::string> &clean_seqs,
+    const std::function<std::vector<GenePrediction>()> &score) {
   adopt_cpu_threads();
   stats_ = Stats{};
   auto t0 = std::chrono::high_resolution_clock::now();
-  ensure_table(table);
   stats_.num_sequences = clean_seqs.size();
   for (const auto &s : clean_seqs)
     stats_.total_bases += s.size();
-  auto preds = process_batch(clean_seqs, fasta_index);
+  auto preds = score();
   stats_.total_time_ms = std::chrono::duration<double, std::milli>(
                              std::chrono::high_resolution_clock::now() - t0)
                              .count();
@@ -325,13 +514,22 @@ void InferencePipeline::Impl::predict_streaming(
   stats_ = Stats{};
   sequence_names_.clear();
 
-  // genetic_code 0 (auto): classify the whole file first, as predict() does
-  // (one table per input; classify_fasta reads and cleans it the same way),
-  // then score every batch under that table.
-  if (config_.genetic_code == 0) {
+  // genetic_code file / contig: classify the whole file first, as predict()
+  // does (classify_fasta reads and cleans it the same way), then score every
+  // batch under its table(s).
+  TableChoice tables{resolved_genetic_code_, {}};
+  if (config_.genetic_code == kGeneticCodeFile) {
     CHECK_CUDA(cudaSetDevice(config_.device_id));
-    ensure_table(dgf::classify_fasta(fasta_path).best_table);
+    tables.table = dgf::classify_fasta(fasta_path).best_table;
+  } else if (config_.genetic_code == kGeneticCodeContig) {
+    CHECK_CUDA(cudaSetDevice(config_.device_id));
+    std::vector<std::string> all;
+    FastaReader(fasta_path).for_each([&](const FastaReader::Sequence &rec) {
+      all.push_back(rec.clean_sequence());
+    });
+    tables = classify_tables(all, nullptr);
   }
+  size_t n_done = 0; // records of the earlier batches
 
   FastaReader reader(fasta_path);
 
@@ -350,13 +548,20 @@ void InferencePipeline::Impl::predict_streaming(
 
         stats_.num_sequences += batch.size();
 
-        auto predictions = process_batch(clean_seqs, seq_indices);
+        TableChoice own{tables.table, {}};
+        if (!tables.contig_tables.empty())
+          own.contig_tables.assign(tables.contig_tables.begin() + n_done,
+                                   tables.contig_tables.begin() + n_done +
+                                       clean_seqs.size());
+        n_done += clean_seqs.size();
+        auto predictions = process_by_table(clean_seqs, seq_indices, own);
         if (!predictions.empty()) {
           callback(predictions);
         }
       },
       sequences_per_batch);
 
+  contig_genetic_codes_ = std::move(tables.contig_tables);
   finish_stats(total_start);
 }
 

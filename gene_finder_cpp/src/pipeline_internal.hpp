@@ -59,6 +59,23 @@ public:
   std::vector<GenePrediction>
   predict_clean(const std::vector<std::string> &clean_seqs,
                 const std::vector<int32_t> &fasta_index, int table);
+  // config_.genetic_code's table(s) for the cleaned contigs.
+  TableChoice classify_tables(const std::vector<std::string> &clean_seqs,
+                              const ClassifyStaging *staging);
+  // Two-table scoring: `tables` with the `unclear` contigs that score better
+  // under table 4 switched to it (complete genes only, also with
+  // --partial-genes).
+  TableChoice score_two_tables(const std::vector<std::string> &clean_seqs,
+                               const std::vector<size_t> &unclear,
+                               TableChoice tables);
+  std::vector<GenePrediction>
+  predict_clean(std::vector<std::string> &clean_seqs,
+                const std::vector<int32_t> &fasta_index,
+                const TableChoice &tables);
+  // The two predict_clean()s around `score`: fresh stats, timed.
+  std::vector<GenePrediction>
+  score_clean(const std::vector<std::string> &clean_seqs,
+              const std::function<std::vector<GenePrediction>()> &score);
   std::vector<GenePrediction> predict(const std::string &fasta_path,
                                       bool apply_post_processing);
   void preclassify(FastaInput &input);
@@ -80,6 +97,12 @@ public:
   Stats stats_{}; // value-initialized: read by stats() before any run
   std::vector<std::string> sequence_names_;
   int resolved_genetic_code_ = 11;
+  // The last run's table per FASTA index (empty: resolved_genetic_code_).
+  std::vector<std::uint8_t> contig_genetic_codes_;
+  // By FASTA index: 1 = scored in a later batch of this run, under another
+  // table (process_by_table); the partial-gene stream leaves these contigs to
+  // it. Empty otherwise.
+  std::vector<std::uint8_t> later_contigs_;
   std::vector<std::string> last_clean_seqs_; // take_clean_sequences()
   // The last predict()'s cleaned contigs when not kept, freed on a helper
   // (joined by the next predict() and by the destructor: a std::async future)
@@ -217,10 +240,10 @@ public:
   // mask alone (a batch with a masked byte).
   void reserve_host_mask(size_t n);
   void reserve_dev_mask(size_t n);
-  // --genetic-code auto: the classifier on cleaned contigs, staged through the
-  // N-mask buffers (predict() and preclassify()); returns the NCBI table.
-  int classify_staged(const std::vector<std::string> &clean_seqs,
-                      int64_t total_bases);
+  // --genetic-code file: the classifier on cleaned contigs, staged through the
+  // N-mask buffers (predict() and preclassify()); returns the NCBI table(s).
+  TableChoice classify_staged(const std::vector<std::string> &clean_seqs,
+                              int64_t total_bases);
   // Grow the 2-bit sequence + offsets staging (device + pinned host).
   void reserve_seq_staging(size_t packed_bytes, size_t offsets_bytes);
 
@@ -243,6 +266,13 @@ public:
   std::vector<GenePrediction>
   process_batch(const std::vector<std::string> &sequences,
                 const std::vector<int32_t> &seq_indices);
+  // process_batch per genetic code: one batch for the contigs of each table
+  // (one in all when they share it), the rows merged in contig order. Ends
+  // with resolved_genetic_code_ == tables.table and contig_genetic_codes_ set.
+  std::vector<GenePrediction>
+  process_by_table(std::vector<std::string> &sequences,
+                   const std::vector<int32_t> &seq_indices,
+                   const TableChoice &tables);
   // One run of process_batch (total length <= INT32_MAX).
   std::vector<GenePrediction>
   process_batch_one(const std::vector<std::string> &sequences,

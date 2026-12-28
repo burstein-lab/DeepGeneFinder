@@ -112,7 +112,10 @@ def engine_flags(cfg_kwargs: dict, engine: dict):
             if value == (not (setting["wis_enabled"] and not setting["keep_argmax_with_wis"])):
                 continue  # what InferenceConfig derives from the WIS settings, which map to flags
         if key == "genetic_code":
-            flags += ["--genetic-code", str(value)]
+            # "auto" is "file" for dgf_infer too, also for one from before 0.3.0
+            flags += ["--genetic-code", "auto" if value == "file" else str(value)]
+        elif key == "two_table_scoring" and value:
+            flags.append("--two-table-scoring")
         elif key == "orf_valid_length" and value is not None:
             flags += ["-m", str(int(value[0])), "-M", str(int(value[1]))]
         elif key == "threshold":
@@ -367,6 +370,7 @@ def summary_row(source_file: str, rec: dict, partial_on: bool) -> dict:
         "genes": rec["genes"],
         "partial_genes": rec["partial_genes"] if partial_on else None,
         "genetic_code": rec["genetic_code"] if rec["contigs"] else None,
+        "contig_tables": rec.get("contig_tables"),
         "seconds": round(float(rec["ms"]) / 1000, 3),
     }
 
@@ -611,6 +615,7 @@ def run(
         done: dict[int, dict] = {}
         next_i = 0
         first_start = last_done = None
+        per_contig = "--genetic-code" not in choice.flags  # the default (contig), which --stats reports
         with _stop_on_signals(), open(os.path.join(work, "stderr.txt"), "w+") as err, _abort_on_error(sink):
             env = {**os.environ, "CUDA_DEVICE_ORDER": "PCI_BUS_ID"}  # nvidia-smi's order, as the engine was chosen
             proc = subprocess.Popen(cmd, stdout=subprocess.PIPE, stderr=err, text=True, bufsize=1, env=env)
@@ -627,6 +632,12 @@ def run(
                                 logger.info(line.rstrip())
                             continue
                         rec = parse_stats(line)
+                        if per_contig and rec["contigs"] and "contig_tables" not in rec:
+                            per_contig = False  # said once
+                            logger.warning(
+                                f"{choice.dgf_infer} is older than this gene_finder and used one genetic code per file "
+                                "(--genetic-code file); rebuild it for one per contig"
+                            )
                         i = index_of[rec["output"]]
                         now = time.monotonic()
                         start = now - float(rec["ms"]) / 1000

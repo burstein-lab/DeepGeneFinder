@@ -101,10 +101,12 @@ void check_extra_paths(const std::string &output, const CliOptions &cli);
 // and the per-gene FASTA ones. `contigs()` (the cleaned contigs by FASTA
 // index, owned by the writers) is called only when a per-gene FASTA is
 // written, before any output file is opened; `table` is the NCBI table the
-// proteins are translated with.
+// proteins are translated with, `contig_tables` the one of each contig when
+// they differ (InferencePipeline::contig_genetic_codes).
 std::vector<std::shared_ptr<dgf::OutputWriter>>
 make_writers(const std::string &output, dgf::OutputFormat fmt,
              const CliOptions &cli, bool partial, int table,
+             const std::vector<std::uint8_t> &contig_tables,
              const std::function<std::vector<std::string>()> &contigs);
 
 // Exit (dgf_infer_teardown.cpp).

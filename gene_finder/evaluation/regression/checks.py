@@ -272,7 +272,7 @@ def check_gcode_cpp(ctx: Context, name: str, backend: str) -> CheckResult:
 
 
 def check_gcode_python(ctx: Context, name: str) -> CheckResult:
-    """``gene_finder.codon_table.classify_fasta`` (``identify-table``; ``predict --genetic-code auto`` on
+    """``gene_finder.codon_table.classify_fasta`` (``identify-table``; ``predict --genetic-code file`` on
     multi-contig / N-containing input)."""
     from gene_finder.codon_table.classifier import classify_fasta
 

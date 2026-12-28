@@ -13,10 +13,11 @@ Other prokaryotic tables are not supported.
 
 ## Automatic detection (the default)
 
-Both backends detect the table before they look for genes (`predict --genetic-code auto`, `dgf_infer
---genetic-code 0`; both defaults). The detector uses only the sequence, needs no model, and takes well under a
-second per genome. The table it picks is used for ORF extraction, for the re-ranker and for translation (`table=` in
-the `.faa` headers). Python and C++ pick the same table.
+Both backends detect the table before they look for genes (`--genetic-code contig`, the default of `predict` and
+`dgf_infer`): one table for the file, then a table of its own for each contig with strong evidence (below). The
+detector uses only the sequence, needs no model, and takes well under a second per genome. The table it picks is used
+for ORF extraction, for the re-ranker and for translation (`table=` in the `.faa` headers). Python and C++ pick the
+same table.
 
 It compares long ORFs with and without TGA as a stop, and when that points to table 4 or 25, a TGA read-through
 test checks whether the sequence on both sides of each internal TGA reads as one gene.
@@ -24,6 +25,31 @@ test checks whether the sequence on both sides of each internal TGA reads as one
 Table 25 is the weak spot. Some GenBank MAGs labelled table 25 read TGA as a stop and get table 11, and a table-4
 genome can get table 25 or the reverse: the two have the same stop codons, so the same genes, and differ only in TGA's
 amino acid in the `.faa`. Pin `--genetic-code 25` for SR1 / Gracilibacteria.
+
+## One table per contig
+
+With one table per file, a recoded contig of a metagenome would be read with the table of the majority. So a contig
+gets its own table when that contig alone gives strong evidence: at least 1,000 codons in ORFs of 300 codons or more,
+and odds of 1000 to 1 in the TGA read-through test. All other contigs keep the file's table. `table=` in the `.faa` headers is the contig's own.
+
+- **Short contigs** (under about 5 kb) mostly keep the file's table: they rarely hold enough evidence.
+- **GC-rich contigs** (GC above 50 %) of a table-11 file always keep table 11: long GC-rich frames that are not genes
+  imitate read-through. Pin the table for a GC-rich recoded genome.
+- **Table 4 or 25:** a contig that switches gets table 4 (the genes are the same; only TGA's amino acid in the `.faa`
+  differs).
+- `--genetic-code file` keeps the file's table for every contig. A file where every contig uses the same table gives
+  the same calls either way.
+
+### Short recoded contigs: `--two-table-scoring`
+
+Off by default. The contigs of a table-11 file whose read-through test leans towards table 4 without being conclusive
+(GC up to 50 %, at least one ORF of 300 codons) are scored under both tables, and get table 4 when that raises the
+summed score x length of their genes by at least half.
+
+It finds more short recoded contigs, and also moves some table-11 contigs by mistake. Use it when you expect recoded
+genomes (Mollicutes, SR1 / Gracilibacteria) in short contigs, not by default.
+
+`--run-summary` (`contig_tables`) and `dgf_infer --stats` report the contigs per table.
 
 ## When to pin the table
 
@@ -34,10 +60,10 @@ gene-finder predict mag.fasta --genetic-code 25 -o results/
 ```
 
 - **Gracilibacteria / SR1:** pin `--genetic-code 25` (the detector misses some MAGs, above).
-- **Mycoplasma / Spiroplasma:** `auto` works; pin `--genetic-code 4` to be sure the `.faa` translates TGA as Trp.
+- **Mycoplasma / Spiroplasma:** the detection works; pin `--genetic-code 4` to be sure the `.faa` translates TGA as Trp.
 - **Many genomes of a known table-11 lineage:** `--genetic-code 11` skips the detection pass.
 
-The C++ engine takes the same values (`dgf_infer --genetic-code 11|4|25`; `0` = auto).
+The C++ engine takes the same values (`dgf_infer --genetic-code contig|file|11|4|25`; `0` = file).
 
 ## Checking a genome: `identify-table`
 
@@ -46,7 +72,7 @@ gene-finder identify-table genome.fasta          # human-readable
 gene-finder identify-table genome.fasta --json   # machine-readable
 ```
 
-It prints the table `auto` would pick, the long-ORF statistics behind it and, when the read-through test ran, its
+It prints the table the detection picks for the file, the long-ORF statistics behind it and, when the read-through test ran, its
 counts and log-likelihood ratio (`--json`: `method` is `rule` or `readthrough`). It needs no model and no GPU.
 Options: [CLI reference](CLI-Reference.md#identify-table).
 
@@ -65,5 +91,6 @@ TGA read-through: 1150/1574 internal TGAs continue the gene; LLR 1024.8 (decisio
 
 ## Multi-genome inputs
 
-The detector picks **one table per input FASTA** (all records pooled). Do not mix genomes of different codes in one
-FASTA: annotate them as separate files, or pin the table. `predict` on a directory detects each file separately.
+The detector starts from **one table per input FASTA** (all records pooled) and changes it for the contigs with strong
+evidence. Short recoded contigs keep the file's table, so annotate genomes of different codes as separate files when
+you can. `predict` on a directory detects each file separately.

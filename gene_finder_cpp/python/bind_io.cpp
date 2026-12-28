@@ -61,9 +61,11 @@ void bind_io(py::module_ &m) {
          const std::string &output_path,
          const std::vector<std::string> &sequence_ids,
          std::vector<std::string> sequences, int genetic_code, int line_width,
-         std::vector<std::string> file_stems) {
+         std::vector<std::string> file_stems,
+         std::vector<std::uint8_t> contig_tables) {
         dgf::FaaWriter writer(output_path, std::move(sequences), genetic_code,
                               line_width);
+        writer.set_contig_tables(std::move(contig_tables));
         writer.set_file_stems(std::move(file_stems));
         writer.write(predictions, sequence_ids);
         writer.close();
@@ -73,9 +75,11 @@ void bind_io(py::module_ &m) {
       py::arg("sequences") = std::vector<std::string>(),
       py::arg("genetic_code") = 11, py::arg("line_width") = 60,
       py::arg("file_stems") = std::vector<std::string>(),
+      py::arg("contig_tables") = std::vector<std::uint8_t>(),
       py::call_guard<py::gil_scoped_release>(),
       "Write the predicted proteins as FASTA. `sequences` holds the "
       "forward-strand contigs indexed by GenePrediction.sequence_id; "
+      "`contig_tables` (one per record) replaces `genetic_code`; "
       "`file_stems` (one per record) marks a pooled multi-file output "
       "({stem}|{contig}_{rank} ids).");
 

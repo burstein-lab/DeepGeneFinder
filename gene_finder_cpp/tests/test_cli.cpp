@@ -77,7 +77,7 @@ TEST(CliParse, SingleGenomeDefaults) {
   EXPECT_EQ(p.jobs[0].output, "out.gff3");
   EXPECT_EQ(p.model, "e.singlepass.json");
   EXPECT_EQ(p.cli.n_pipelines, 1);
-  EXPECT_EQ(p.config.genetic_code, 0);
+  EXPECT_EQ(p.config.genetic_code, dgf::kGeneticCodeContig);
   EXPECT_TRUE(p.config.post_process.wis_enabled);
   EXPECT_EQ(p.config.post_process.wis_overlap_budget, 60);
   EXPECT_EQ(p.config.min_orf_len, 90);
@@ -149,12 +149,43 @@ TEST(CliParse, FormatList) {
     EXPECT_EQ(parse({"-f", bad, "g.fa", "e", "o"}).rc, 1) << bad;
 }
 
+TEST(CliParse, GeneticCode) {
+  for (const auto &[text, code] :
+       std::vector<std::pair<std::string, int>>{{"contig", -1},
+                                                {"file", 0},
+                                                {"auto", 0},
+                                                {"0", 0},
+                                                {"4", 4},
+                                                {"11", 11},
+                                                {"25", 25}}) {
+    const auto p = parse({"--genetic-code", text, "g", "e", "o"});
+    ASSERT_EQ(p.rc, -1) << text;
+    EXPECT_EQ(p.config.genetic_code, code) << text;
+  }
+}
+
+TEST(CliParse, TwoTableScoringNeedsContig) {
+  EXPECT_FALSE(parse({"--genetic-code", "contig", "g", "e", "o"})
+                   .config.two_table_scoring);
+  const auto p =
+      parse({"--two-table-scoring", "--genetic-code", "contig", "g", "e", "o"});
+  ASSERT_EQ(p.rc, -1);
+  EXPECT_TRUE(p.config.two_table_scoring);
+  for (const char *code : {"file", "auto", "11", "4", "25"})
+    EXPECT_EQ(
+        parse({"--two-table-scoring", "--genetic-code", code, "g", "e", "o"})
+            .rc,
+        1)
+        << code;
+}
+
 TEST(CliParse, BadValuesExitOne) {
   for (const std::vector<std::string> &bad :
        std::vector<std::vector<std::string>>{
            {"-m", "2k", "g", "e", "o"},
            {"--genetic-code", "11x", "g", "e", "o"},
            {"--genetic-code", "5", "g", "e", "o"},
+           {"--genetic-code", "-1", "g", "e", "o"},
            {"--pipelines", "0", "g", "e", "o"},
            {"--pipelines", "-2", "g", "e", "o"},
            {"--wis-weight", "foo", "g", "e", "o"},

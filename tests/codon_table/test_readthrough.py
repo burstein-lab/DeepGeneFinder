@@ -235,7 +235,7 @@ class TestReadthroughDecision(unittest.TestCase):
         self.assertLess(filtered.n_long_t4_25_set, scan.n_long_t4_25_set)
 
     def _pipeline_classifier_inputs(self, records_list):
-        """Run score_candidates (auto mode, scoring mocked) on each record set; yield (records, the one
+        """Run score_candidates (file mode, scoring mocked) on each record set; yield (records, the one
         ClassifierResult the pipeline computed, the pipeline)."""
         from unittest import mock
 
@@ -243,7 +243,7 @@ class TestReadthroughDecision(unittest.TestCase):
         from gene_finder.inference.inference_config import InferenceConfig
 
         pipe = P.GenePredictionPipeline.__new__(P.GenePredictionPipeline)
-        pipe.cfg = InferenceConfig(genetic_code="auto", tqdm_bar=False)
+        pipe.cfg = InferenceConfig(genetic_code="file", tqdm_bar=False)
         pipe.device_id = 0
         pipe.model = None
         pipe._score_single_pass = lambda *a, **k: "scored"

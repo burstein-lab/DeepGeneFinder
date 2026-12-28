@@ -13,10 +13,12 @@ import torch
 from tqdm import tqdm
 
 from gene_finder.codon_table import (
+    classify_contigs,
     classify_from_set_b_orfs,
     classify_genome,
     start_set_for,
     stop_set_for,
+    two_table_switch,
 )
 from gene_finder.inference.checkpoint_loader import load_checkpoint, load_model, model_params
 from gene_finder.inference.export.fuse_bn import fuse_bn_recursively
@@ -25,7 +27,7 @@ from gene_finder.preprocess.orf_api import ORFFinder
 
 from ._orf_helpers import _HAS_CUPY, BACKEND_LABEL, apply_top_k_longest, cp, process_strand_orfs
 from .fasta_io import load_sequences_from_fasta
-from .inference_config import InferenceConfig
+from .inference_config import DETECT_GENETIC_CODE, InferenceConfig
 from .prediction_output import PredictionOutput
 
 logger = logging.getLogger(__name__)
@@ -50,7 +52,7 @@ DEFAULT_SCORE_THRESHOLD = 0.5
 class GenePredictionPipeline:
     """Gene-prediction inference pipeline (what ``gene-finder predict`` runs).
 
-    Steps: genetic-code detection (``genetic_code="auto"``: NCBI table 11 / 4 / 25) -> ORF extraction ->
+    Steps: genetic-code detection (``genetic_code="contig"``: NCBI table 11 / 4 / 25) -> ORF extraction ->
     single-pass neural scoring -> per-stop argmax (best start per stop) -> re-ranker (gradient-boosted, contigs >= ``auto_gbm_min_len`` by default; ``gbm_reranker_enabled``)
     -> weighted-interval scheduling (overlap resolution) -> length-bin thresholds -> optional partial genes at
     contig edges (``partial_genes``). Thresholds, re-ranker and partial-gene assets are loaded from the files next
@@ -116,14 +118,20 @@ class GenePredictionPipeline:
     def resolved_genetic_code(self) -> int:
         """NCBI translation table actually used by the last ``predict()``/``score_candidates()``.
 
-        Equals the classifier's pick in ``genetic_code="auto"`` mode and the pinned table
+        Equals the classifier's pick in ``genetic_code="file"`` / ``"contig"`` mode and the pinned table
         otherwise (11 if auto-mode has not run yet). Mirrors the C++
         ``InferencePipeline::resolved_genetic_code()``; protein output needs it to translate TGA.
         """
         predicted = getattr(self, "predicted_genetic_code", None)
         if predicted is not None:
             return int(predicted)
-        return 11 if self.cfg.genetic_code == "auto" else int(self.cfg.genetic_code)
+        return 11 if self.cfg.genetic_code in DETECT_GENETIC_CODE else int(self.cfg.genetic_code)
+
+    def contig_table(self, index: int) -> int:
+        """The table contig ``index`` of the last run was scored under: ``resolved_genetic_code``, except for the
+        contigs ``genetic_code="contig"`` gave a table of their own."""
+        tables = getattr(self, "contig_genetic_codes", None)
+        return self.resolved_genetic_code if tables is None else int(tables[index])
 
     def _load_threshold_sidecar(self):
         """Load the checkpoint's tuned length thresholds (``<ckpt stem>.thresholds.json``) when the caller left the
@@ -217,7 +225,15 @@ class GenePredictionPipeline:
         a row was not scored)``."""
         from gene_finder.inference.post_processing.partial_genes.candidates import open3_orf_data
 
-        rows = open3_orf_data(sequences, table)
+        if np.ndim(table):  # one per contig: each table's contigs, back in contig order
+            parts = []
+            for t in np.unique(table).tolist():
+                part = open3_orf_data([s if u == t else "" for s, u in zip(sequences, table)], t)
+                parts.append(np.asarray(part).reshape(-1, 4))
+            rows = np.concatenate(parts)
+            rows = rows[np.argsort(rows[:, 0], kind="stable")]
+        else:
+            rows = open3_orf_data(sequences, table)
         scores = np.full(len(rows), np.nan)
         if not len(rows):
             return rows, scores
@@ -277,7 +293,6 @@ class GenePredictionPipeline:
         )
         new = nn_score.copy()
         reranked = self._reranked_contigs(sequences)
-        table = self.resolved_genetic_code  # the coding table trains on this table's ORFs (as the C++ re-ranker)
         # Rows grouped by contig with one stable argsort: each group keeps its rows in input order, exactly the
         # rows (and order) a per-contig boolean mask would select.
         order = np.argsort(seqids, kind="stable")
@@ -288,7 +303,8 @@ class GenePredictionPipeline:
             if not reranked[int(sid)]:
                 continue
             coords = np.column_stack([pos[m, 0], pos[m, 1], strands[m]]).astype(np.int64)
-            new[m] = self.reranker.rescore(coords, nn_score[m], seq, self.device, table=table)
+            # the coding table trains on the ORFs of the contig's own table (as the C++ re-ranker)
+            new[m] = self.reranker.rescore(coords, nn_score[m], seq, self.device, table=self.contig_table(int(sid)))
         eps = 1e-6
         new = np.clip(new, eps, 1.0 - eps)
         logits = torch.zeros((len(new), 2), dtype=torch.float32, device=output.logits.device)
@@ -370,7 +386,7 @@ class GenePredictionPipeline:
         """Extract all ORFs in a memory-efficient manner.
 
         ``table`` pins the NCBI table whose stop set drives ORFFinder; ``None`` uses the configured
-        ``genetic_code``. When that is ``"auto"`` we drive ORFFinder with the *set-B* stop codons
+        ``genetic_code``. When that is ``"file"`` or ``"contig"`` we drive ORFFinder with the *set-B* stop codons
         ``{TAA, TAG}`` (tables 4/25) - the classifier input; ``score_candidates`` then re-extracts
         under set A if it picks table 11.
         """
@@ -380,7 +396,8 @@ class GenePredictionPipeline:
 
         # Resolve stop and start codons from the requested / configured genetic code.
         if table is None:
-            table = 4 if self.cfg.genetic_code == "auto" else int(self.cfg.genetic_code)  # 4: {TAA, TAG} == set B
+            detect = self.cfg.genetic_code in DETECT_GENETIC_CODE
+            table = 4 if detect else int(self.cfg.genetic_code)  # 4: {TAA, TAG} == set B
         stop_codons = stop_set_for(int(table))
         start_codons = start_set_for(int(table))
 
@@ -488,6 +505,7 @@ class GenePredictionPipeline:
         start_time = time.time()
         _progress(0.0, "Loading FASTA...")
         self.predicted_genetic_code = None  # an empty FASTA returns before scoring: drop the previous file's table
+        self.contig_genetic_codes = None
         sequences, sequence_names = load_sequences_from_fasta(fasta_path)
         self.last_input_bp = sum(map(len, sequences))  # predict's summary (Mbp/s) and --run-summary
         self.last_input_contigs = len(sequences)
@@ -501,7 +519,7 @@ class GenePredictionPipeline:
 
         # ORF EXTRACTION + NEURAL SCORING - delegated to the shared scoring core.
         scored = self.score_candidates(sequences, progress_callback=_progress)
-        final_logits, final_positions, final_sequence_ids, final_strands, final_frames, total_samples = scored
+        final_logits, final_positions = scored[:2]
 
         if final_logits is None or len(final_positions) == 0:
             if getattr(self, "partial_caller", None) is not None:  # no complete candidate; partial genes still possible
@@ -516,6 +534,39 @@ class GenePredictionPipeline:
         if self.cfg.tqdm_bar:
             logger.info(f"Total pipeline time: {total_time:.2f}s ({result_count:,} results)")
 
+        output, partial_rows = self._post_process(scored, sequences, sequence_names)
+        if getattr(self, "partial_caller", None) is not None:
+            output = self._call_partial_genes(sequences, sequence_names, partial_rows, output, _progress)
+        _progress(1.0, "Done")
+        return output
+
+    def _score_two_tables(self, sequences, unclear, tables):
+        """Two-table scoring: score the ``unclear`` contigs under tables 11 and 4 and set the ones that score better
+        under table 4 in ``tables`` (complete genes only, also with ``partial_genes``)."""
+        contigs = [sequences[i] for i in unclear]
+        sums = {}
+        for table in (4, 11):
+            trial = copy.copy(self)  # shares the model; its own settings and per-run attributes
+            trial.cfg = copy.copy(self.cfg)
+            trial.cfg.genetic_code, trial.cfg.two_table_scoring, trial.cfg.tqdm_bar = table, False, False
+            trial.partial_caller = None
+            sums[table] = np.zeros(len(contigs))
+            scored = trial.score_candidates(contigs)
+            if scored[0] is None or len(scored[1]) == 0:
+                continue
+            genes, _ = trial._post_process(scored, contigs, [str(i) for i in unclear])
+            if len(genes):
+                pos = np.asarray(genes.positions, dtype=np.int64).reshape(-1, 2)
+                weight = genes.probabilities[:, 1].double().cpu().numpy() * (pos[:, 1] - pos[:, 0])
+                np.add.at(sums[table], np.asarray(genes.sequence_ids, dtype=np.int64), weight)
+        for k, i in enumerate(unclear):
+            if two_table_switch(sums[11][k], sums[4][k]):
+                tables[i] = 4
+
+    def _post_process(self, scored, sequences, sequence_names):
+        """The scored candidates' gene calls: per-stop argmax, re-ranker, WIS, thresholds -> ``(output, the argmax
+        survivors before the re-ranker, for partial genes)``."""
+        final_logits, final_positions, final_sequence_ids, final_strands, final_frames, _ = scored
         # Map numeric sequence indices to actual FASTA record names
         seq_id_array = np.array(final_sequence_ids, dtype=np.int64)
         name_array = np.array(sequence_names)
@@ -558,11 +609,7 @@ class GenePredictionPipeline:
                 self.cfg.length_threshold_bins, bins_gbm=self.cfg.length_threshold_bins_gbm, gbm_rows=gbm_rows
             )
         # Emit calls only: rows re-scored below the scalar threshold (scalar mode) are not genes.
-        output = output.positives()
-        if getattr(self, "partial_caller", None) is not None:
-            output = self._call_partial_genes(sequences, sequence_names, partial_rows, output, _progress)
-        _progress(1.0, "Done")
-        return output
+        return output.positives(), partial_rows
 
     def _call_partial_genes(self, sequences, sequence_names, partial_rows, engine_output, _progress):
         """Partial genes on top of the engine's calls -> :class:`PartialGenesOutput` (complete + partial calls)."""
@@ -571,6 +618,8 @@ class GenePredictionPipeline:
         _progress(0.95, "Partial genes...")
         t0 = time.time()
         table = self.resolved_genetic_code
+        if getattr(self, "contig_genetic_codes", None) is not None:
+            table = self.contig_genetic_codes
         o3_rows, o3_scores = self._score_open3(sequences, table)
         out = call_partial_genes(
             self.partial_caller,
@@ -605,36 +654,55 @@ class GenePredictionPipeline:
         _progress = progress_callback or (lambda *_: None)
         _empty = _empty_scores()
         self.predicted_genetic_code = None  # never report a previous call's table (early returns below)
+        self.contig_genetic_codes = None  # per contig, only where they differ (genetic_code="contig")
 
         if orf_data is None:
             _progress(0.05, f"Extracting ORFs ({BACKEND_LABEL})...")
             orf_start = time.time()
             orf_data = self._extract_all_orfs(sequences)  # seq_idx, start, stop, strand
             orf_time = time.time() - orf_start
-            # No early return on an empty set-B scan in auto mode: the classifier still picks a table, and a
+            detect = self.cfg.genetic_code in DETECT_GENETIC_CODE
+            # No early return on an empty set-B scan when detecting: the classifier still picks a table, and a
             # table-11 contig can hold TGA-terminated ORFs only (the C++ engine scores those too).
-            if len(orf_data) == 0 and self.cfg.genetic_code != "auto":
+            if len(orf_data) == 0 and not detect:
                 return _empty
 
             # CODON-TABLE CLASSIFICATION STAGE
-            # In auto mode _extract_all_orfs ran ORFFinder with the set-B stops {TAA, TAG}. Here we classify, then
+            # In file / contig mode _extract_all_orfs ran ORFFinder with the set-B stops {TAA, TAG}. Here we classify, then
             #   * table 11 (the typical bacterial case): re-extract under set A {TAA, TAG, TGA};
             #   * tables 4 and 25 (TGA is sense): keep the set-B ORFs.
+            # In contig mode that choice is made per contig.
             # A pinned table was extracted under its own stop set already.
-            if self.cfg.genetic_code == "auto":
+            if detect:
                 # The genome scan (identify-table; the C++ engine's classify_scan) counts statistics the set-B ORF
                 # list misses: a TGA-closed set-A ORF inside a set-B ORF that runs off a contig end (no TAA/TAG
                 # before the end, so ORFFinder lists no set-B ORF there), and the N-rich ORFs ORFFinder drops
                 # (max_n_fraction). So scan whenever that can matter -- more than one contig (many contig ends) or
                 # any N. A single N-free contig (a finished genome) keeps the faster ORF-list path: only its two
                 # ends differ.
-                if len(sequences) != 1 or (
+                scan = len(sequences) != 1 or (
                     self.cfg.max_n_fraction < 1.0 and any("N" in s or "n" in s for s in sequences)
-                ):
+                )
+                tables = None
+                if self.cfg.genetic_code == "contig":
+                    unclear = [] if self.cfg.two_table_scoring else None
+                    classify_result, tables = classify_contigs(sequences, None if scan else orf_data, unclear)
+                    if unclear:
+                        self._score_two_tables(sequences, unclear, tables)
+                elif scan:
                     classify_result = classify_genome(("", s) for s in sequences)
                 else:
                     classify_result, _ = classify_from_set_b_orfs(sequences, orf_data, return_set_a=False)
                 self.predicted_genetic_code = classify_result.best_table
+                if tables is not None and len(tables):
+                    codes, counts = np.unique(tables, return_counts=True)
+                    if len(codes) == 1:
+                        self.predicted_genetic_code = int(codes[0])
+                    else:
+                        self.contig_genetic_codes = tables
+                        logger.info(
+                            "Contigs per NCBI table: %s", ", ".join(f"{c}: {n:,}" for c, n in zip(codes, counts))
+                        )
                 logger.info(
                     "Codon-table classifier: predicted NCBI table %d "
                     "(confidence=%.3f, long_ratio=%.3f, in-frame TGA rate=%.4f, decision=%s%s)",
@@ -650,13 +718,19 @@ class GenePredictionPipeline:
                         else ""
                     ),
                 )
-                if classify_result.best_table == 11:
+                table_11 = self.contig_genetic_codes == 11 if self.contig_genetic_codes is not None else None
+                if self.predicted_genetic_code == 11 or table_11 is not None:
                     # Re-extract natively under set A {TAA, TAG, TGA}, as the C++ engine does (it rebuilds its
                     # ORF finder for the classifier's table). Do NOT use the classifier's set_a_orfs (set-B
                     # ORFs split at internal TGAs): a TGA-terminated ORF whose set-B ORF would close at a
                     # TAA/TAG past the contig end is never found under set B, so the split silently loses it.
                     t_a = time.time()
-                    orf_data = self._extract_all_orfs(sequences, table=11)
+                    set_a = self._extract_all_orfs(sequences, table=11)
+                    if table_11 is not None:  # set A for the table-11 contigs, set B for the others
+                        orf_data = np.concatenate([set_a[table_11[set_a[:, 0]]], orf_data[~table_11[orf_data[:, 0]]]])
+                        orf_data = orf_data[np.argsort(orf_data[:, 0], kind="stable")]
+                    else:
+                        orf_data = set_a
                     orf_time += time.time() - t_a
             if len(orf_data) == 0:
                 return _empty

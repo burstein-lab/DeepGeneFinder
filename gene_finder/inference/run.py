@@ -235,12 +235,23 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument("--orf-max", type=int, default=argparse.SUPPRESS, help=f"Maximum ORF length in bp (default {_hi}).")
     p.add_argument(
         "--genetic-code",
-        choices=["auto", "11", "4", "25"],
+        type=lambda value: "file" if value == "auto" else value,  # its name before 0.3.0
+        choices=["contig", "file", "11", "4", "25"],
         default=argparse.SUPPRESS,
         help=(
             "NCBI translation table to use for ORF extraction. "
-            "'auto' (default) classifies the genome at runtime via "
-            "gene_finder.codon_table; pin to 11/4/25 to skip classification."
+            "'contig' (default) picks one table per file from the sequence (gene_finder.codon_table), and gives a "
+            "contig its own where its evidence is strong; 'file' keeps the file's table for every contig; pin to 11/4/25 to skip classification."
+        ),
+    )
+    p.add_argument(
+        "--two-table-scoring",
+        dest="two_table_scoring",
+        action="store_true",
+        default=argparse.SUPPRESS,
+        help=(
+            "With --genetic-code contig: score the contigs whose table is unclear under tables 11 and 4 and keep the "
+            "better one (finds more short recoded contigs, with some false ones; default off)."
         ),
     )
     p.add_argument(
@@ -438,6 +449,7 @@ def resolve_cfg_kwargs(p: argparse.ArgumentParser, args: argparse.Namespace) -> 
     set_if_present("batch_size", "batch_size")
     set_if_present("top_k_per_stop_frame", "top_k_per_stop_frame")
     set_if_present("genetic_code", "genetic_code")
+    set_if_present("two_table_scoring", "two_table_scoring")
     set_if_present("partial_genes", "partial_genes")
     set_if_present("partial_genes_bundle", "partial_genes_bundle")
 
@@ -598,9 +610,17 @@ def predict_files(
             by_record = df.assign(sequence_id=rec.astype(str))
             seq_of = {str(i): s for i, s in enumerate(seqs)}
             if want_faa:
-                table = pipeline.resolved_genetic_code
-                df["protein"] = translate_predictions(by_record, seq_of, table)
-                df["table"] = table
+                tables = getattr(pipeline, "contig_genetic_codes", None)
+                if tables is None:
+                    table = pipeline.resolved_genetic_code
+                    df["protein"] = translate_predictions(by_record, seq_of, table)
+                    df["table"] = table
+                else:  # each contig's own table
+                    df["table"] = tables[rec]
+                    df["protein"] = ""
+                    for table in np.unique(tables[rec]).tolist():
+                        rows = tables[rec] == table
+                        df.loc[rows, "protein"] = translate_predictions(by_record[rows], seq_of, table)
             if want_ffn:
                 df["cds"] = extract_cds(by_record, seq_of)
             del seqs, seq_of, by_record
@@ -912,7 +932,7 @@ def _run_python(
         snapshot["tqdm_bar"] = show_bar
         write = dict(args=args, out_formats=out_formats, want_faa=want_faa, want_ffn=want_ffn, pipeline=pipeline)
 
-        # Sequence output needs the source nucleotides, and (in genetic_code="auto" mode) the table
+        # Sequence output needs the source nucleotides, and (unless genetic_code is pinned) the table(s)
         # the classifier picked for *that* file - so extract per file, right after its prediction.
         predict_seconds = 0.0
         try:
@@ -946,17 +966,27 @@ def _run_python(
     return predict_seconds, dict(backend="python", model=model, device=str(getattr(pipeline, "device", "")))
 
 
-SUMMARY_COLUMNS = ("file", "contigs", "bp", "genes", "partial_genes", "genetic_code", "seconds")
+SUMMARY_COLUMNS = ("file", "contigs", "bp", "genes", "partial_genes", "genetic_code", "contig_tables", "seconds")
 
 
 def file_stats(source_file: str, pipeline, df, seconds: float) -> dict:
     """One ``--run-summary`` row, from what the prediction already computed (no extra pass over the input):
-    ``partial_genes`` is None without ``--partial-genes``, ``genetic_code`` None for a file without records."""
+    ``partial_genes`` is None without ``--partial-genes``, ``genetic_code`` None for a file without records,
+    ``contig_tables`` (contigs per table, ``11:98,4:2``) None unless ``--genetic-code contig``."""
+
+    import numpy as np
 
     def count(value):
         return value if isinstance(value, int) else 0  # a mocked pipeline has no counts
 
     contigs = count(getattr(pipeline, "last_input_contigs", 0))
+    contig_tables = None
+    if contigs and getattr(getattr(pipeline, "cfg", None), "genetic_code", None) == "contig":
+        tables = getattr(pipeline, "contig_genetic_codes", None)
+        n = {int(pipeline.resolved_genetic_code): contigs}
+        if tables is not None:
+            n = dict(zip(*(x.tolist() for x in np.unique(tables, return_counts=True))))
+        contig_tables = ",".join(f"{t}:{k}" for t, k in sorted(n.items()))
     return {
         "file": source_file,
         "contigs": contigs,
@@ -964,6 +994,7 @@ def file_stats(source_file: str, pipeline, df, seconds: float) -> dict:
         "genes": len(df),
         "partial_genes": int((df["partial"] != "00").sum()) if "partial" in df.columns else None,
         "genetic_code": int(pipeline.resolved_genetic_code) if contigs else None,
+        "contig_tables": contig_tables,
         "seconds": round(seconds, 3),
     }
 
