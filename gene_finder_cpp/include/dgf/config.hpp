@@ -17,7 +17,7 @@ constexpr int kGeneticCodeFile = 0;    // one table per file
 constexpr int kGeneticCodeContig = -1; // one table per contig
 /// The tables that can be pinned.
 constexpr bool is_genetic_table(int code) {
-  return code == 4 || code == 11 || code == 25;
+  return code == 4 || code == 11 || code == 15 || code == 25;
 }
 constexpr bool detects_genetic_code(int code) {
   return code == kGeneticCodeFile || code == kGeneticCodeContig;

@@ -172,7 +172,7 @@ The ones most runs need:
 | `--faa` / `--ffn` | off | also write `<output-without-extension>.faa` / `.ffn` ([ids](Output-Formats.md)) |
 | `--partial-genes` / `--no-partial-genes` | on | also call genes cut by a contig edge ([partial genes](#partial-genes)) |
 | `--no-gbm` | off | re-ranker off on every contig, base thresholds (= Python `--no-gbm`) |
-| `--genetic-code C` | `contig` | NCBI table: `contig` = one per file, and its own for a contig with strong evidence; `file` (or 0) = one per file; or 4, 11, 25 |
+| `--genetic-code C` | `contig` | NCBI table: `contig` = one per file, and its own for a contig with strong evidence; `file` (or 0) = one per file; or 4, 11, 15, 25 |
 | `--two-table-scoring` | off | score unclear contigs under tables 11 and 4, keep the better ([Genetic codes](Genetic-Codes.md#short-recoded-contigs---two-table-scoring)) |
 | `--manifest FILE` / `--serve` | | many genomes per process: a `<fasta>\t<output>` list, or jobs read from stdin with the engines kept loaded |
 | `--pipelines N\|auto` / `--devices LIST` | 1 / `-d` | GPU pipelines per device (`auto` = the sidecar's tuned value) / CUDA devices |

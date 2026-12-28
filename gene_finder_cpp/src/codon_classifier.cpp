@@ -491,13 +491,14 @@ InteriorCodons interior_codon_counts(const std::vector<std::string> &orf_seqs,
 // others on the `window` codons before it and on those after it. Prefix sums
 // of the 7 models cover only the span the windows can touch ([first TGA - W,
 // last TGA + W], clipped to the interior); cs is the caller's scratch.
-void count_sites(const std::uint8_t *c, std::int64_t cn,
+// `site` is the codon under test (TGA, or TAG for table 15).
+void count_sites(const std::uint8_t *c, std::int64_t cn, int site,
                  const std::int64_t q[7][65], int window,
                  std::vector<std::int64_t> &cs, std::int64_t &n_sites,
                  std::int64_t &n_cont) {
   std::int64_t j_first = -1, j_last = -1;
   for (std::int64_t j = 0; j < cn; ++j)
-    if (c[j] == detail::kTGA) {
+    if (c[j] == site) {
       if (j_first < 0)
         j_first = j;
       j_last = j;
@@ -529,7 +530,7 @@ void count_sites(const std::uint8_t *c, std::int64_t cn,
   };
   const std::int64_t m = cn + 2;
   for (std::int64_t j = j_first; j <= j_last; ++j) {
-    if (c[j] != detail::kTGA)
+    if (c[j] != site)
       continue;
     const std::int64_t t = j + 1;
     ++n_sites;
@@ -542,7 +543,8 @@ void count_sites(const std::uint8_t *c, std::int64_t cn,
 } // namespace
 
 std::pair<std::int64_t, std::int64_t>
-readthrough_test(const std::vector<std::string> &orf_seqs, int window) {
+readthrough_test(const std::vector<std::string> &orf_seqs, int window,
+                 bool tag_sense) {
   std::int64_t counts[3][64];
   const InteriorCodons ic = interior_codon_counts(orf_seqs, counts);
   std::int64_t q[7][65];
@@ -559,7 +561,8 @@ readthrough_test(const std::vector<std::string> &orf_seqs, int window) {
 #endif
     for (long r = 0; r < n_orfs; ++r)
       count_sites(ic.cid0.data() + ic.first[r], ic.first[r + 1] - ic.first[r],
-                  q, window, cs, n_sites, n_cont);
+                  tag_sense ? detail::kTAG : detail::kTGA, q, window, cs,
+                  n_sites, n_cont);
   }
   return {n_sites, n_cont};
 }
@@ -594,7 +597,8 @@ std::int64_t readthrough_stride(std::int64_t n_long, int max_orfs) {
 
 std::vector<OrfSpan>
 collect_long_set_b_orfs_cpu(const std::vector<std::string> &sequences,
-                            int long_threshold, std::int64_t stride) {
+                            int long_threshold, std::int64_t stride,
+                            bool tag_sense) {
   // Set-B state machine of detail::scan_frame (first start after the previous
   // TAA/TAG -> next TAA/TAG), emitting the long, hash-selected ORFs.
   std::vector<OrfSpan> out;
@@ -609,7 +613,7 @@ collect_long_set_b_orfs_cpu(const std::vector<std::string> &sequences,
           const char c0 = detail::base_at(p, n, strand, i);
           const char c1 = detail::base_at(p, n, strand, i + 1);
           const char c2 = detail::base_at(p, n, strand, i + 2);
-          const int st = detail::t11_stop(c0, c1, c2);
+          const int st = detail::t11_stop(c0, c1, c2, tag_sense);
           if (st == 0 || st == 1) {
             if (b_start >= 0 && (i - b_start) / 3 >= long_threshold) {
               const int fwd_start = strand > 0 ? b_start : n - (i + 3);
@@ -708,11 +712,13 @@ std::int64_t every_span(const StopSetStats &, const StopSetStats &, int) {
 }
 
 // classify_scan; with `all_spans` it also returns every long set-B ORF span
-// (the read-through input of classify_contigs) from the same scan.
+// (the read-through input of classify_contigs) from the same scan, and in
+// `tag_spans` the long ORFs of the stops TAA / TGA (table 15).
 ClassifierResult scan_and_decide(const std::vector<std::string> &sequences,
                                  ClassifyBackend backend, int long_threshold,
                                  const ClassifyStaging *staging,
-                                 std::vector<OrfSpan> *all_spans) {
+                                 std::vector<OrfSpan> *all_spans,
+                                 std::vector<OrfSpan> *tag_spans) {
   // The GPU scan folds lower case on the device and the read-through test
   // input is upper-cased per ORF (oriented_orf_seqs), so an upper-cased copy
   // (the scan compares raw chars; mirrors upper_copy in the span path) is only
@@ -735,12 +741,12 @@ ClassifierResult scan_and_decide(const std::vector<std::string> &sequences,
   StopSetStats t425{};
   std::vector<OrfSpan> spans;
   bool spans_ok = false;
-  bool done = false;
+  bool done = false, tag_ok = false;
   if (backend == ClassifyBackend::GPU)
     done = classify_scan_gpu(sequences, long_threshold, t11, t425,
                              all_spans ? &every_span : &readthrough_gate_stride,
-                             &spans, &spans_ok,
-                             staging); // false => no device, CPU fallback
+                             &spans, &spans_ok, staging, tag_spans,
+                             &tag_ok); // false => no device, CPU fallback
   if (!done)
     scan_all_serial(upper(), long_threshold, t11, t425);
 
@@ -751,6 +757,9 @@ ClassifierResult scan_and_decide(const std::vector<std::string> &sequences,
   if (all_spans) {
     if (!(done && spans_ok))
       spans = collect_long_set_b_orfs_cpu(upper(), long_threshold, 1);
+    if (!(done && tag_ok))
+      *tag_spans = collect_long_set_b_orfs_cpu(upper(), long_threshold, 1,
+                                               /*tag_sense=*/true);
     if (readthrough_gate(r))
       apply_readthrough(
           r,
@@ -783,16 +792,23 @@ bool low_gc(const std::string &seq) {
 ClassifierResult classify_scan(const std::vector<std::string> &sequences,
                                ClassifyBackend backend, int long_threshold,
                                const ClassifyStaging *staging) {
-  return scan_and_decide(sequences, backend, long_threshold, staging, nullptr);
+  return scan_and_decide(sequences, backend, long_threshold, staging, nullptr,
+                         nullptr);
 }
 
-int contig_table(int file_table, std::int64_t long_codons, bool low_gc,
-                 double llr) {
-  if (long_codons < kContigMinLongCodons)
-    return file_table;
-  if (file_table == 11)
-    return low_gc && llr >= kContigMinLlr ? 4 : 11;
-  return llr <= -kContigMinLlr ? 11 : file_table;
+int contig_table(int file_table, bool low_gc, const ReadthroughEvidence &tga,
+                 const ReadthroughEvidence &tag) {
+  const auto enough = [](const ReadthroughEvidence &e) {
+    return e.long_codons >= kContigMinLongCodons;
+  };
+  const bool tga_sense = enough(tga) && tga.llr >= kContigMinLlr;
+  // the stronger of the two tests decides, whatever the file's table
+  if (low_gc && enough(tag) && tag.llr >= kContigMinLlr &&
+      (!tga_sense || tag.llr > tga.llr))
+    return 15;
+  if (file_table != 11)
+    return enough(tga) && tga.llr <= -kContigMinLlr ? 11 : file_table;
+  return low_gc && tga_sense ? 4 : 11;
 }
 
 bool two_table_switch(double sum_11, double sum_4) {
@@ -810,36 +826,68 @@ TableChoice table_choice(int file_table, std::vector<std::uint8_t> tables) {
   return {file_table, std::move(tables)};
 }
 
+namespace {
+
+// Spans grouped by contig, with each contig's codons in them.
+struct ContigSpans {
+  std::vector<OrfSpan> spans;
+  std::vector<std::size_t> first; // contig i: spans[first[i] .. first[i + 1])
+  std::vector<std::int64_t> codons;
+
+  ContigSpans(const std::vector<OrfSpan> &all, std::size_t n)
+      : spans(all.size()), first(n + 1, 0), codons(n, 0) {
+    for (const auto &sp : all) {
+      ++first[sp.seq_idx + 1];
+      codons[sp.seq_idx] += (sp.stop - sp.start) / 3 - 1; // without the stop
+    }
+    for (std::size_t i = 0; i < n; ++i)
+      first[i + 1] += first[i];
+    std::vector<std::size_t> at(first.begin(), first.end() - 1);
+    for (const auto &sp : all)
+      spans[at[sp.seq_idx]++] = sp;
+  }
+
+  // The read-through test over contig i alone.
+  ReadthroughEvidence evidence(const std::vector<std::string> &sequences,
+                               std::size_t i, bool tag_sense) const {
+    std::vector<OrfSpan> own(spans.begin() + first[i],
+                             spans.begin() + first[i + 1]);
+    // sampled as if the contig were a file of its own (contig index 0)
+    const std::int64_t stride =
+        readthrough_stride(static_cast<std::int64_t>(own.size()));
+    if (stride > 1) {
+      for (auto &sp : own)
+        sp.seq_idx = 0;
+      own = hash_sample(own, stride);
+      for (auto &sp : own)
+        sp.seq_idx = static_cast<int>(i);
+    }
+    const auto nk = readthrough_test(oriented_orf_seqs(sequences, own),
+                                     kReadthroughWindowCodons, tag_sense);
+    return {codons[i], readthrough_llr(nk.first, nk.second)};
+  }
+};
+
+} // namespace
+
 TableChoice classify_contigs(const std::vector<std::string> &sequences,
                              ClassifyBackend backend, int long_threshold,
                              const ClassifyStaging *staging,
                              std::vector<std::size_t> *unclear) {
-  std::vector<OrfSpan> spans;
-  const ClassifierResult file =
-      scan_and_decide(sequences, backend, long_threshold, staging, &spans);
+  std::vector<OrfSpan> tga_spans, tag_spans;
+  const ClassifierResult file = scan_and_decide(
+      sequences, backend, long_threshold, staging, &tga_spans, &tag_spans);
   const int file_table = file.best_table;
+  const bool from_11 = file_table == 11;
   // two-table scoring goes from table 11 to a recoded one only
-  const bool screen = unclear && file_table == 11;
+  const bool screen = unclear && from_11;
 
-  // The spans grouped by contig, and each contig's codons in long ORFs.
   const std::size_t n = sequences.size();
-  std::vector<std::size_t> first(n + 1, 0);
-  std::vector<std::int64_t> codons(n, 0);
-  for (const auto &sp : spans) {
-    ++first[sp.seq_idx + 1];
-    codons[sp.seq_idx] += (sp.stop - sp.start) / 3 - 1; // without the stop
-  }
-  for (std::size_t i = 0; i < n; ++i)
-    first[i + 1] += first[i];
-  std::vector<OrfSpan> by_contig(spans.size());
-  {
-    std::vector<std::size_t> at(first.begin(), first.end() - 1);
-    for (const auto &sp : spans)
-      by_contig[at[sp.seq_idx]++] = sp;
-  }
+  const ContigSpans tga(tga_spans, n), tag(tag_spans, n);
   std::vector<std::size_t> tested;
   for (std::size_t i = 0; i < n; ++i)
-    if (codons[i] >= (screen ? 1 : kContigMinLongCodons))
+    if (tga.codons[i] >= (screen ? 1 : kContigMinLongCodons) ||
+        tag.codons[i] >= kContigMinLongCodons)
       tested.push_back(i);
 
   std::vector<std::uint8_t> tables(n, static_cast<std::uint8_t>(file_table));
@@ -852,27 +900,19 @@ TableChoice classify_contigs(const std::vector<std::string> &sequences,
 #endif
   for (long k = 0; k < n_tested; ++k) {
     const std::size_t i = tested[k];
-    const bool gc_ok = file_table != 11 || low_gc(sequences[i]);
-    if (!gc_ok)
+    const bool gc_ok = low_gc(sequences[i]);
+    if (from_11 && !gc_ok)
       continue; // stays 11 whatever the test says
-    std::vector<OrfSpan> own(by_contig.begin() + first[i],
-                             by_contig.begin() + first[i + 1]);
-    // sampled as if the contig were a file of its own (contig index 0)
-    const std::int64_t stride =
-        readthrough_stride(static_cast<std::int64_t>(own.size()));
-    if (stride > 1) {
-      for (auto &sp : own)
-        sp.seq_idx = 0;
-      own = hash_sample(own, stride);
-      for (auto &sp : own)
-        sp.seq_idx = static_cast<int>(i);
-    }
-    const auto nk = readthrough_test(oriented_orf_seqs(sequences, own));
-    const double llr = readthrough_llr(nk.first, nk.second);
+    ReadthroughEvidence on_tga, on_tag;
+    if (tga.codons[i] > 0)
+      on_tga = tga.evidence(sequences, i, false);
+    if (gc_ok && tag.codons[i] >= kContigMinLongCodons)
+      on_tag = tag.evidence(sequences, i, true);
     tables[i] = static_cast<std::uint8_t>(
-        contig_table(file_table, codons[i], gc_ok, llr));
+        contig_table(file_table, gc_ok, on_tga, on_tag));
     if (screen)
-      leans[i] = tables[i] == 11 && llr >= kTwoTableMinLlr;
+      leans[i] =
+          tables[i] == 11 && tga.codons[i] > 0 && on_tga.llr >= kTwoTableMinLlr;
   }
   if (unclear) {
     unclear->clear();

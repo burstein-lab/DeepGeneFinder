@@ -80,6 +80,8 @@ TEST(TranslateCds, TerminalStopDroppedInternalKept) {
   EXPECT_EQ(translate_cds("ATGTGAAAATAA", 11), "M*K");
   EXPECT_EQ(translate_cds("ATGTGAAAATAA", 4), "MWK");
   EXPECT_EQ(translate_cds("ATGTGAAAATAA", 25), "MGK");
+  // ATG TAG TGA AAA TGA
+  EXPECT_EQ(translate_cds("ATGTAGTGAAAATGA", 15), "MQ*K");
 }
 
 TEST(TranslateCds, AlternativeStartBecomesMet) {

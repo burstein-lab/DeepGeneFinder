@@ -63,13 +63,15 @@ DGF_HD inline char base_at(const char *s, int n, int strand, int p) {
   return strand > 0 ? s[p] : complement(s[n - 1 - p]);
 }
 
-// -1 if not a T11 stop, else 0=TAA, 1=TAG, 2=TGA.
-DGF_HD inline int t11_stop(char a, char b, char c) {
+// -1 if not a T11 stop, else 0=TAA, 1=TAG, 2=TGA. With `tag_sense` TAG and TGA
+// trade places: stop set B is then {TAA, TGA} (table 15), and the scan counts
+// and spans what TAG = sense reads through.
+DGF_HD inline int t11_stop(char a, char b, char c, bool tag_sense = false) {
   if (a != 'T')
     return -1;
   if (b == 'A')
-    return (c == 'A') ? 0 : (c == 'G') ? 1 : -1;
-  return (b == 'G' && c == 'A') ? 2 : -1;
+    return (c == 'A') ? 0 : (c == 'G') ? (tag_sense ? 2 : 1) : -1;
+  return (b == 'G' && c == 'A') ? (tag_sense ? 1 : 2) : -1;
 }
 
 // ATG, GTG, TTG.

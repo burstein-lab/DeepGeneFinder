@@ -35,7 +35,7 @@ See [Model card -> Out of scope](Model-Card.md#out-of-scope).
 
 ## Which genetic codes are supported?
 
-NCBI tables 11, 4 (Mycoplasma, Spiroplasma) and 25 (SR1, Gracilibacteria), detected automatically. Pin
+NCBI tables 11, 4 (Mycoplasma, Spiroplasma), 25 (SR1, Gracilibacteria) and 15 (some phages), detected automatically. Pin
 `--genetic-code 25` for Gracilibacteria / SR1 MAGs, which the detector sometimes misses. See
 [Genetic codes](Genetic-Codes.md).
 
@@ -144,7 +144,7 @@ FASTA. See [C++ engine](Cpp-Engine.md).
 `--genetic-code 25` (or `4` for Mycoplasma / Spiroplasma) when you know the lineage; `gene-finder identify-table`
 shows which table the detection picks for the file and why. See [Genetic codes](Genetic-Codes.md).
 
-**A phage or other small genome gets table 4 or 25.** If you know it uses table 11, pin `--genetic-code 11` (and
+**A phage or other small genome gets table 4, 15 or 25.** If you know it uses table 11, pin `--genetic-code 11` (and
 please report the genome).
 
 **`Partial genes are off, complete genes only`** (a warning). The model has no partial-gene assets, or a setting of the

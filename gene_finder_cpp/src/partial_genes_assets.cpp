@@ -159,9 +159,9 @@ std::string sha256_bytes(const std::string &s) {
 
 CodonSets CodonSets::for_table(int table) {
   if (!supported(table))
-    throw std::invalid_argument("partial genes: unsupported genetic code " +
-                                std::to_string(table) +
-                                " (partial genes support tables 11, 4 and 25)");
+    throw std::invalid_argument(
+        "partial genes: unsupported genetic code " + std::to_string(table) +
+        " (partial genes support tables 11, 4, 15 and 25)");
   const detail::CodonMasks m = detail::codon_masks(table);
   CodonSets c;
   for (int i = 0; i < 64; ++i) {

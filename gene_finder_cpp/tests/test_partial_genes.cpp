@@ -173,8 +173,11 @@ TEST(PartialGenes, CodonSetsPerTable) {
     EXPECT_TRUE(t11.stop[idx(s)]);
     EXPECT_TRUE(t4.stop[idx(s)]);
   }
+  const auto t15 = partial::CodonSets::for_table(15); // TAG = Gln
+  EXPECT_TRUE(t15.stop[idx("TAA")] && t15.stop[idx("TGA")]);
+  EXPECT_FALSE(t15.stop[idx("TAG")]);
   for (const char *s : {"ATG", "GTG", "TTG"})
-    EXPECT_TRUE(t11.start[idx(s)] && t4.start[idx(s)]);
+    EXPECT_TRUE(t11.start[idx(s)] && t4.start[idx(s)] && t15.start[idx(s)]);
   EXPECT_FALSE(t11.start[idx("CTG")]);
   EXPECT_THROW(partial::CodonSets::for_table(1), std::invalid_argument);
   EXPECT_EQ(partial::base_code('N'), 4);

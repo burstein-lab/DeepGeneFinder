@@ -157,6 +157,7 @@ TEST(CliParse, GeneticCode) {
                                                 {"0", 0},
                                                 {"4", 4},
                                                 {"11", 11},
+                                                {"15", 15},
                                                 {"25", 25}}) {
     const auto p = parse({"--genetic-code", text, "g", "e", "o"});
     ASSERT_EQ(p.rc, -1) << text;

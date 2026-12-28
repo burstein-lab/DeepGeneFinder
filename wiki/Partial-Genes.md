@@ -128,6 +128,6 @@ Most of the cost is network scoring of the extra 3'-open candidates ([Model card
 
 ## Limitations
 
-- The classifiers were fitted on table-11 genomes. Tables 4 and 25 follow the method (TGA read through) but are not
-  validated.
+- The classifiers were fitted on table-11 genomes. Tables 4, 25 and 15 follow the method (TGA or TAG read through) but are
+  not validated.
 - 5'-open and both-open calls rest mostly on the hexamer statistic, not the network.

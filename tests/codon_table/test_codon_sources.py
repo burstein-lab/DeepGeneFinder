@@ -21,9 +21,10 @@ class CodonSetsAgree(unittest.TestCase):
         self.assertEqual(DEFAULT_START_CODONS, start_set_for(11))
         self.assertEqual(DEFAULT_STOP_CODONS, stop_set_for(11))
 
-    def test_table_4_and_25_stop_sets(self):
+    def test_recoded_stop_sets(self):
         self.assertEqual(set(stop_set_for(4)), {"TAA", "TAG"})
         self.assertEqual(set(stop_set_for(25)), {"TAA", "TAG"})
+        self.assertEqual(set(stop_set_for(15)), {"TAA", "TGA"})
 
     def test_partial_bundle_codons_literal(self):
         # tune-partial writes these into v3_bundle.json; the C++ engine reads them back (byte-identical JSON)
@@ -34,7 +35,7 @@ class CodonSetsAgree(unittest.TestCase):
         self.assertEqual(list(stops), ["11", "4", "25"])
 
     def test_protein_table_stops_match_classifier(self):
-        for t in (11, 4, 25):
+        for t in (11, 4, 15, 25):
             stops = {c for c, a in codon_table(t).items() if a == "*"}
             self.assertEqual(stops, set(PROKARYOTIC_TABLES[t]["stops"]), t)
         self.assertEqual(codon_table(11), _REF_TABLE_11)

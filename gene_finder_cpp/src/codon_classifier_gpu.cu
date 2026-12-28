@@ -196,7 +196,7 @@ __device__ inline ChunkLoc locate_chunk(const long long *offsets,
 __global__ void __launch_bounds__(kScanTpb)
     summarize_chunk_kernel(const char *buf, const long long *offsets,
                            const long long *chunk_off, int n_contigs,
-                           detail::ScanSummary *sum) {
+                           bool tag_sense, detail::ScanSummary *sum) {
   __shared__ int s_first;
   const int strand = blockIdx.y == 0 ? 1 : -1;
   const long long t0 = static_cast<long long>(blockIdx.x) * blockDim.x;
@@ -214,7 +214,7 @@ __global__ void __launch_bounds__(kScanTpb)
     const char q0 = base_at(s, l.len, strand, i);
     const char q1 = base_at(s, l.len, strand, i + 1);
     const char q2 = base_at(s, l.len, strand, i + 2);
-    detail::summary_step(r, i, detail::t11_stop(q0, q1, q2),
+    detail::summary_step(r, i, detail::t11_stop(q0, q1, q2, tag_sense),
                          detail::common_start(q0, q1, q2));
   }
   r.head = l.head ? 1 : 0;
@@ -227,8 +227,8 @@ __global__ void __launch_bounds__(kScanTpb)
 __global__ void __launch_bounds__(kScanTpb)
     classify_chunk_kernel(const char *buf, const long long *offsets,
                           const long long *chunk_off, int n_contigs,
-                          const detail::ScanSummary *scan, int long_thr,
-                          StopSetStats *t11g, StopSetStats *t425g,
+                          const detail::ScanSummary *scan, bool tag_sense,
+                          int long_thr, StopSetStats *t11g, StopSetStats *t425g,
                           OrfSpan *spans, long long max_spans,
                           unsigned long long *n_spans) {
   __shared__ int s_first;
@@ -262,7 +262,7 @@ __global__ void __launch_bounds__(kScanTpb)
       const char c0 = base_at(s, len, strand, i);
       const char c1 = base_at(s, len, strand, i + 1);
       const char c2 = base_at(s, len, strand, i + 2);
-      const int st = detail::t11_stop(c0, c1, c2);
+      const int st = detail::t11_stop(c0, c1, c2, tag_sense);
       const bool is_start = detail::common_start(c0, c1, c2);
       if (st >= 0) {
         if (a_start >= 0)
@@ -494,7 +494,8 @@ void alloc_spans(ScanStream &ss, const std::vector<std::string> &sequences,
 // both strands scanned in place (CUB, segmented at the first chunk of every
 // (contig, strand, frame)) into each chunk's carry, then the classify kernel.
 bool chunk_scan(ScanStream &ss, const std::vector<long long> &offsets,
-                int n_contigs, int long_threshold, const ScanBufs &b) {
+                int n_contigs, int long_threshold, bool tag_sense,
+                const ScanBufs &b) {
   cudaStream_t st = ss.stream;
   // Per-contig chunk prefix sums (uploaded after the offsets).
   std::vector<long long> chunk_off(n_contigs + 1);
@@ -525,16 +526,16 @@ bool chunk_scan(ScanStream &ss, const std::vector<long long> &offsets,
         !ss.alloc(&tmpd, std::max<std::size_t>(tmp_bytes, 1)))
       return false;
     const dim3 grid(static_cast<unsigned int>(n_blocks), 2);
-    summarize_chunk_kernel<<<grid, kScanTpb, 0, st>>>(b.bufd, b.offd, chunkd,
-                                                      n_contigs, sumd);
+    summarize_chunk_kernel<<<grid, kScanTpb, 0, st>>>(
+        b.bufd, b.offd, chunkd, n_contigs, tag_sense, sumd);
     if (cudaGetLastError() != cudaSuccess ||
         cub::DeviceScan::InclusiveScan(
             tmpd, tmp_bytes, sumd, sumd, detail::SegmentedCompose(),
             static_cast<int>(n_sum), st) != cudaSuccess)
       return false;
     classify_chunk_kernel<<<grid, kScanTpb, 0, st>>>(
-        b.bufd, b.offd, chunkd, n_contigs, sumd, long_threshold, b.t11d,
-        b.t425d, b.spand, b.max_spans, b.nspand);
+        b.bufd, b.offd, chunkd, n_contigs, sumd, tag_sense, long_threshold,
+        b.t11d, b.t425d, b.spand, b.max_spans, b.nspand);
   }
   // the pageable chunk_off copy was staged before cudaMemcpyAsync returned
   if (cudaGetLastError() != cudaSuccess)
@@ -581,16 +582,42 @@ bool sample_spans(cudaStream_t st, const ScanBufs &b,
   return ok;
 }
 
-bool classify_scan_gpu_impl(const std::vector<std::string> &sequences,
-                            int long_threshold, StopSetStats &t11,
-                            StopSetStats &t425,
-                            std::int64_t (*gate_stride)(const StopSetStats &,
-                                                        const StopSetStats &,
-                                                        int),
-                            std::vector<OrfSpan> *spans, bool *spans_ok,
-                            const ClassifyStaging *staging) {
+// A second scan of the uploaded contigs with TAG = sense (stops TAA / TGA):
+// every long ORF's span. False (the CPU collector takes over) when a buffer or
+// a copy fails.
+bool scan_tag_spans(ScanStream &ss, const std::vector<std::string> &sequences,
+                    const std::vector<long long> &offsets, int long_threshold,
+                    const ScanBufs &uploaded, std::vector<OrfSpan> &spans) {
+  cudaStream_t st = ss.stream;
+  ScanBufs b;
+  b.bufd = uploaded.bufd;
+  b.offd = uploaded.offd;
+  StopSetStats h11{}, h_tag{};
+  unsigned long long n_found = 0;
+  if (!ss.alloc(&b.t11d, sizeof(StopSetStats)) ||
+      !ss.alloc(&b.t425d, sizeof(StopSetStats)) ||
+      cudaMemsetAsync(b.t11d, 0, sizeof(StopSetStats), st) != cudaSuccess ||
+      cudaMemsetAsync(b.t425d, 0, sizeof(StopSetStats), st) != cudaSuccess)
+    return false;
+  alloc_spans(ss, sequences, long_threshold, b);
+  return b.max_spans >= 0 &&
+         chunk_scan(ss, offsets, static_cast<int>(sequences.size()),
+                    long_threshold, true, b) &&
+         read_stats(st, b, h11, h_tag, n_found) &&
+         sample_spans(st, b, n_found, 1, spans);
+}
+
+bool classify_scan_gpu_impl(
+    const std::vector<std::string> &sequences, int long_threshold,
+    StopSetStats &t11, StopSetStats &t425,
+    std::int64_t (*gate_stride)(const StopSetStats &, const StopSetStats &,
+                                int),
+    std::vector<OrfSpan> *spans, bool *spans_ok, const ClassifyStaging *staging,
+    std::vector<OrfSpan> *tag_spans, bool *tag_spans_ok) {
   if (spans_ok)
     *spans_ok = false;
+  if (tag_spans_ok)
+    *tag_spans_ok = false;
   const int n_contigs = static_cast<int>(sequences.size());
   if (n_contigs == 0)
     return true;
@@ -632,7 +659,7 @@ bool classify_scan_gpu_impl(const std::vector<std::string> &sequences,
   if (trace)
     cudaStreamSynchronize(st);
   const double tr_h2d = trace ? ms_since(tr0) : 0.0;
-  if (!chunk_scan(ss, offsets, n_contigs, long_threshold, b))
+  if (!chunk_scan(ss, offsets, n_contigs, long_threshold, false, b))
     return false;
 
   StopSetStats h11{}, h425{};
@@ -654,6 +681,9 @@ bool classify_scan_gpu_impl(const std::vector<std::string> &sequences,
                                   : 0;
   if (stride > 0)
     *spans_ok = sample_spans(st, b, n_found, stride, *spans);
+  if (tag_spans)
+    *tag_spans_ok =
+        scan_tag_spans(ss, sequences, offsets, long_threshold, b, *tag_spans);
   return true;
 }
 } // namespace
@@ -664,13 +694,15 @@ bool classify_scan_gpu(const std::vector<std::string> &sequences,
                        std::int64_t (*gate_stride)(const StopSetStats &,
                                                    const StopSetStats &, int),
                        std::vector<OrfSpan> *spans, bool *spans_ok,
-                       const ClassifyStaging *staging) {
-  const bool ok = classify_scan_gpu_impl(sequences, long_threshold, t11, t425,
-                                         gate_stride, spans, spans_ok, staging);
+                       const ClassifyStaging *staging,
+                       std::vector<OrfSpan> *tag_spans, bool *tag_spans_ok) {
+  const bool ok =
+      classify_scan_gpu_impl(sequences, long_threshold, t11, t425, gate_stride,
+                             spans, spans_ok, staging, tag_spans, tag_spans_ok);
   // A failed allocation / copy (the caller falls back to the CPU scan) must
   // not leave its error for the next unrelated CHECK_CUDA_KERNEL to report:
   // clear it once the scan's scratch has been released.
-  if (!ok)
+  if (!ok || (tag_spans && !*tag_spans_ok))
     (void)cudaGetLastError();
   return ok;
 }

@@ -1,13 +1,15 @@
 # Genetic codes
 
 A few bacterial lineages read the stop codon TGA as an amino acid. If a gene finder uses the standard bacterial
-code on such a genome, it cuts most genes at their first TGA. DeepGeneFinder handles three NCBI translation tables:
+code on such a genome, it cuts most genes at their first TGA. Some phages do the same with TAG. DeepGeneFinder handles
+four NCBI translation tables:
 
-| table | used by | TGA |
+| table | used by | recoded stop |
 |---|---|---|
-| 11 | almost all bacteria (default) | stop |
-| 4 | Mycoplasma, Spiroplasma and other Mollicutes | tryptophan |
-| 25 | Candidate Division SR1, Gracilibacteria | glycine |
+| 11 | almost all bacteria (default) | none |
+| 4 | Mycoplasma, Spiroplasma and other Mollicutes | TGA = tryptophan |
+| 25 | Candidate Division SR1, Gracilibacteria | TGA = glycine |
+| 15 | some phages, mostly of the gut (crAss-like and others) | TAG = glutamine |
 
 Other prokaryotic tables are not supported.
 
@@ -20,7 +22,8 @@ for ORF extraction, for the re-ranker and for translation (`table=` in the `.faa
 same table.
 
 It compares long ORFs with and without TGA as a stop, and when that points to table 4 or 25, a TGA read-through
-test checks whether the sequence on both sides of each internal TGA reads as one gene.
+test checks whether the sequence on both sides of each internal TGA reads as one gene. The table of a file is 11, 4 or
+25; table 15 is given to single contigs (below), so also to a phage that is alone in its file.
 
 Table 25 is the weak spot. Some GenBank MAGs labelled table 25 read TGA as a stop and get table 11, and a table-4
 genome can get table 25 or the reverse: the two have the same stop codons, so the same genes, and differ only in TGA's
@@ -30,7 +33,8 @@ amino acid in the `.faa`. Pin `--genetic-code 25` for SR1 / Gracilibacteria.
 
 With one table per file, a recoded contig of a metagenome would be read with the table of the majority. So a contig
 gets its own table when that contig alone gives strong evidence: at least 1,000 codons in ORFs of 300 codons or more,
-and odds of 1000 to 1 in the TGA read-through test. All other contigs keep the file's table. `table=` in the `.faa` headers is the contig's own.
+and odds of 1000 to 1 in the TGA read-through test. The same test runs for TAG (table 15), and the
+stronger of the two decides. All other contigs keep the file's table. `table=` in the `.faa` headers is the contig's own.
 
 - **Short contigs** (under about 5 kb) mostly keep the file's table: they rarely hold enough evidence.
 - **GC-rich contigs** (GC above 50 %) of a table-11 file always keep table 11: long GC-rich frames that are not genes
@@ -61,9 +65,10 @@ gene-finder predict mag.fasta --genetic-code 25 -o results/
 
 - **Gracilibacteria / SR1:** pin `--genetic-code 25` (the detector misses some MAGs, above).
 - **Mycoplasma / Spiroplasma:** the detection works; pin `--genetic-code 4` to be sure the `.faa` translates TGA as Trp.
+- **Phages with TAG = Gln:** the detection works on contigs from about 20 kb; pin `--genetic-code 15` for shorter ones.
 - **Many genomes of a known table-11 lineage:** `--genetic-code 11` skips the detection pass.
 
-The C++ engine takes the same values (`dgf_infer --genetic-code contig|file|11|4|25`; `0` = file).
+The C++ engine takes the same values (`dgf_infer --genetic-code contig|file|11|4|15|25`; `0` = file).
 
 ## Checking a genome: `identify-table`
 
@@ -72,8 +77,9 @@ gene-finder identify-table genome.fasta          # human-readable
 gene-finder identify-table genome.fasta --json   # machine-readable
 ```
 
-It prints the table the detection picks for the file, the long-ORF statistics behind it and, when the read-through test ran, its
-counts and log-likelihood ratio (`--json`: `method` is `rule` or `readthrough`). It needs no model and no GPU.
+It prints the table the detection picks for the file (11, 4 or 25; not the tables of single contigs, so never 15), the
+long-ORF statistics behind it and, when the read-through test ran, its counts and log-likelihood ratio (`--json`:
+`method` is `rule` or `readthrough`). It needs no model and no GPU.
 Options: [CLI reference](CLI-Reference.md#identify-table).
 
 Sample output (a table-4 Mollicutes genome, RefSeq GCF_000008205.1):
