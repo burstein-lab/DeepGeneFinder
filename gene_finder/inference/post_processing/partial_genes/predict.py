@@ -35,7 +35,8 @@ class PartialGenesBundleNotFoundError(FileNotFoundError):
 
 
 class PartialGenesConfigError(ValueError):
-    """The inference configuration is not one the partial-gene bundle was fitted under (a user error)."""
+    """The inference configuration is not one the partial-gene bundle was fitted under (a user error), or its
+    files cannot be used."""
 
 
 # With ``partial_genes=None`` these turn partial genes off, with this warning, instead of ending the run.
@@ -59,6 +60,14 @@ def resolve_bundle_path(path: Optional[str], ckpt_path: Optional[str]) -> str:
         f"tune-partial`); not found: {cand or '<no checkpoint path>'} -- pass their directory or bundle JSON with "
         "--partial-genes-bundle (InferenceConfig.partial_genes_bundle)"
     )
+
+
+def load_bundle(path: str) -> PartialGeneBundle:
+    """``PartialGeneBundle.load``; damaged or unreadable files are a :class:`PartialGenesConfigError`."""
+    try:
+        return PartialGeneBundle.load(path)
+    except (OSError, ValueError, KeyError, TypeError, AttributeError, IndexError) as e:
+        raise PartialGenesConfigError(f"partial genes: cannot use the assets {path}: {type(e).__name__}: {e}") from e
 
 
 def check_config(cfg, bundle: PartialGeneBundle) -> None:

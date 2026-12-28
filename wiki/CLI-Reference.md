@@ -23,7 +23,6 @@ and warnings go to stderr, result tables to stdout.
 | [`benchmark-genome`](#benchmark-genome) | table-11 exact-match F1 on the development genomes |
 | [`benchmark-altcode`](#benchmark-altcode) | table-4 / 25 exact-match F1 |
 | [`regression`](#regression) | accuracy / identity / runtime checks against committed baselines |
-| [`interpret`](#interpret) | report on a model's learned weights |
 | [`build-halo-cache` / `merge-halo-cache` / `train-two-phase`](#build-halo-cache--merge-halo-cache--train-two-phase) | training caches and the trainer |
 | [`tune-reranker`](#tune-reranker) | re-ranker + length thresholds for a checkpoint |
 | [`tune-partial`](#tune-partial) | partial-gene assets for a checkpoint |
@@ -277,8 +276,9 @@ Partial genes (on by default):
                           when the 5' end is open; CSV/TSV/BED/Parquet gain a
                           'partial' column; .faa/.ffn headers gain partial=XY.
                           Needs the model the assets were fitted to (<stem>.partial/),
-                          length thresholds + WIS at their defaults, the per-stop
-                          argmax, no --all-orfs / --top-k-per-stop-frame.
+                          length thresholds, WIS and -m at their defaults, no
+                          smaller -M, the per-stop argmax, no --all-orfs /
+                          --top-k-per-stop-frame.
                           Without the option, partial genes are off, with a
                           warning, where these do not hold; with it that is an
                           error.
@@ -402,14 +402,6 @@ gene-finder regression --full --only f1    # only the checks whose name contains
 | `--work-dir` / `--out` | `outputs/regression/run_<timestamp>` / - | scratch dir / full results JSON |
 | `--runtime-reps-scale` | 1 | scale the runtime repetitions |
 | `--list` | off | list the checks of the selected tier(s) and exit |
-
-### interpret
-
-HTML report explaining a single-pass GeneModel's learned weights and mechanism: `--ckpt` (default
-`models/genemodel/lean_cl1_edge.pt`), `--cache` (halo upstream candidate cache for the data-driven panels, default
-`cache/sp_up90st60_det.npz`, or `none`; a clone has no cache: build one with `build-halo-cache`, otherwise the report
-skips the activation sections), `--n-samples` 20000, `--device` (`cuda`, falls back to CPU), `-o` (default
-`model_interpretation.html` in the working directory). Needs the `[analysis]` extra (matplotlib).
 
 ## Train and tune (production recipe)
 

@@ -22,6 +22,7 @@ struct Writer {
   std::shared_ptr<arrow::io::FileOutputStream> out;
   std::unique_ptr<parquet::arrow::FileWriter> writer;
   bool partial_column = false;
+  bool table_column = false;
 };
 
 void check_status(const arrow::Status &status, const char *context) {
@@ -48,13 +49,14 @@ int fail(const std::exception &e, char *err, size_t errlen) {
 extern "C" {
 
 // Opens `path` (schema: sequence_id, start, stop, strand, frame, score,
-// length[, partial]); *handle receives the writer.
+// length[, partial][, transl_table]); *handle receives the writer.
 __attribute__((visibility("default"))) int
 dgf_parquet_open(const char *path, const char *compression, int partial_column,
-                 void **handle, char *err, size_t errlen) {
+                 int table_column, void **handle, char *err, size_t errlen) {
   try {
     auto w = std::make_unique<Writer>();
     w->partial_column = partial_column != 0;
+    w->table_column = table_column != 0;
     arrow::FieldVector fields = {
         arrow::field("sequence_id", arrow::utf8()),
         arrow::field("start", arrow::int32()),
@@ -68,6 +70,8 @@ dgf_parquet_open(const char *path, const char *compression, int partial_column,
     // column
     if (w->partial_column)
       fields.push_back(arrow::field("partial", arrow::utf8()));
+    if (w->table_column)
+      fields.push_back(arrow::field("transl_table", arrow::int8()));
     w->schema = arrow::schema(fields);
     auto out_res = arrow::io::FileOutputStream::Open(path);
     check_status(out_res.status(), "Failed to open Parquet output file");
@@ -87,20 +91,21 @@ dgf_parquet_open(const char *path, const char *compression, int partial_column,
 }
 
 // One record batch of n rows. seq_names[i]: the row's sequence_id; strand[i]:
-// '+' / '-'; partial: per row (null when the file has no partial column).
+// '+' / '-'; partial, table: per row (null when the file has no such
+// column).
 __attribute__((visibility("default"))) int
 dgf_parquet_write(void *handle, size_t n, const char *const *seq_names,
                   const int32_t *start, const int32_t *stop, const char *strand,
                   const int8_t *frame, const float *score,
-                  const int32_t *length, const char *const *partial, char *err,
-                  size_t errlen) {
+                  const int32_t *length, const char *const *partial,
+                  const int8_t *table, char *err, size_t errlen) {
   try {
     Writer *w = static_cast<Writer *>(handle);
     if (!w || !w->writer)
       throw std::runtime_error("Parquet writer is not initialized");
     arrow::StringBuilder seq_builder, strand_builder, partial_builder;
     arrow::Int32Builder start_builder, stop_builder, length_builder;
-    arrow::Int8Builder frame_builder;
+    arrow::Int8Builder frame_builder, table_builder;
     arrow::FloatBuilder score_builder;
     for (size_t i = 0; i < n; ++i) {
       check_status(seq_builder.Append(seq_names[i]), "Append sequence_id");
@@ -113,6 +118,8 @@ dgf_parquet_write(void *handle, size_t n, const char *const *seq_names,
       check_status(length_builder.Append(length[i]), "Append length");
       if (w->partial_column)
         check_status(partial_builder.Append(partial[i]), "Append partial");
+      if (w->table_column)
+        check_status(table_builder.Append(table[i]), "Append transl_table");
     }
     std::shared_ptr<arrow::Array> seq_array, start_array, stop_array,
         strand_array, frame_array, score_array, length_array;
@@ -130,6 +137,11 @@ dgf_parquet_write(void *handle, size_t n, const char *const *seq_names,
       std::shared_ptr<arrow::Array> partial_array;
       check_status(partial_builder.Finish(&partial_array), "Finish partial");
       columns.push_back(partial_array);
+    }
+    if (w->table_column) {
+      std::shared_ptr<arrow::Array> table_array;
+      check_status(table_builder.Finish(&table_array), "Finish transl_table");
+      columns.push_back(table_array);
     }
     auto batch =
         arrow::RecordBatch::Make(w->schema, static_cast<int64_t>(n), columns);

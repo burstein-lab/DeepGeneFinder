@@ -125,6 +125,33 @@ class TestGFF3Writer(unittest.TestCase):
             self.assertEqual(int(record[4]), 400)
             self.assertEqual(record[2], "CDS")
 
+    def test_transl_table_is_the_last_field(self):
+        df = _make_df(2)
+        df["partial"], df["transl_table"] = ["00", "11"], [4, 15]
+        with tempfile.TemporaryDirectory() as td:
+            path = os.path.join(td, "out")
+            write_gff3(df, path)
+            rows = open(path).read().splitlines()[1:]
+            self.assertTrue(rows[0].endswith(";frame=0;transl_table=4"), rows[0])
+            self.assertTrue(rows[1].endswith(";partial=11;start_type=Edge;transl_table=15"), rows[1])
+            write_tsv(df, path)
+            rows = open(path).read().splitlines()
+        self.assertTrue(rows[0].endswith("\tpartial\ttransl_table"))
+        self.assertTrue(rows[2].endswith("\t11\t15"))
+
+    def test_gene_tables(self):
+        from types import SimpleNamespace
+
+        from gene_finder.inference.run import gene_tables
+
+        class Genes(list):
+            sequence_ids = [2, 0, 2]
+
+        pipe = SimpleNamespace(resolved_genetic_code=11, contig_genetic_codes=None)
+        self.assertEqual(gene_tables(pipe, Genes("abc")).tolist(), [11, 11, 11])
+        pipe.contig_genetic_codes = np.array([11, 25, 4])
+        self.assertEqual(gene_tables(pipe, Genes("abc")).tolist(), [4, 11, 4])
+
     def test_gff3_phase_zero_frame_attribute(self):
         """Column 8 is the CDS phase (always 0 here), not the reading frame; the frame is an attribute."""
         df = _make_df(4)

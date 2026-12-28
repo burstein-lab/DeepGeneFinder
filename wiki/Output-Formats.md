@@ -63,10 +63,10 @@ and can differ between the backends, and so can the run-wide `gene_N` ids that f
 before indexing a GFF3 with tabix). Example (TSV, *Coprothermobacter proteolyticus* DSM 5265, GCF_000020945.1):
 
 ```text
-sequence_id	start	stop	strand	frame	score	length
-NC_011295.1	28	774	+	0	0.927273	747
-NC_011295.1	937	1782	+	0	0.743501	846
-NC_011295.1	1867	2502	+	0	0.943978	636
+sequence_id	start	stop	strand	frame	score	length	transl_table
+NC_011295.1	28	774	+	0	0.927273	747	11
+NC_011295.1	937	1782	+	0	0.743501	846	11
+NC_011295.1	1867	2502	+	0	0.943978	636	11
 ```
 
 **Frame.** On the `+` strand, `frame = (start - 1) mod 3` with the 1-based start (equivalently the 0-based start
@@ -91,8 +91,8 @@ call in the output already passed its group's threshold.
 
 ```text
 ##gff-version 3
-NC_011295.1	DeepGeneFinder	CDS	28	774	927.2729	+	0	ID=gene_1;score=0.927273;frame=0
-NC_011295.1	DeepGeneFinder	CDS	937	1782	743.5014	+	0	ID=gene_2;score=0.743501;frame=0
+NC_011295.1	DeepGeneFinder	CDS	28	774	927.2729	+	0	ID=gene_1;score=0.927273;frame=0;transl_table=11
+NC_011295.1	DeepGeneFinder	CDS	937	1782	743.5014	+	0	ID=gene_2;score=0.743501;frame=0;transl_table=11
 ```
 
 | column | value |
@@ -104,7 +104,7 @@ NC_011295.1	DeepGeneFinder	CDS	937	1782	743.5014	+	0	ID=gene_2;score=0.743501;fr
 | 6 score | `score x 1000` |
 | 7 strand | `+` / `-` |
 | 8 phase | `0` (a call starts on a codon boundary; an open 5' end of a partial call too) |
-| 9 attributes | `ID=gene_N` (run-wide counter), `score=` (the [score](#score)), `frame=` ([frame](#gene-table-parquet-csv-tsv)); partial calls add `partial=XY` and, when the 5' end is open, `start_type=Edge` |
+| 9 attributes | `ID=gene_N` (run-wide counter), `score=` (the [score](#score)), `frame=` ([frame](#gene-table-parquet-csv-tsv)); partial calls add `partial=XY` and, when the 5' end is open, `start_type=Edge`; last, `transl_table=`, the NCBI genetic code of the gene's contig |
 
 ## BED
 
@@ -127,7 +127,8 @@ Header fields: the record id, `gene_id` (the GFF3 `ID`, for joining), 1-based `s
 `score`, `partial=XY` (partial calls only), then `aa_len` and `table` (FAA) or `length` (FFN, in bp), and
 `source=DeepGeneFinder`. Sequences are wrapped at 60 characters.
 
-**Translation.** The NCBI table the run used (`table=`; 11, 4 or 25). The initiator codon is written as `M`, the
+**Translation.** The NCBI table of the gene's contig (`table=`; 11, 4, 15 or 25), as `transl_table` in the GFF3 and the
+tables. The initiator codon is written as `M`, the
 terminal stop is dropped, a codon with an ambiguous base becomes `X`. A partial call with an open 5' end starts
 with the translated first codon (no `M` substitution). FFN keeps the input's letter case.
 
@@ -159,8 +160,8 @@ contig end).
 `start_type=Edge` in GFF3 marks calls whose 5' end is open. Example (`-` strand calls on a 1 kb contig):
 
 ```text
-syn1000_00000	DeepGeneFinder	CDS	100	999	992.4455	-	0	ID=gene_1;score=0.992446;frame=1;partial=01;start_type=Edge
-syn1000_00000	DeepGeneFinder	CDS	2	103	631.9639	-	0	ID=gene_2;score=0.631964;frame=0;partial=10
+syn1000_00000	DeepGeneFinder	CDS	100	999	992.4455	-	0	ID=gene_1;score=0.992446;frame=1;partial=01;start_type=Edge;transl_table=11
+syn1000_00000	DeepGeneFinder	CDS	2	103	631.9639	-	0	ID=gene_2;score=0.631964;frame=0;partial=10;transl_table=11
 ```
 
 More: [Partial genes](Partial-Genes.md).
@@ -186,8 +187,8 @@ the output directory (also with `--per-genome`: one summary for all genomes).
 | `genes` | calls written for the file |
 | `partial_genes` | calls with an open end (`partial` other than `00`); empty when partial genes are off |
 | `genetic_code` | the NCBI translation table used (the classifier's pick for the file unless pinned); empty for a file without records |
-| `contig_tables` | contigs scored under each table (`4:2,11:98`); empty with `--genetic-code file` or a pinned table |
 | `seconds` | the file's prediction time (model loading and writing the outputs excluded); on the C++ engine, from its scoring's start to its files written, which overlaps other genomes' with several pipelines |
+| `contig_tables` | contigs scored under each table (`4:2,11:98`); empty with `--genetic-code file` or a pinned table |
 
 ## `report.html`
 

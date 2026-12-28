@@ -32,6 +32,7 @@ import glob
 import gzip
 import os
 import random
+import re
 import shutil
 import subprocess
 import sys
@@ -70,6 +71,17 @@ class Checks:
         print(f"{'ok  ' if ok else 'FAIL'} {what}", flush=True)
         if not ok:
             self.failures.append(what)
+
+    def same_calls(self, what: str, a: Path, b: Path) -> None:
+        """:meth:`same` against another build; one from before 0.3.0 writes no ``transl_table``."""
+        text = b.read_text()
+        if ";transl_table=" not in text:
+            plain = a.with_name(f"{a.stem}_plain{a.suffix}")
+            plain.write_text(re.sub(r";transl_table=\d+$", "", a.read_text(), flags=re.M))
+            if a.with_suffix(".faa").exists():
+                shutil.copy(a.with_suffix(".faa"), plain.with_suffix(".faa"))
+            a = plain
+        self.same(what, a, b)
 
     def expect(self, what: str, cond: bool, detail: str = "") -> None:
         self.n += 1
@@ -199,6 +211,21 @@ def main() -> int:
         )
         c.expect("meta: --partial-genes -m 60 is an error", r.returncode == 1)
 
+        moved = work / "engine_without_assets"
+        moved.mkdir()
+        for f in Path(sidecar).resolve().parent.iterdir():
+            if f.is_file():
+                (moved / f.name).symlink_to(f)
+        cmd = [a.dgf_infer, "-q", "--faa", m, str(moved / Path(sidecar).name), str(out)]
+        r = subprocess.run(cmd, capture_output=True, text=True)
+        c.expect("meta: assets missing: a warning", r.returncode == 0 and "partial genes are off" in r.stderr, r.stderr)
+        c.same("meta: assets missing == --no-partial-genes", mb, out)
+
+        # ---- transl_table: each gene's table is the one its protein was translated with ------------------------
+        in_gff = dict(re.findall(r"\tID=(gene_\d+);.*;transl_table=(\d+)$", mb.read_text(), flags=re.M))
+        in_faa = dict(re.findall(r" gene_id=(gene_\d+) .* table=(\d+) ", mb.with_suffix(".faa").read_text()))
+        c.expect("meta: transl_table == the .faa table", bool(in_gff) and in_gff == in_faa, f"{len(in_gff)} genes")
+
         # ---- manifest over several genomes ----------------------------------------------------------------
         def manifest(tag: str, pipelines: str):
             tsv = work / f"jobs_{tag}.tsv"
@@ -228,14 +255,14 @@ def main() -> int:
 
         # ---- against another build ----------------------------------------------------------------------
         if c.baseline:
-            c.same("baseline build: genome", base, c.run("b_g", g, binary=c.baseline))
-            c.same("baseline build: metagenome", mb, c.run("b_m", m, binary=c.baseline))
-            c.same(
+            c.same_calls("baseline build: genome", base, c.run("b_g", g, binary=c.baseline))
+            c.same_calls("baseline build: metagenome", mb, c.run("b_m", m, binary=c.baseline))
+            c.same_calls(
                 "baseline build: metagenome --partial-genes",
                 mp,
                 c.run("b_mp", m, ["--partial-genes"], binary=c.baseline),
             )
-            c.same(
+            c.same_calls(
                 "baseline build: metagenome --pipelines 2",
                 mb,
                 c.run("b_m2", m, ["--pipelines", "2"], binary=c.baseline),

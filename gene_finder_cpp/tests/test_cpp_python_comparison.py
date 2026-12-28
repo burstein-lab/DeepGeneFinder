@@ -1098,7 +1098,8 @@ class TestPartialGenesParity(unittest.TestCase):
         self.assertEqual(strip(cpp), strip(py), "rows differ beyond the score")
         d = max(abs(float(a.split("\t")[si]) - float(b.split("\t")[si])) for a, b in zip(cpp[1:], py[1:]))
         self.assertLess(d, self.SCORE_TOL, f"max |score diff| {d}")
-        kinds = [r[-1] for r in strip(cpp)]
+        kinds = [r.split("\t")[header.index("partial")] for r in cpp[1:]]
+        self.assertEqual(header[-1], "transl_table")
         self.assertTrue({"10", "01"} <= set(kinds), f"fixture should exercise 5'- and 3'-open calls: {set(kinds)}")
 
     def test_gff3_rows_identical_except_score(self):

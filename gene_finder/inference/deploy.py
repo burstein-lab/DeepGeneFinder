@@ -836,6 +836,11 @@ def main(argv=None):
     print("[tune] pipelines", flush=True)
     with _VramPeak(device) as vram:
         best_ms = measure(best_t, best_b, 1, "pipes")
+        if partial is not None:  # the default run's peak: partial genes on
+            try:
+                _time_run(a.dgf_infer, sidecar(best_t, best_b), fastas, 1, scratch, ("--partial-assets", partial[0]))
+            except RuntimeError as e:
+                print(f"[tune] peak VRAM with partial genes not measured: {str(e)[-500:]}", flush=True)
     peak_mb = max(256, vram.peak - vram.base)
     cap = max(1, min(a.max_pipelines, int((info["memory_mb"] - vram.base - 512) // peak_mb)))
     best_p = 1

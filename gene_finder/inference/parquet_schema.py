@@ -25,6 +25,8 @@ CORE_COLUMNS = ["sequence_id", "start", "stop", "strand", "frame", "score", "len
 # Optional column of partial-genes runs (``predict --partial-genes``): Prodigal-style partial code ("00" complete,
 # "10"/"01"/"11" = left/right end open in forward coordinates). Present only in that mode, as in the C++ writer.
 PARTIAL_COLUMN = "partial"
+# NCBI genetic code each gene was called under (the CLI's runs)
+TABLE_COLUMN = "transl_table"
 
 # Compression and row-group settings
 _COMPRESSION = "zstd"
@@ -53,7 +55,7 @@ def _pyarrow():
 
 def _schemas():
     """``CORE_SCHEMA`` (both pipelines' columns), ``PREDICTIONS_SCHEMA`` (+ ``source_file``, Python's multi-file
-    runs) and ``OPTIONAL_FIELDS`` (``partial``), built on first use."""
+    runs) and ``OPTIONAL_FIELDS`` (``partial``, ``transl_table``), built on first use."""
     pa, _ = _pyarrow()
     core = [
         pa.field("sequence_id", pa.utf8()),
@@ -67,7 +69,7 @@ def _schemas():
     return {
         "CORE_SCHEMA": pa.schema(core),
         "PREDICTIONS_SCHEMA": pa.schema([pa.field("source_file", pa.utf8()), *core]),
-        "OPTIONAL_FIELDS": [pa.field(PARTIAL_COLUMN, pa.utf8())],
+        "OPTIONAL_FIELDS": [pa.field(PARTIAL_COLUMN, pa.utf8()), pa.field(TABLE_COLUMN, pa.int8())],
     }
 
 
@@ -163,7 +165,7 @@ def load_predictions(
     Handles both formats transparently:
       - C++ output: 7 columns (no source_file)
       - Python output: 8 columns (with source_file)
-    plus the ``partial`` column in partial-genes runs (8 / 9 columns).
+    plus the ``partial`` column in partial-genes runs and ``transl_table`` (0.3.0 on).
 
     Args:
         path: Path to a .parquet file.

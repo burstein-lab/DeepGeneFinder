@@ -504,7 +504,7 @@ void InferencePipeline::Impl::encode_and_upload(BatchCtx &b) {
   }
   if (b.open3_on_gpu) {
     DGF_NVTX_RANGE("partial_open3_gpu_count");
-    // (the resolved table is 11, 4 or 25: the partial-gene tables)
+    // (the resolved table is 11, 4, 15 or 25: the partial-gene tables)
     const detail::CodonMasks cm = detail::codon_masks(resolved_genetic_code_);
     open3_gpu_->launch_count(
         d_seq2bit_.data(), b.masked ? d_n_mask_.data() : nullptr,

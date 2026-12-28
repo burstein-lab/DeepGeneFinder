@@ -123,7 +123,8 @@ void bind_pipeline(py::module_ &m) {
           py::call_guard<py::gil_scoped_release>(),
           "Predict genes with streaming output for large files: raw rows "
           "(no post-processing) per batch of sequences. genetic_code 0 "
-          "(file) classifies the whole file first; partial genes are not "
+          "(file) and -1 (contig) classify the whole file first; partial genes "
+          "are not "
           "supported (ValueError).")
       .def("stats", &dgf::InferencePipeline::stats,
            py::return_value_policy::copy,

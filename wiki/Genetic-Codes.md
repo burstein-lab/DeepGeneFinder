@@ -53,7 +53,8 @@ summed score x length of their genes by at least half.
 It finds more short recoded contigs, and also moves some table-11 contigs by mistake. Use it when you expect recoded
 genomes (Mollicutes, SR1 / Gracilibacteria) in short contigs, not by default.
 
-`--run-summary` (`contig_tables`) and `dgf_infer --stats` report the contigs per table.
+Every gene carries its table: `transl_table` in the GFF3 attributes and the last column of CSV / TSV / Parquet, `table=`
+in the `.faa` headers. `--run-summary` (`contig_tables`) and `dgf_infer --stats` report the contigs per table.
 
 ## When to pin the table
 

@@ -10,7 +10,7 @@
      "mode": "exact"
     },
     "genome_complete/gff3": {
-     "value": "f9f256a50c004e06f1af70433940968fb8efef4f9c9b3bb01ffa43ef2c402b2b",
+     "value": "ddf50e2b376da43be70f399c216e167b61ab518c93c2e8a24fa55c37e67347a5",
      "tol": 0.0,
      "mode": "exact"
     },
@@ -25,7 +25,7 @@
      "mode": "exact"
     },
     "genome_partial/gff3": {
-     "value": "f9f256a50c004e06f1af70433940968fb8efef4f9c9b3bb01ffa43ef2c402b2b",
+     "value": "ddf50e2b376da43be70f399c216e167b61ab518c93c2e8a24fa55c37e67347a5",
      "tol": 0.0,
      "mode": "exact"
     },
@@ -45,7 +45,7 @@
      "mode": "exact"
     },
     "meta300_complete/gff3": {
-     "value": "e7d05bd1d1e49f5b9667f6deb0a0c0b1391a089628e1816eaebc2063b1fbcd1e",
+     "value": "70fa3bc517c3418fe7392fa73d939a107f9929c284552769fbacf9f4b5fe01bf",
      "tol": 0.0,
      "mode": "exact"
     },
@@ -60,7 +60,7 @@
      "mode": "exact"
     },
     "meta300_partial/gff3": {
-     "value": "93692ddc7129a6ffab46a5917629009288a3df6e7adcdc40bb4eba414782cbc2",
+     "value": "41e63fb2547dc586bef327d9bc12aba2b836f1fadff436340665f13a10c4c863",
      "tol": 0.0,
      "mode": "exact"
     },
@@ -80,7 +80,7 @@
      "mode": "exact"
     },
     "golden_complete/gff3": {
-     "value": "b7519e27b9417a8f8c97e6824469d0f46a4650ef461bc950e6e0c9579439bf7a",
+     "value": "638a33447560b7c8401c0d8bbb5749c06808883a328719cb7a025a7c983c15ab",
      "tol": 0.0,
      "mode": "exact"
     },
@@ -95,7 +95,7 @@
      "mode": "exact"
     },
     "golden_partial/gff3": {
-     "value": "eff2d09b2f19ff31b59e6a32224598c01fb70261e3803a29f0372a738903d83c",
+     "value": "caaa231d08371bdffa7c64cd9b93503bd5cf742fae4d93ab558a58980d588ba9",
      "tol": 0.0,
      "mode": "exact"
     },
@@ -623,7 +623,7 @@
      "mode": "exact"
     },
     "genome_complete/gff3": {
-     "value": "f9f256a50c004e06f1af70433940968fb8efef4f9c9b3bb01ffa43ef2c402b2b",
+     "value": "ddf50e2b376da43be70f399c216e167b61ab518c93c2e8a24fa55c37e67347a5",
      "tol": 0.0,
      "mode": "exact"
     },
@@ -638,7 +638,7 @@
      "mode": "exact"
     },
     "genome_partial/gff3": {
-     "value": "f9f256a50c004e06f1af70433940968fb8efef4f9c9b3bb01ffa43ef2c402b2b",
+     "value": "ddf50e2b376da43be70f399c216e167b61ab518c93c2e8a24fa55c37e67347a5",
      "tol": 0.0,
      "mode": "exact"
     },
@@ -658,7 +658,7 @@
      "mode": "exact"
     },
     "meta300_complete/gff3": {
-     "value": "e7d05bd1d1e49f5b9667f6deb0a0c0b1391a089628e1816eaebc2063b1fbcd1e",
+     "value": "70fa3bc517c3418fe7392fa73d939a107f9929c284552769fbacf9f4b5fe01bf",
      "tol": 0.0,
      "mode": "exact"
     },
@@ -673,7 +673,7 @@
      "mode": "exact"
     },
     "meta300_partial/gff3": {
-     "value": "93692ddc7129a6ffab46a5917629009288a3df6e7adcdc40bb4eba414782cbc2",
+     "value": "41e63fb2547dc586bef327d9bc12aba2b836f1fadff436340665f13a10c4c863",
      "tol": 0.0,
      "mode": "exact"
     },
@@ -693,7 +693,7 @@
      "mode": "exact"
     },
     "golden_complete/gff3": {
-     "value": "b7519e27b9417a8f8c97e6824469d0f46a4650ef461bc950e6e0c9579439bf7a",
+     "value": "638a33447560b7c8401c0d8bbb5749c06808883a328719cb7a025a7c983c15ab",
      "tol": 0.0,
      "mode": "exact"
     },
@@ -708,7 +708,7 @@
      "mode": "exact"
     },
     "golden_partial/gff3": {
-     "value": "eff2d09b2f19ff31b59e6a32224598c01fb70261e3803a29f0372a738903d83c",
+     "value": "caaa231d08371bdffa7c64cd9b93503bd5cf742fae4d93ab558a58980d588ba9",
      "tol": 0.0,
      "mode": "exact"
     },

@@ -2,6 +2,12 @@
 """Interpretability report for a single-pass GeneModel: visualize the learned weights and compare them with
 known prokaryotic biology, then probe them on real candidate windows (when a cache is given).
 
+A development script, not a ``gene-finder`` command: its informative half reads the training candidate cache,
+which a user who installed the package to annotate a genome has no reason to build, and what it says about the
+weights is an inspection, not a measurement - ``gene-finder explain`` answers "what did the model use here?" by
+replacing part of the input and re-scoring. Needs ``matplotlib`` (``pip install matplotlib``), which the package
+itself does not.
+
 Produces one HTML report (figures embedded as PNG) with:
   Weight-level      1. nucleotide embedding   2. start-tower codon detectors
                     3. codon salience         4. positional encodings   5. codon-GC feature weights
@@ -15,8 +21,8 @@ Sections 6-10 need a halo-extended candidate cache (``--cache``, a ``build-halo-
 arrays); without one (``--cache none``, or a missing file) only sections 1-5 are written.
 
 Usage:
-    gene-finder interpret --ckpt models/genemodel/lean_cl1_edge.pt \\
-        --cache cache/sp_up90st60_det.npz -o outputs/model_interpretation.html
+    python scripts/interpret_model.py -o report.html                     # the default model
+    python scripts/interpret_model.py --model c032 --cache cache/sp_up90st60_det.npz -o report.html
 
 Tokens (bioenc k=1): PAD=0 N=1 A=2 C=3 G=4 T=5.
 """
@@ -337,11 +343,19 @@ def data_analyses(m, cache, dev, n_samples):
 
 def build_parser() -> argparse.ArgumentParser:
     ap = argparse.ArgumentParser(description="Interpret a single-pass GeneModel's learned weights + mechanism.")
-    ap.add_argument(
+    which_model = ap.add_mutually_exclusive_group()  # as in predict
+    which_model.add_argument(
+        "--model",
+        metavar="NAME",
+        default=None,
+        help=f"a shipped model by name: {default_paths.DEFAULT_MODEL} (the default) or a speed preset, "
+        f"{', '.join(default_paths.PRESETS)} (also as {default_paths.DEFAULT_MODEL}_fast_<preset>)",
+    )
+    which_model.add_argument(
         "--ckpt",
         dest="checkpoint",
         default=default_paths.DEFAULT_CKPT,
-        help="GeneModel checkpoint (.pt)",
+        help="path to any GeneModel checkpoint (.pt); default: the bundled default model (lean_cl1_edge)",
     )
     ap.add_argument(
         "--cache",
@@ -365,6 +379,13 @@ def _display_path(path: str) -> str:
 
 def main(argv=None):
     a = build_parser().parse_args(argv)
+    if a.model is not None:
+        try:
+            a.checkpoint = default_paths.model_ckpt(a.model)
+        except (ValueError, FileNotFoundError) as e:
+            raise SystemExit(f"Error: --model: {e}")
+    if not os.path.isfile(a.checkpoint):
+        raise SystemExit(f"Error: checkpoint not found: {a.checkpoint}")
 
     dev = torch_device(a.device)
     m = load_model(a.checkpoint, device=dev).eval()

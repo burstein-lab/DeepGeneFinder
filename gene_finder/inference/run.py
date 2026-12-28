@@ -14,6 +14,7 @@ from gene_finder.preprocess.fasta import FASTA_EXTS, with_gz
 from gene_finder.utils.default_paths import DEFAULT_MODEL, PRESETS
 
 from .inference_config import InferenceConfig
+from .parquet_schema import TABLE_COLUMN
 from .progress import MODES as PROGRESS_MODES
 
 # torch / CuPy / pandas (via .pipeline) are imported inside main(), so `predict --help` stays fast.
@@ -157,7 +158,7 @@ def build_parser() -> argparse.ArgumentParser:
         "--run-summary",
         action="store_true",
         help="Also write run_summary.json and run_summary.tsv to the output directory: one row per input file "
-        "(contigs, bp, genes, partial genes, genetic code, seconds) and the run's totals.",
+        "(contigs, bp, genes, partial genes, genetic code, seconds, contigs per table) and the run's totals.",
     )
     p.add_argument(
         "--per-genome",
@@ -262,15 +263,16 @@ def build_parser() -> argparse.ArgumentParser:
         help=(
             "Also call genes cut by a contig end (5'-open, 3'-open, both open) with the model's partial-gene "
             "assets (<ckpt stem>.partial/): a 'partial' column and GFF3 partial=XY. On by default; off, with a "
-            "warning, for a model without these assets or settings they were not fitted under (with --partial-genes "
-            "given: an error). --no-partial-genes calls complete genes only."
+            "warning, for a model without these assets or settings they were not fitted under: --orf-min, a smaller "
+            "--orf-max, --threshold, --length-bins, the WIS options (with --partial-genes given: an error). --no-partial-genes calls complete genes only."
         ),
     )
     p.add_argument(
         "--partial-genes-bundle",
         dest="partial_genes_bundle",
         default=argparse.SUPPRESS,
-        help="Partial-gene assets for --partial-genes: a v3_bundle.json or its directory (default: <ckpt stem>.partial/)",
+        help="Partial-gene assets: a v3_bundle.json or its directory (default: <ckpt stem>.partial/). Turns "
+        "--partial-genes on.",
     )
     p.add_argument(
         "--top-k-per-stop-frame",
@@ -458,7 +460,9 @@ def resolve_cfg_kwargs(p: argparse.ArgumentParser, args: argparse.Namespace) -> 
         if "partial_genes_bundle" in args_dict:
             cfg_kwargs["partial_genes"] = True
         else:
-            cfg_kwargs.setdefault("partial_genes", True if cfg_kwargs.get("partial_genes_bundle") else None)
+            named = True if cfg_kwargs.get("partial_genes_bundle") else None
+            if cfg_kwargs.get("partial_genes") is None:
+                cfg_kwargs["partial_genes"] = named
 
     # Post-processing flags
     set_if_present("length_threshold_enabled", "length_threshold_enabled")
@@ -546,6 +550,16 @@ def check_device(device) -> None:
         raise SystemExit(f"Error: --device {device}: only {n} CUDA device(s) visible (cuda:0..cuda:{n - 1})")
 
 
+def gene_tables(pipeline, output):
+    """The NCBI genetic code of each gene in ``output``: its contig's, or the one of the whole file."""
+    import numpy as np
+
+    tables = getattr(pipeline, "contig_genetic_codes", None)
+    if tables is None:
+        return np.full(len(output), pipeline.resolved_genetic_code, dtype=np.int64)
+    return np.asarray(tables, dtype=np.int64)[np.asarray(output.sequence_ids, dtype=np.int64)]
+
+
 def predict_files(
     pipeline, fasta_files: list[str], want_faa: bool, want_ffn: bool, display=None, sizes=None, stats=None
 ):
@@ -597,6 +611,7 @@ def predict_files(
         if stats is not None:
             stats.append(file_stats(source_file, pipeline, df, seconds))
         df.insert(0, "source_file", source_file)
+        df[TABLE_COLUMN] = gene_tables(pipeline, pred_output)
         if len(pred_output) == 0:
             logger.warning(f"  No predictions for {source_file}")
             if empty_df is None:
@@ -776,6 +791,7 @@ def main(argv=None):
     sizes = [_file_size(f) for f in fasta_files]
     stems = [_fasta_stem(os.path.basename(f)) for f in fasta_files]
 
+    check_settings(cfg_kwargs)
     # The backend: the C++ engine when it is installed and deployed for this GPU and model, else Python
     pooled_fasta = len(fasta_files) > 1 and not args.per_genome and (want_faa or want_ffn)
     choice = choose(args.backend, cfg_kwargs, fasta_files, stems if pooled_fasta else None, args.output_dir)
@@ -783,7 +799,6 @@ def main(argv=None):
         check_device(cfg_kwargs.get("device"))
     elif cfg_kwargs.get("partial_genes") is None:
         cfg_kwargs["partial_genes"] = "--partial-genes" in choice.flags
-    check_settings(cfg_kwargs)
 
     # tqdm_bar=false in a JSON config keeps its meaning: no progress display. The pipeline's own
     # per-stage tqdm bar stays off under predict either way: the display below replaces it.
@@ -975,13 +990,13 @@ def _run_python(
     return predict_seconds, dict(backend="python", model=model, device=str(getattr(pipeline, "device", "")))
 
 
-SUMMARY_COLUMNS = ("file", "contigs", "bp", "genes", "partial_genes", "genetic_code", "contig_tables", "seconds")
+SUMMARY_COLUMNS = ("file", "contigs", "bp", "genes", "partial_genes", "genetic_code", "seconds", "contig_tables")
 
 
 def file_stats(source_file: str, pipeline, df, seconds: float) -> dict:
     """One ``--run-summary`` row, from what the prediction already computed (no extra pass over the input):
-    ``partial_genes`` is None without ``--partial-genes``, ``genetic_code`` None for a file without records,
-    ``contig_tables`` (contigs per table, ``11:98,4:2``) None unless ``--genetic-code contig``."""
+    ``partial_genes`` is None for a run without partial genes, ``genetic_code`` None for a file without records,
+    ``contig_tables`` (contigs per table, ``4:2,11:98``) None unless ``--genetic-code contig``."""
 
     import numpy as np
 
@@ -1003,8 +1018,8 @@ def file_stats(source_file: str, pipeline, df, seconds: float) -> dict:
         "genes": len(df),
         "partial_genes": int((df["partial"] != "00").sum()) if "partial" in df.columns else None,
         "genetic_code": int(pipeline.resolved_genetic_code) if contigs else None,
-        "contig_tables": contig_tables,
         "seconds": round(seconds, 3),
+        "contig_tables": contig_tables,
     }
 
 

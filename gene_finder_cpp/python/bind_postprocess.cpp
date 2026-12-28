@@ -171,6 +171,9 @@ void bind_postprocess(py::module_ &m) {
          const dgf::PostProcessConfig &cfg, const std::string &assets_dir,
          const std::vector<std::string> &partial_params,
          const std::vector<std::uint8_t> &contig_tables) {
+        if (!contig_tables.empty() && contig_tables.size() != contigs.size())
+          throw std::invalid_argument(
+              "contig_tables must be empty or have one table per contig");
         return run_partial_genes(preds, contigs, genetic_code, cfg, assets_dir,
                                  partial_params, -1, contig_tables);
       },

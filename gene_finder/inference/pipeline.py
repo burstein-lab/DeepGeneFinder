@@ -215,12 +215,15 @@ class GenePredictionPipeline:
         """Load the partial-gene bundle (``cfg.partial_genes_bundle`` or ``<ckpt stem>.partial/v3_bundle.json``)
         and refuse configurations it was not fitted under (see ``post_processing.partial_genes.predict.check_config``).
         """
-        from gene_finder.inference.post_processing.partial_genes.assets import PartialGeneBundle
         from gene_finder.inference.post_processing.partial_genes.core import PartialGeneCaller
-        from gene_finder.inference.post_processing.partial_genes.predict import check_config, resolve_bundle_path
+        from gene_finder.inference.post_processing.partial_genes.predict import (
+            check_config,
+            load_bundle,
+            resolve_bundle_path,
+        )
 
         path = resolve_bundle_path(self.cfg.partial_genes_bundle, self.cfg.ckpt_path)
-        bundle = PartialGeneBundle.load(path)
+        bundle = load_bundle(path)
         check_config(self.cfg, bundle)
         self.partial_caller = PartialGeneCaller(bundle)
         logger.info(f"Partial genes: bundle {path} (sha256 {bundle.sha256[:12]}, params {bundle.params})")

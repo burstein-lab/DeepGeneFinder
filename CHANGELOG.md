@@ -19,13 +19,21 @@ Behavior changes:
   setting does not support them, they are off with a warning; `--partial-genes` makes that an error, as before.
   `InferenceConfig.partial_genes` in Python stays off by default. See [Partial genes](wiki/Partial-Genes.md).
 
+- Every gene states the genetic code it was called under: `transl_table=11` at the end of the GFF3 attributes, and a last
+  column `transl_table` in CSV, TSV and Parquet. BED is unchanged.
+
+- `interpret` is no longer a `gene-finder` command: it moved to `scripts/interpret_model.py`. Its data-driven
+  half needs the training candidate cache, and its weight-level half describes the network rather than measuring
+  what a call used. With it goes the `[analysis]` extra: the package no longer depends on matplotlib, however
+  it is installed.
+
 Other changes:
 
 - Genetic code 15 (TAG = Gln, some phages): `--genetic-code contig` gives it to contigs with strong evidence, and
   `--genetic-code 15` pins it. Partial genes work with it too.
 - `--two-table-scoring` (off by default): contigs whose own evidence is unclear are scored
   under tables 11 and 4. Finds more short recoded contigs, with some false ones.
-- `--run-summary` has a new column, `contig_tables` (contigs per table), before `seconds`.
+- `--run-summary` has a new column, `contig_tables` (contigs per table).
 
 ## 0.2.4
 
