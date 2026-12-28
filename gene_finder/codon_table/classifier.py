@@ -35,7 +35,8 @@ The decision is shared by both paths and has two stages:
    ``READTHROUGH_WINDOW_CODONS``.
 
 :func:`classify_contigs` gives a table per contig (``genetic_code="contig"``): the file's decision above, except for
-contigs whose own read-through test is strong evidence against it (section comment above ``CONTIG_MIN_LONG_CODONS``).
+contigs whose own read-through test is strong evidence against it, for TGA or for TAG (table 15, some phages; section
+comment above ``CONTIG_MIN_LONG_CODONS``).
 
 The C++ port (``gene_finder_cpp/src/codon_classifier.cpp``) is bit-identical, including stage 2.
 """
@@ -69,6 +70,11 @@ PROKARYOTIC_TABLES: dict[int, dict] = {
         "stops": frozenset({"TAA", "TAG"}),
         "starts": frozenset({"ATG", "GTG", "TTG", "ATT", "ATC", "ATA"}),
         "name": "Mycoplasma / Spiroplasma (TGA = Trp)",
+    },
+    15: {
+        "stops": frozenset({"TAA", "TGA"}),
+        "starts": frozenset({"ATG", "GTG", "TTG"}),
+        "name": "Recoded phages (TAG = Gln)",
     },
     25: {
         "stops": frozenset({"TAA", "TAG"}),
@@ -288,7 +294,7 @@ def classify_genome(
         _scan_strand(seq, t11, t425, long_threshold, own or sampler, contig, 1)
         _scan_strand(revcomp(seq), t11, t425, long_threshold, own or sampler, contig, -1)
         if own is not None:
-            evidence.append(_contig_evidence(seq, own.long_codons, own.own.sequences()))
+            evidence.append(_contig_evidence(seq, own.long_codons, own.own.sequences(), long_threshold))
 
     result = _decide(t11, t425, nt_scanned, long_threshold)
     if _readthrough_gate(result):
@@ -780,11 +786,14 @@ def _quantized_log_tables(counts: np.ndarray) -> np.ndarray:
     return out
 
 
-def readthrough_test(orf_seqs: Sequence[str], window: int = READTHROUGH_WINDOW_CODONS) -> Tuple[int, int]:
+def readthrough_test(
+    orf_seqs: Sequence[str], window: int = READTHROUGH_WINDOW_CODONS, codon: int = _CODON_TGA
+) -> Tuple[int, int]:
     """TGA read-through counts over oriented long set-B ORF sequences (start codon ... TAA/TAG stop).
 
     Returns ``(n_sites, n_continued)``: internal in-frame TGAs examined, and those whose left AND right flanks
-    (up to ``window`` codons each, inside the ORF) score best in the ORF's own frame. Vectorised (numpy); the
+    (up to ``window`` codons each, inside the ORF) score best in the ORF's own frame. ``codon=_CODON_TAG`` tests TAG
+    (table 15) over ORFs that end at TAA/TGA. Vectorised (numpy); the
     only Python-level loop is over ORFs to join them.
     """
     seqs = [s for s in orf_seqs if len(s) >= 9 and len(s) % 3 == 0]
@@ -812,7 +821,7 @@ def readthrough_test(orf_seqs: Sequence[str], window: int = READTHROUGH_WINDOW_C
         counts[k] = np.bincount(ck[ck < 64], minlength=65)[:64]
     q = _quantized_log_tables(counts)
 
-    site = np.flatnonzero(c0 == _CODON_TGA)
+    site = np.flatnonzero(c0 == codon)
     if len(site) == 0:
         return 0, 0
     r = orf_of[site]
@@ -917,8 +926,9 @@ def _apply_readthrough(result: ClassifierResult, orf_seqs: Sequence[str]) -> Non
 # ---------------------------------------------------------------------------
 #
 # A contig leaves the file's table only on strong evidence of its own: at least CONTIG_MIN_LONG_CODONS codons in long
-# set-B ORFs, and 1000:1 odds from the read-through test over that contig alone. The switch to TGA = sense also needs
-# GC <= 1/2: GC-rich non-coding frames are long and stop-free, so they imitate read-through. (GC-rich contigs of a
+# set-B ORFs, and 1000:1 odds from the read-through test over that contig alone. The same test runs for TAG =
+# sense (table 15; long ORFs under the stops TAA / TGA); the stronger one decides. The switch to a recoded table also
+# needs GC <= 1/2: GC-rich non-coding frames are long and stop-free, so they imitate read-through. (GC-rich contigs of a
 # recoded genome therefore keep the file's table.) Tuned on 2-50 kb fragments of the training genomes for no false
 # switch; short contigs rarely hold enough evidence and keep the file's table. The C++ port is classify_contigs in
 # codon_classifier.cpp.
@@ -938,28 +948,71 @@ TWO_TABLE_MIN_BASES = 500.0
 
 @dataclass
 class ContigEvidence:
-    """What :func:`contig_table` decides on. ``llr`` is 0 when the test was skipped (no long ORF)."""
+    """What :func:`contig_table` decides on: the codons in long ORFs and the read-through LLR for TGA, and for TAG
+    (``tag_*``). An ``llr`` is 0 when the test was skipped (no long ORF; TAG: too few codons or GC > 1/2)."""
 
     long_codons: int = 0
     low_gc: bool = False
     llr: float = 0.0
+    tag_codons: int = 0
+    tag_llr: float = 0.0
 
 
-def _contig_evidence(seq: str, long_codons: int, orf_seqs: Sequence[str]) -> ContigEvidence:
-    if not long_codons:
-        return ContigEvidence()
+def _long_tag_orfs(seq: str, long_threshold: int) -> List[Tuple[int, int, int]]:
+    """``(start, stop, strand)`` of the long ORFs of ``seq`` under the stops TAA / TGA (table 15), forward coordinates:
+    the first start after a stop to the next stop, as :func:`_scan_strand` pairs them."""
+    fwd = _NT_LUT[np.frombuffer(seq.encode("ascii", "replace"), dtype=np.uint8)].astype(np.int16)
+    n, out = len(fwd), []
+    if n < 3 * (long_threshold + 1):
+        return out
+    for strand in (1, -1):
+        b = fwd if strand == 1 else np.where(fwd > 3, 4, 3 - fwd)[::-1]
+        cid = b[:-2] * 16 + b[1:-1] * 4 + b[2:]
+        cid[(b[:-2] > 3) | (b[1:-1] > 3) | (b[2:] > 3)] = 64
+        for frame in range(3):
+            c = cid[frame::3]
+            stops = np.flatnonzero((c == _CODON_TAA) | (c == _CODON_TGA))
+            after = np.concatenate([[-1], stops[:-1]]) if len(stops) else stops
+            far = stops - after > long_threshold
+            stops, after = stops[far], after[far]
+            starts = np.flatnonzero((c == 14) | (c == 46) | (c == 62))  # ATG, GTG, TTG
+            k = np.searchsorted(starts, after, side="right")
+            ok = k < len(starts)
+            first, stops = starts[k[ok]], stops[ok]
+            for a, z in zip(first.tolist(), stops.tolist()):
+                if z - a >= long_threshold:
+                    a, z = frame + 3 * a, frame + 3 * z + 3
+                    out.append((a, z, 1) if strand == 1 else (n - z, n - a, -1))
+    return out
+
+
+def _contig_evidence(seq: str, long_codons: int, orf_seqs: Sequence[str], long_threshold: int) -> ContigEvidence:
     seq = seq.upper()
-    low_gc = 2 * (seq.count("G") + seq.count("C")) <= len(seq)
-    return ContigEvidence(long_codons, low_gc, readthrough_llr(*readthrough_test(orf_seqs)))
+    ev = ContigEvidence(long_codons, 2 * (seq.count("G") + seq.count("C")) <= len(seq))
+    if long_codons:
+        ev.llr = readthrough_llr(*readthrough_test(orf_seqs))
+    if ev.low_gc:
+        orfs = _long_tag_orfs(seq, long_threshold)
+        ev.tag_codons = sum((z - a) // 3 - 1 for a, z, _ in orfs)  # without the stop codon
+        if ev.tag_codons >= CONTIG_MIN_LONG_CODONS:
+            sampler = _LongOrfSampler()
+            for a, z, strand in orfs:
+                sampler.add(0, a, strand, seq[a:z] if strand == 1 else revcomp(seq[a:z]), 0, z - a)
+            ev.tag_llr = readthrough_llr(*readthrough_test(sampler.sequences(), codon=_CODON_TAG))
+    return ev
 
 
 def contig_table(file_table: int, ev: ContigEvidence) -> int:
     """One contig's table: ``file_table`` unless its own evidence clears ``CONTIG_MIN_LLR`` the other way."""
-    if ev.long_codons < CONTIG_MIN_LONG_CODONS:
-        return file_table
-    if file_table == 11:
-        return 4 if ev.low_gc and ev.llr >= CONTIG_MIN_LLR else 11
-    return 11 if ev.llr <= -CONTIG_MIN_LLR else file_table
+    enough = ev.long_codons >= CONTIG_MIN_LONG_CODONS
+    tga = enough and ev.llr >= CONTIG_MIN_LLR
+    tag = ev.tag_codons >= CONTIG_MIN_LONG_CODONS and ev.tag_llr >= CONTIG_MIN_LLR
+    # the stronger of the two tests decides, whatever the file's table
+    if ev.low_gc and tag and (not tga or ev.tag_llr > ev.llr):
+        return 15
+    if file_table != 11:
+        return 11 if enough and ev.llr <= -CONTIG_MIN_LLR else file_table
+    return 4 if ev.low_gc and tga else 11
 
 
 def two_table_switch(sum_11: float, sum_4: float) -> bool:
@@ -984,7 +1037,11 @@ def classify_contigs(
             raise ValueError("classify_contigs: an ORF list is accepted for a single contig only")
         result, _ = classify_from_set_b_orfs(sequences, orfs, return_set_a=False)
         long_orfs = _sample_long_set_b_orfs(sequences, orfs, result.long_threshold_codons)
-        evidence = [_contig_evidence(sequences[0], result.t4_25_stats.long_total_codons, long_orfs)]
+        evidence = [
+            _contig_evidence(
+                sequences[0], result.t4_25_stats.long_total_codons, long_orfs, result.long_threshold_codons
+            )
+        ]
     tables = np.array([contig_table(result.best_table, ev) for ev in evidence], dtype=np.int64)
     if unclear is not None and result.best_table == 11:
         unclear += [

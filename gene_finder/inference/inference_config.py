@@ -56,11 +56,12 @@ class InferenceConfig:
     #            the file, then for table 11 re-extract under {TAA, TAG, TGA}
     #            (as the C++ engine does; not a split of the set-B ORFs at
     #            TGAs). A contig with strong evidence of its own gets its own
-    #            table (codon_table.classify_contigs).
+    #            table (codon_table.classify_contigs), also 15.
     #   "file" - the same with the file's table for every contig ("auto", its
     #            name before 0.3.0, is read as "file").
     #   11     - bacterial / archaeal (TGA = stop). ORFFinder runs with
     #            {TAA, TAG, TGA}.
+    #   15     - some phages (TAG = Gln). ORFFinder runs with {TAA, TGA}.
     #   4      - Mycoplasma / Spiroplasma (TGA = Trp).
     #   25     - Gracilibacteria / SR1 (TGA = Gly).
     genetic_code: str | int = "contig"
@@ -183,7 +184,7 @@ class InferenceConfig:
             raise ValueError(f"threshold must be in [0, 1], got {self.threshold}")
 
     def _validate_genetic_code(self) -> None:
-        message = f"genetic_code must be 'contig', 'file' or one of {{11, 4, 25}}, got {self.genetic_code!r}"
+        message = f"genetic_code must be 'contig', 'file' or one of {{11, 4, 15, 25}}, got {self.genetic_code!r}"
         if self.genetic_code == "auto":
             self.genetic_code = "file"
         if isinstance(self.genetic_code, str) and self.genetic_code not in DETECT_GENETIC_CODE:
@@ -191,7 +192,7 @@ class InferenceConfig:
                 self.genetic_code = int(self.genetic_code)
             except ValueError as exc:
                 raise ValueError(message) from exc
-        if isinstance(self.genetic_code, int) and self.genetic_code not in (11, 4, 25):
+        if isinstance(self.genetic_code, int) and self.genetic_code not in (11, 4, 15, 25):
             raise ValueError(message)
         if self.two_table_scoring and self.genetic_code != "contig":
             raise ValueError("two_table_scoring needs genetic_code 'contig'")

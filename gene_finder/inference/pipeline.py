@@ -52,7 +52,7 @@ DEFAULT_SCORE_THRESHOLD = 0.5
 class GenePredictionPipeline:
     """Gene-prediction inference pipeline (what ``gene-finder predict`` runs).
 
-    Steps: genetic-code detection (``genetic_code="contig"``: NCBI table 11 / 4 / 25) -> ORF extraction ->
+    Steps: genetic-code detection (``genetic_code="contig"``: NCBI table 11 / 4 / 15 / 25) -> ORF extraction ->
     single-pass neural scoring -> per-stop argmax (best start per stop) -> re-ranker (gradient-boosted, contigs >= ``auto_gbm_min_len`` by default; ``gbm_reranker_enabled``)
     -> weighted-interval scheduling (overlap resolution) -> length-bin thresholds -> optional partial genes at
     contig edges (``partial_genes``). Thresholds, re-ranker and partial-gene assets are loaded from the files next
@@ -670,6 +670,7 @@ class GenePredictionPipeline:
             # CODON-TABLE CLASSIFICATION STAGE
             # In file / contig mode _extract_all_orfs ran ORFFinder with the set-B stops {TAA, TAG}. Here we classify, then
             #   * table 11 (the typical bacterial case): re-extract under set A {TAA, TAG, TGA};
+            #   * table 15 (TAG is sense): re-extract under {TAA, TGA};
             #   * tables 4 and 25 (TGA is sense): keep the set-B ORFs.
             # In contig mode that choice is made per contig.
             # A pinned table was extracted under its own stop set already.
@@ -718,20 +719,25 @@ class GenePredictionPipeline:
                         else ""
                     ),
                 )
-                table_11 = self.contig_genetic_codes == 11 if self.contig_genetic_codes is not None else None
-                if self.predicted_genetic_code == 11 or table_11 is not None:
-                    # Re-extract natively under set A {TAA, TAG, TGA}, as the C++ engine does (it rebuilds its
-                    # ORF finder for the classifier's table). Do NOT use the classifier's set_a_orfs (set-B
-                    # ORFs split at internal TGAs): a TGA-terminated ORF whose set-B ORF would close at a
-                    # TAA/TAG past the contig end is never found under set B, so the split silently loses it.
-                    t_a = time.time()
-                    set_a = self._extract_all_orfs(sequences, table=11)
-                    if table_11 is not None:  # set A for the table-11 contigs, set B for the others
-                        orf_data = np.concatenate([set_a[table_11[set_a[:, 0]]], orf_data[~table_11[orf_data[:, 0]]]])
-                        orf_data = orf_data[np.argsort(orf_data[:, 0], kind="stable")]
-                    else:
-                        orf_data = set_a
-                    orf_time += time.time() - t_a
+                # Tables 4 / 25 keep the set-B ORFs. Tables 11 and 15 have other stops: re-extract natively under those,
+                # as the C++ engine does (it rebuilds its ORF finder for the classifier's table). Do NOT use the
+                # classifier's set_a_orfs (set-B ORFs split at internal TGAs): a TGA-terminated ORF whose set-B ORF
+                # would close at a TAA/TAG past the contig end is never found under set B, so the split silently
+                # loses it.
+                t_a = time.time()
+                per_contig = self.contig_genetic_codes
+                if per_contig is None:
+                    if self.predicted_genetic_code in (11, 15):
+                        orf_data = self._extract_all_orfs(sequences, table=self.predicted_genetic_code)
+                else:  # each contig's ORFs under its own table
+                    parts = [orf_data[~np.isin(per_contig[orf_data[:, 0]], (11, 15))]]
+                    for table in (11, 15):
+                        if (per_contig == table).any():
+                            own = self._extract_all_orfs(sequences, table=table)
+                            parts.append(own[per_contig[own[:, 0]] == table])
+                    orf_data = np.concatenate(parts)
+                    orf_data = orf_data[np.argsort(orf_data[:, 0], kind="stable")]
+                orf_time += time.time() - t_a
             if len(orf_data) == 0:
                 return _empty
         else:

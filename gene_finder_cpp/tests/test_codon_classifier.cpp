@@ -12,6 +12,7 @@
 #include <gtest/gtest.h>
 
 #include <algorithm>
+#include <array>
 #include <cctype>
 #include <cstdint>
 #include <cstring>
@@ -687,14 +688,24 @@ TEST(CodonClassifier, GpuStopFreeStretchesMatchCpu) {
 TEST(CodonClassifier, ContigTableRule) {
   const std::int64_t big = dgf::kContigMinLongCodons;
   const double hi = dgf::kContigMinLlr;
-  EXPECT_EQ(dgf::contig_table(11, big, true, hi), 4);
-  EXPECT_EQ(dgf::contig_table(11, big, true, hi - 0.01), 11);
-  EXPECT_EQ(dgf::contig_table(11, big - 1, true, 50.0), 11);
-  EXPECT_EQ(dgf::contig_table(11, big, false, 50.0), 11); // GC-rich
-  EXPECT_EQ(dgf::contig_table(4, big, true, -hi), 11);
-  EXPECT_EQ(dgf::contig_table(25, big, false, -hi), 11);
-  EXPECT_EQ(dgf::contig_table(4, big, true, -hi + 0.01), 4);
-  EXPECT_EQ(dgf::contig_table(25, big - 1, true, -50.0), 25);
+  const auto table = dgf::contig_table;
+  EXPECT_EQ(table(11, true, {big, hi}, {}), 4);
+  EXPECT_EQ(table(11, true, {big, hi - 0.01}, {}), 11);
+  EXPECT_EQ(table(11, true, {big - 1, 50.0}, {}), 11);
+  EXPECT_EQ(table(11, false, {big, 50.0}, {big, 50.0}), 11); // GC-rich
+  EXPECT_EQ(table(4, true, {big, -hi}, {}), 11);
+  EXPECT_EQ(table(25, false, {big, -hi}, {}), 11);
+  EXPECT_EQ(table(4, true, {big, -hi + 0.01}, {}), 4);
+  EXPECT_EQ(table(25, true, {big - 1, -50.0}, {}), 25);
+  // TAG = sense: the stronger of the two tests decides
+  EXPECT_EQ(table(11, true, {big, -50.0}, {big, hi}), 15);
+  EXPECT_EQ(table(11, true, {}, {big - 1, 50.0}), 11);
+  EXPECT_EQ(table(11, true, {big, 20.0}, {big, 30.0}), 15);
+  EXPECT_EQ(table(11, true, {big, 30.0}, {big, 20.0}), 4);
+  EXPECT_EQ(table(4, true, {big, 30.0}, {big, 50.0}), 15);
+  EXPECT_EQ(table(4, true, {big, 50.0}, {big, 30.0}), 4);
+  EXPECT_EQ(table(25, true, {big - 1, 5.0}, {big, 30.0}), 15);
+  EXPECT_EQ(table(4, false, {big, 5.0}, {big, 30.0}), 4); // GC-rich
 }
 
 TEST(CodonClassifier, TwoTableRule) {
@@ -763,4 +774,56 @@ TEST(CodonClassifier, ClassifyContigsMixedFile) {
   EXPECT_TRUE(same.contig_tables.empty());
   EXPECT_TRUE(dgf::classify_contigs({}, dgf::ClassifyBackend::CPU)
                   .contig_tables.empty());
+}
+
+// Table 15: a table-4 genome with TAG and TGA traded codon by codon in its
+// genes. Both backends find the long ORFs of the stops TAA / TGA and give the
+// contig table 15 in a table-11 file.
+TEST(CodonClassifier, TagSenseContigs) {
+  auto g = make_genome(4, 40, 11);
+  std::string &seq = g.sequences[0];
+  const auto swap = [&](std::size_t p, bool rc) {
+    const std::string tag = rc ? "CTA" : "TAG", tga = rc ? "TCA" : "TGA";
+    if (seq.compare(p, 3, tag) == 0)
+      seq.replace(p, 3, tga);
+    else if (seq.compare(p, 3, tga) == 0)
+      seq.replace(p, 3, tag);
+  };
+  for (const auto &o : g.set_b_orfs)
+    for (int p = o.start; p < o.stop; p += 3)
+      swap(static_cast<std::size_t>(p), o.strand < 0);
+  seq += std::string(seq.size() / 4, 'A'); // GC below 1/2
+  std::vector<std::string> file;
+  for (std::uint32_t s = 0; s < 4; ++s)
+    file.push_back(make_genome(11, 60, 300 + s).sequences[0]);
+  file.push_back(seq);
+  const auto c = dgf::classify_contigs(file, dgf::ClassifyBackend::CPU);
+  EXPECT_EQ(c.table, 11);
+  for (std::size_t i = 0; i < file.size(); ++i)
+    EXPECT_EQ(c.of(i), i == 4 ? 15 : 11) << "contig " << i;
+  EXPECT_EQ(dgf::classify_contigs({seq}, dgf::ClassifyBackend::CPU).table, 15);
+
+  dgf::StopSetStats a, b;
+  std::vector<OrfSpan> tga, tag;
+  bool tga_ok = false, tag_ok = false;
+  const auto all = [](const dgf::StopSetStats &, const dgf::StopSetStats &,
+                      int) -> std::int64_t { return 1; };
+  if (!dgf::classify_scan_gpu(file, 300, a, b, +all, &tga, &tga_ok, nullptr,
+                              &tag, &tag_ok))
+    GTEST_SKIP() << "no CUDA device";
+  ASSERT_TRUE(tga_ok && tag_ok);
+  const auto key = [](std::vector<OrfSpan> v) {
+    std::vector<std::array<int, 4>> k;
+    for (const auto &o : v)
+      k.push_back({o.seq_idx, o.start, o.stop, o.strand});
+    std::sort(k.begin(), k.end());
+    return k;
+  };
+  EXPECT_EQ(key(tag),
+            key(dgf::collect_long_set_b_orfs_cpu(file, 300, 1, true)));
+  EXPECT_EQ(key(tga), key(dgf::collect_long_set_b_orfs_cpu(file, 300, 1)));
+  EXPECT_NE(key(tag), key(tga));
+  EXPECT_EQ(
+      dgf::classify_contigs(file, dgf::ClassifyBackend::GPU).contig_tables,
+      c.contig_tables);
 }

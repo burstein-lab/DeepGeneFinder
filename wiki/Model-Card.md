@@ -14,7 +14,7 @@ they fail, and which one to pick. Provenance (training commands, tuning records,
 | Architecture | `GeneModel`, a CNN with two specialist towers: an upstream tower (ribosome-binding-site region, 90 bp) and a start tower (first 60 bp of the ORF), plus codon-position GC and length features. *cl1* in the file names is this 2-tower design. Details: [How it works](How-It-Works.md#the-network-genemodel) |
 | Size | 0.63 M parameters (default); 0.01-0.13 M (speed presets) |
 | Post-processing | best start per stop codon, a gradient-boosted re-ranker on contigs >= 100 kb, overlap resolution (weighted interval scheduling, 60 bp overlap budget), length-dependent thresholds; optional partial-gene calling |
-| Genetic codes | NCBI translation tables 11, 4 and 25, detected automatically ([Genetic codes](Genetic-Codes.md)) |
+| Genetic codes | NCBI translation tables 11, 4, 15 and 25, detected automatically ([Genetic codes](Genetic-Codes.md)) |
 | Backends | Python / PyTorch (CPU or GPU) and a C++ / CUDA / TensorRT engine, with practically the same calls ([FAQ](FAQ.md#do-python-and-c-give-the-same-output)) |
 | Files | `models/genemodel/<name>.pt` plus `<name>.thresholds.json`, `<name>.reranker.bin` and `<name>.partial/` ([Getting the models](Installation.md#getting-the-models)) |
 | License of the weights | [CC BY-NC 4.0](https://creativecommons.org/licenses/by-nc/4.0/) (below) |
@@ -40,7 +40,8 @@ GPL, for example with a model you train yourself ([Training](Training.md)).
   Archaeal genomes run; the benchmarks here do not measure their accuracy (the paper reports an archaeal evaluation).
 - **Eukaryotes** (introns, other start signals) and **organelles**: not supported.
 - **Phages and plasmids**: they run like any contig; the genetic-code detector gives table 11 to every one of the 340
-  RefSeq phage genomes we tested, but no phage-specific accuracy has been measured.
+  RefSeq phage genomes we tested. Phages on table 15 (TAG = Gln) were not in the training data, and their calls have not been
+  checked against curated genes.
 - **RNA genes, pseudogenes, frameshifts, selenocysteine / pyrrolysine recoding, non-ATG/GTG/TTG starts**: not
   modeled. A frameshifted gene is called as one or two ORFs or missed.
 - Genes shorter than 90 bp, and genes longer than 100,000 bp unless the maximum is raised (`--orf-max`, C++

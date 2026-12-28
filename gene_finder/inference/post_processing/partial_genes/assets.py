@@ -267,11 +267,12 @@ class PartialGeneBundle:
         )
 
     def supports_table(self, table: int) -> bool:
-        """Partial genes run only for genetic codes the bundle lists AND the codon-table module knows (11 / 4 / 25)."""
+        """Partial genes run for the genetic codes the bundle lists and the codon-table module knows, and for table 15:
+        bundles made before it was supported do not list it, and only its stop codons differ (tested on fragments)."""
         from gene_finder.codon_table import PROKARYOTIC_TABLES
 
         stops = self.codons.get("stops")
-        listed = True if not stops else str(int(table)) in stops
+        listed = True if not stops else str(int(table)) in stops or int(table) == 15
         return listed and int(table) in PROKARYOTIC_TABLES
 
     def check_length_thresholds(self, bins: Sequence, tol: float = 0.0) -> bool:

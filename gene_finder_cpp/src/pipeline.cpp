@@ -1,3 +1,4 @@
+#include "codon_index.cuh"
 #include "log.hpp"
 #include "pipeline_internal.hpp"
 #include "sidecar.hpp"
@@ -373,20 +374,21 @@ void InferencePipeline::Impl::finish_stats(
 
 void InferencePipeline::Impl::rebuild_orf_finder_for_table(int table) {
   // Mirrors gene_finder.codon_table.{stop_set_for, start_set_for}: starts are
-  // identical across tables 11/4/25 ({ATG, GTG, TTG}); only the stop set
-  // differs. Set-A {TAA, TAG, TGA} for table 11; set-B {TAA, TAG} for tables
-  // 4 and 25 (TGA is a sense codon there). Auto-detect mode passes 11 here so
-  // the initial (warmed-up) finder is set-A; the classifier then either keeps
-  // it (T11) or rebuilds with set-B (T4/T25).
+  // identical across the tables ({ATG, GTG, TTG}); only the stop set differs
+  // (detail::codon_masks): set-A {TAA, TAG, TGA} for table 11, set-B {TAA,
+  // TAG} for tables 4 and 25, {TAA, TGA} for table 15. Auto-detect mode passes
+  // 11 here so the initial (warmed-up) finder is set-A; the classifier then
+  // either keeps it (T11) or rebuilds with set-B (T4/T25).
   ORFFinderConfig orf_config;
   orf_config.min_len = config_.min_orf_len;
   orf_config.max_len = config_.max_orf_len;
   orf_config.use_atg = true;
   orf_config.use_gtg = true;
   orf_config.use_ttg = true;
-  orf_config.use_taa = true;
-  orf_config.use_tag = true;
-  orf_config.use_tga = (table == 11);
+  const uint64_t stops = detail::codon_masks(table).stop;
+  orf_config.use_taa = stops >> detail::kTAA & 1;
+  orf_config.use_tag = stops >> detail::kTAG & 1;
+  orf_config.use_tga = stops >> detail::kTGA & 1;
 
   // A table switch only re-uploads the 64-byte codon table: the result rows
   // and scan scratch are kept (no second finder, no device-wide cudaFree).

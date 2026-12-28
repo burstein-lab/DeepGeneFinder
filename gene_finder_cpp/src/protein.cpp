@@ -30,7 +30,8 @@ constexpr const char *kStandardAAs =
 // gene_finder/inference/protein.py uses the identical packing.
 constexpr uint8_t kNCode = 4;
 constexpr int kTgaPacked =
-    25 * 0 + 5 * 3 + 2; // TGA - the only codon tables 11/4/25 differ on
+    25 * 0 + 5 * 3 + 2; // TGA: an amino acid in tables 4 and 25
+constexpr size_t kTagPacked = 25 * 0 + 5 * 2 + 3; // TAG: one in table 15
 
 struct CodeTable {
   std::array<uint8_t, 256> code{}; // ASCII base -> 0..4
@@ -82,21 +83,27 @@ const std::array<char, 256> &aa_table(int table) {
       t[kTgaPacked] = 'W';
     else if (tbl == 25)
       t[kTgaPacked] = 'G';
+    else if (tbl == 15)
+      t[kTagPacked] = 'Q';
     return t;
   };
   static const std::array<char, 256> t11 = build(11);
   static const std::array<char, 256> t4 = build(4);
+  static const std::array<char, 256> t15 = build(15);
   static const std::array<char, 256> t25 = build(25);
   switch (table) {
   case 11:
     return t11;
   case 4:
     return t4;
+  case 15:
+    return t15;
   case 25:
     return t25;
   default:
     throw std::runtime_error("Unsupported translation table " +
-                             std::to_string(table) + "; expected 11, 4 or 25");
+                             std::to_string(table) +
+                             "; expected 11, 4, 15 or 25");
   }
 }
 

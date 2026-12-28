@@ -74,6 +74,7 @@ class TestTranslateCDS(unittest.TestCase):
         self.assertEqual(translate_cds("ATGTGAAAATAA", table=11), "M*K")
         self.assertEqual(translate_cds("ATGTGAAAATAA", table=4), "MWK")
         self.assertEqual(translate_cds("ATGTGAAAATAA", table=25), "MGK")
+        self.assertEqual(translate_cds("ATGTAGTGAAAATGA", table=15), "MQ*K")
 
     def test_alternative_start_becomes_met(self):
         self.assertEqual(translate_cds("GTGAAATAA"), "MK")

@@ -16,7 +16,7 @@
   <a href="models/LICENSE.md"><img src="https://img.shields.io/badge/weights-CC%20BY--NC%204.0-lightgrey.svg" alt="Weights: CC BY-NC 4.0"></a>
 </p>
 
-DeepGeneFinder (DGF) calls genes with exact starts and stops, detects genetic codes 11, 4 and 25 automatically, calls
+DeepGeneFinder (DGF) calls genes with exact starts and stops, detects genetic codes 11, 4, 15 and 25 automatically, calls
 genes cut by contig ends, and with its GPU engine annotates a 3 Mbp genome in a fraction of a second.
 
 ## Highlights
@@ -26,8 +26,9 @@ genes cut by contig ends, and with its GPU engine annotates a 3 Mbp genome in a 
   and CAMI II assemblies.
 - **Built for metagenomes.** With `--partial-genes`, F1 0.881 on the CAMI II gold-standard assembly, scoring complete
   and cut genes.
-- **Alternative genetic codes.** Mycoplasma (table 4) and SR1 / Gracilibacteria (table 25) are detected
-  automatically, also single recoded contigs in a metagenome (from about 10 kb).
+- **Alternative genetic codes.** Mycoplasma (table 4), SR1 / Gracilibacteria (table 25) and phages that read TAG as
+  glutamine (table 15) are detected automatically, also single recoded contigs in a metagenome (from about 10 kb;
+  phages from about 20 kb).
 - **Fast.** The 254 Mbp CAMI II gold-standard assembly in 5.0 s on one RTX 4080 Laptop GPU with the C++ / TensorRT engine.
 
 ![F1 against throughput of DeepGeneFinder and seven other gene callers on CAMI II assemblies](wiki/images/cami_f1_vs_throughput.png)

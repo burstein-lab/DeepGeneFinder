@@ -61,9 +61,11 @@ constexpr std::int64_t kReadthroughMinRuleLongOrfs = 2;
 // One table per contig (classify_contigs, Python CONTIG_*). A contig leaves the
 // file's table only on strong evidence of its own: at least
 // kContigMinLongCodons codons in long set-B ORFs and >= 1000:1 odds from the
-// read-through test over that contig alone. The switch to TGA = sense also
-// needs GC <= 1/2: GC-rich non-coding frames are long and stop-free, so they
-// imitate read-through. Tuned on fragments of the training genomes.
+// read-through test over that contig alone. The same test runs for TAG = sense
+// (table 15; long ORFs under the stops TAA / TGA); the stronger one decides.
+// The switch to a recoded table also needs GC <= 1/2: GC-rich non-coding frames
+// are long and stop-free, so they imitate read-through. Tuned on fragments of
+// the training genomes.
 constexpr std::int64_t kContigMinLongCodons = 1000;
 constexpr double kContigMinLlr = kReadthroughMinLlr;
 
@@ -199,10 +201,18 @@ struct TableChoice {
   }
 };
 
+/// A contig's read-through evidence for one stop codon: the codons in its long
+/// ORFs that read through it, and the test's LLR over them.
+struct ReadthroughEvidence {
+  std::int64_t long_codons = 0;
+  double llr = 0.0;
+};
+
 /// One contig's table from its own evidence (Python contig_table): `file_table`
-/// unless the read-through LLR clears kContigMinLlr the other way.
-int contig_table(int file_table, std::int64_t long_codons, bool low_gc,
-                 double llr);
+/// unless the read-through LLR clears kContigMinLlr the other way. `tga` is the
+/// evidence on TGA (tables 4 / 25), `tag` the one on TAG (table 15).
+int contig_table(int file_table, bool low_gc, const ReadthroughEvidence &tga,
+                 const ReadthroughEvidence &tag = {});
 
 /**
  * classify_scan plus a table per contig (Python classify_contigs), from the
@@ -228,7 +238,8 @@ TableChoice table_choice(int file_table, std::vector<std::uint8_t> tables);
 
 /**
  * TGA read-through test over oriented long set-B ORF sequences (start codon
- * ... TAA/TAG stop, upper-case). Returns {internal TGAs examined, TGAs whose
+ * ... TAA/TAG stop, upper-case); with `tag_sense` the same for TAG, over ORFs
+ * that end at TAA/TGA. Returns {internal TGAs examined, TGAs whose
  * left AND right flanks (<= window codons each, inside the ORF) score best in
  * the ORF's own frame} under six frame models + a noncoding model learned from
  * the same ORFs, with integer-quantised log-probabilities. Bit-identical to
@@ -236,7 +247,7 @@ TableChoice table_choice(int file_table, std::vector<std::uint8_t> tables);
  */
 std::pair<std::int64_t, std::int64_t>
 readthrough_test(const std::vector<std::string> &orf_seqs,
-                 int window = kReadthroughWindowCodons);
+                 int window = kReadthroughWindowCodons, bool tag_sense = false);
 
 /// Binomial LLR, TGA = sense vs TGA = stop (Python readthrough_llr).
 double readthrough_llr(std::int64_t n_sites, std::int64_t n_continued);
@@ -267,10 +278,12 @@ bool collect_long_set_b_orfs_gpu(const std::vector<std::string> &sequences,
                                  std::vector<OrfSpan> &out);
 
 /// CPU reference collector (same spans as the GPU one, in scan order).
-/// ``sequences`` must be upper-cased.
+/// ``sequences`` must be upper-cased. ``tag_sense``: the ORFs of the stops
+/// TAA / TGA instead (table 15).
 std::vector<OrfSpan>
 collect_long_set_b_orfs_cpu(const std::vector<std::string> &sequences,
-                            int long_threshold, std::int64_t stride);
+                            int long_threshold, std::int64_t stride,
+                            bool tag_sense = false);
 
 /**
  * GPU backend launcher (defined in ``codon_classifier_gpu.cu``): one thread per
@@ -289,7 +302,9 @@ bool classify_scan_gpu(const std::vector<std::string> &sequences,
  * spans are copied back and hash-sampled into ``spans`` (the read-through
  * test input; same selection as collect_long_set_b_orfs_cpu). ``spans_ok`` is
  * false when the span buffer could not be allocated or read (caller collects
- * on the CPU). Returns false when no CUDA device is usable.
+ * on the CPU). ``tag_spans`` receives the long ORFs of the stops TAA / TGA
+ * (table 15) from a second scan of the same upload, ``tag_spans_ok`` like
+ * ``spans_ok``. Returns false when no CUDA device is usable.
  */
 bool classify_scan_gpu(const std::vector<std::string> &sequences,
                        int long_threshold, StopSetStats &t11,
@@ -297,7 +312,9 @@ bool classify_scan_gpu(const std::vector<std::string> &sequences,
                        std::int64_t (*gate_stride)(const StopSetStats &,
                                                    const StopSetStats &, int),
                        std::vector<OrfSpan> *spans, bool *spans_ok,
-                       const ClassifyStaging *staging = nullptr);
+                       const ClassifyStaging *staging = nullptr,
+                       std::vector<OrfSpan> *tag_spans = nullptr,
+                       bool *tag_spans_ok = nullptr);
 
 } // namespace dgf
 

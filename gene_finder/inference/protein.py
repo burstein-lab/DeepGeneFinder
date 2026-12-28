@@ -51,14 +51,14 @@ __all__ = [
 ]
 
 # NCBI translation tables supported by the pipeline (see gene_finder.codon_table).
-SUPPORTED_TABLES = (11, 4, 25)
+SUPPORTED_TABLES = (11, 4, 15, 25)
 
 # NCBI codon order: base1 slowest, base3 fastest, each cycling T,C,A,G.
 _BASES = "TCAG"
 _STANDARD_AAS = "FFLLSSSSYY**CC*WLLLLPPPPHHQQRRRRIIIMTTTTNNKKSSRRVVVVAAAADDEEGGGG"
 
-# TGA is the only codon that differs between tables 11 / 4 / 25.
-_TGA_AA = {11: "*", 4: "W", 25: "G"}
+# The codons that differ from the standard code, per table.
+_RECODED = {11: {}, 4: {"TGA": "W"}, 15: {"TAG": "Q"}, 25: {"TGA": "G"}}
 
 # --- base <-> code plane -------------------------------------------------------------------
 # Codes are T=0, C=1, A=2, G=3 (the NCBI codon order) and 4 for everything else (N and the
@@ -100,14 +100,14 @@ def codon_table(table: int = 11) -> Dict[str, str]:
     if cached is None:
         codons = (b1 + b2 + b3 for b1 in _BASES for b2 in _BASES for b3 in _BASES)
         cached = dict(zip(codons, _STANDARD_AAS))
-        cached["TGA"] = _TGA_AA[table]
+        cached.update(_RECODED[table])
         _TABLE_CACHE[table] = cached
     return cached
 
 
 def _check_table(table: int) -> int:
     table = int(table)
-    if table not in _TGA_AA:
+    if table not in _RECODED:
         raise ValueError(f"Unsupported translation table {table!r}; expected one of {SUPPORTED_TABLES}")
     return table
 

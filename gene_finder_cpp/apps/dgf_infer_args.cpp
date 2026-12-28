@@ -295,7 +295,7 @@ void print_usage(const char *program_name, std::ostream &os) {
         "and its own for\n"
      << "                          a contig with strong evidence; file (or 0): "
         "one per\n"
-     << "                          file; 4, 11 or 25: that table\n"
+     << "                          file; 4, 11, 15 or 25: that table\n"
      << "      --two-table-scoring Score the contigs whose table is unclear "
         "under tables 11\n"
      << "                          and 4, keep the better (with "
@@ -594,7 +594,7 @@ int parse_args(int argc, char *argv[], dgf::PipelineConfig &config,
         if (code != dgf::kGeneticCodeFile && text != "contig" &&
             !dgf::is_genetic_table(code)) {
           std::cerr << "Error: --genetic-code must be contig, file (or 0), 4, "
-                       "11, or 25\n";
+                       "11, 15, or 25\n";
           return 1;
         }
         config.genetic_code = code;

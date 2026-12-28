@@ -53,16 +53,18 @@ DGF_HD inline int rc_codon_at(const uint8_t *s2b, int64_t pos) {
 }
 
 // The start / stop codons of an NCBI table as 64-bit masks (bit = codon
-// index): starts ATG / GTG / TTG; stops TAA / TAG, plus TGA for table 11 (TGA
-// is sense in tables 4 and 25).
+// index): starts ATG / GTG / TTG; stops TAA, TAG (sense in table 15) and TGA
+// (sense in tables 4 and 25).
 struct CodonMasks {
   uint64_t start = 0, stop = 0;
 };
 constexpr CodonMasks codon_masks(int table) {
   CodonMasks m;
   m.start = 1ull << kATG | 1ull << kGTG | 1ull << kTTG;
-  m.stop = 1ull << kTAA | 1ull << kTAG;
-  if (table == 11)
+  m.stop = 1ull << kTAA;
+  if (table != 15)
+    m.stop |= 1ull << kTAG;
+  if (table != 4 && table != 25)
     m.stop |= 1ull << kTGA;
   return m;
 }

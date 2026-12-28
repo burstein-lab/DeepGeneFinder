@@ -110,11 +110,11 @@ struct CodonSets {
   std::array<uint8_t, 64> start{};
   std::array<uint8_t, 64> stop{};
   /// Starts ATG/GTG/TTG for every table; stops TAA/TAG/TGA for 11, TAA/TAG
-  /// for 4 and 25. Throws for any other table (partial genes are disabled
-  /// there).
+  /// for 4 and 25, TAA/TGA for 15. Throws for any other table (partial genes
+  /// are disabled there).
   static CodonSets for_table(int table);
   static bool supported(int table) {
-    return table == 11 || table == 4 || table == 25;
+    return table == 11 || table == 4 || table == 15 || table == 25;
   }
 };
 

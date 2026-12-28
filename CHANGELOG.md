@@ -9,12 +9,14 @@ Behavior changes:
 
 - One genetic code per contig (`--genetic-code contig`, the new default of `predict` and `dgf_infer`), for metagenomes
   and other files that mix codes: a contig with strong evidence of its own gets its own table, the others keep the
-  file's. Files whose contigs all use one table give the same calls as before. `--genetic-code file` keeps one table per
-  file, the previous default; its old name, `auto`, still works. See
+  file's. Files whose contigs all use one of the tables 11, 4 and 25 give the same calls as before.
+  `--genetic-code file` keeps one table per file, the previous default; its old name, `auto`, still works. See
   [Genetic codes](wiki/Genetic-Codes.md#one-table-per-contig).
 
 Other changes:
 
+- Genetic code 15 (TAG = Gln, some phages): `--genetic-code contig` gives it to contigs with strong evidence, and
+  `--genetic-code 15` pins it. Partial genes work with it too.
 - `--two-table-scoring` (off by default): contigs whose own evidence is unclear are scored
   under tables 11 and 4. Finds more short recoded contigs, with some false ones.
 - `--run-summary` has a new column, `contig_tables` (contigs per table), before `seconds`.

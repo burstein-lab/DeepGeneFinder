@@ -2,8 +2,8 @@
 
 DeepGeneFinder (DGF) is a deep-learning gene finder for bacterial genomes and metagenomes. It scores every
 candidate open reading frame (ORF) with a small convolutional network that reads the sequence around the ORF's
-start, then resolves starts, overlaps and thresholds into a set of gene calls. It detects genetic codes 11, 4 and
-25 automatically, can call genes cut by contig ends, and runs in Python (CPU or GPU) or in a C++ / TensorRT engine
+start, then resolves starts, overlaps and thresholds into a set of gene calls. It detects genetic codes 11, 4, 15
+and 25 automatically, can call genes cut by contig ends, and runs in Python (CPU or GPU) or in a C++ / TensorRT engine
 that makes practically the same calls much faster.
 
 The project is DeepGeneFinder (DGF); the PyPI package is `deepgenefinder`, the command `gene-finder` (also
@@ -43,7 +43,7 @@ Release notes: [CHANGELOG.md](../CHANGELOG.md).
 | engine | the C++ engine; also the TensorRT plan files `gene-finder deploy` builds for one GPU model, with their engine sidecar |
 | engine sidecar | `<model>.singlepass.json`, the file `dgf_infer` loads: it names the engine files and carries thresholds, re-ranker and tuned settings |
 | P0 / P1 / P2 | contig scoring protocols: P0 = strict exact match on genes contained in the contig, partial calls count as false positives; P1 = complete genes only, partial calls ignored; P2 = partial-aware, complete and cut genes both scored |
-| genetic code / table | the NCBI translation table (11, 4 or 25) ([Genetic codes](Genetic-Codes.md)) |
+| genetic code / table | the NCBI translation table (11, 4, 15 or 25) ([Genetic codes](Genetic-Codes.md)) |
 
 ## License
 
