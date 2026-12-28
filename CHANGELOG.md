@@ -26,6 +26,7 @@ Other changes:
 - `--two-table-scoring` (off by default): contigs whose own evidence is unclear are scored
   under tables 11 and 4. Finds more short recoded contigs, with some false ones.
 - `--run-summary` has a new column, `contig_tables` (contigs per table).
+- `interpret` takes a shipped model by name, `--model`, as `predict` does.
 
 ## 0.2.4
 

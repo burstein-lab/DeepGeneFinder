@@ -405,8 +405,8 @@ gene-finder regression --full --only f1    # only the checks whose name contains
 
 ### interpret
 
-HTML report explaining a single-pass GeneModel's learned weights and mechanism: `--ckpt` (default
-`models/genemodel/lean_cl1_edge.pt`), `--cache` (halo upstream candidate cache for the data-driven panels, default
+HTML report explaining a single-pass GeneModel's learned weights and mechanism: `--model NAME` or `--ckpt` (as for
+`predict`; default `lean_cl1_edge`), `--cache` (halo upstream candidate cache for the data-driven panels, default
 `cache/sp_up90st60_det.npz`, or `none`; a clone has no cache: build one with `build-halo-cache`, otherwise the report
 skips the activation sections), `--n-samples` 20000, `--device` (`cuda`, falls back to CPU), `-o` (default
 `model_interpretation.html` in the working directory). Needs the `[analysis]` extra (matplotlib).
