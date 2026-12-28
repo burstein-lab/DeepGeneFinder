@@ -63,6 +63,9 @@ class InferenceConfig:
     #   4      - Mycoplasma / Spiroplasma (TGA = Trp).
     #   25     - Gracilibacteria / SR1 (TGA = Gly).
     genetic_code: str | int = "auto"
+    # With "contig": score the contigs whose own evidence is unclear under tables 11 and 4 and keep the better one
+    # (codon_table.classifier, TWO_TABLE_*).
+    two_table_scoring: bool = False
 
     # Post-processing
     max_score_per_stop_frame: bool = True  # Keep max score per (sequence, strand, stop, frame)
@@ -187,6 +190,8 @@ class InferenceConfig:
                 raise ValueError(message) from exc
         if isinstance(self.genetic_code, int) and self.genetic_code not in (11, 4, 25):
             raise ValueError(message)
+        if self.two_table_scoring and self.genetic_code != "contig":
+            raise ValueError("two_table_scoring needs genetic_code 'contig'")
 
     def _validate_orf_lengths(self) -> None:
         if self.orf_valid_length is not None:

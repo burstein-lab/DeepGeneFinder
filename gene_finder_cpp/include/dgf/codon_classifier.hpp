@@ -67,6 +67,17 @@ constexpr std::int64_t kReadthroughMinRuleLongOrfs = 2;
 constexpr std::int64_t kContigMinLongCodons = 1000;
 constexpr double kContigMinLlr = kReadthroughMinLlr;
 
+// Two-table scoring (PipelineConfig::two_table_scoring, Python TWO_TABLE_*): in
+// a table-11 file, a contig that keeps table 11 although its read-through test
+// leans the other way (kTwoTableMinLlr; GC <= 1/2 and a long set-B ORF) is
+// scored under tables 11 and 4. It gets table 4 when that raises the summed
+// score x length of its genes by kTwoTableMinGain (relative; a table-11 sum
+// below kTwoTableMinSum counts as that) and by kTwoTableMinBases.
+constexpr double kTwoTableMinLlr = 1.0;
+constexpr double kTwoTableMinGain = 0.5;
+constexpr double kTwoTableMinSum = 300.0;
+constexpr double kTwoTableMinBases = 500.0;
+
 // Statistics of one stop set, from the classifier's 6-frame scan
 // (src/codon_scan_core.hpp, host + device). The GPU backend adds into it as 9
 // consecutive 64-bit counters, so the field order is fixed (static_assert in
@@ -199,12 +210,21 @@ int contig_table(int file_table, std::int64_t long_codons, bool low_gc,
  * test on their own. A contig's evidence depends on its sequence only, not on
  * its place in the file. Contigs without enough evidence keep the file's
  * table. When every contig ends up under one table, that is `table` and
- * `contig_tables` is empty.
+ * `contig_tables` is empty. `unclear` receives the contigs two-table scoring
+ * looks at (kTwoTableMinLlr above; ascending).
  */
 TableChoice classify_contigs(const std::vector<std::string> &sequences,
                              ClassifyBackend backend = ClassifyBackend::GPU,
                              int long_threshold = kCodonClassifierLongOrfCodons,
-                             const ClassifyStaging *staging = nullptr);
+                             const ClassifyStaging *staging = nullptr,
+                             std::vector<std::size_t> *unclear = nullptr);
+
+/// The two-table decision from a contig's summed score x length under tables
+/// 11 and 4: whether it gets table 4.
+bool two_table_switch(double sum_11, double sum_4);
+
+/// A table per contig as a TableChoice (one table: an empty list).
+TableChoice table_choice(int file_table, std::vector<std::uint8_t> tables);
 
 /**
  * TGA read-through test over oriented long set-B ORF sequences (start codon

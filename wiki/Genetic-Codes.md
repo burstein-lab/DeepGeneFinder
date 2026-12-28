@@ -39,6 +39,15 @@ other contigs keep the file's table. `table=` in the `.faa` headers is the conti
   differs).
 - A file where every contig uses the same table gives the same calls as `auto`.
 
+### Short recoded contigs: `--two-table-scoring`
+
+Off by default. With `--genetic-code contig`, the contigs of a table-11 file whose read-through test leans towards
+table 4 without being conclusive (GC up to 50 %, at least one ORF of 300 codons) are scored under both tables, and get
+table 4 when that raises the summed score x length of their genes by at least half.
+
+It finds more short recoded contigs, and also moves some table-11 contigs by mistake. Use it when you expect recoded
+genomes (Mollicutes, SR1 / Gracilibacteria) in short contigs, not by default.
+
 `--run-summary` (`contig_tables`) and `dgf_infer --stats` report the contigs per table.
 
 ## When to pin the table

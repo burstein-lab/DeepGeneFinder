@@ -10,9 +10,11 @@ stubbed out, so no GPU, model or checkpoint is needed.
 """
 
 import unittest
+from types import SimpleNamespace
 from unittest.mock import patch
 
 import numpy as np
+import torch
 
 from gene_finder.inference import pipeline as pipeline_mod
 from gene_finder.inference.inference_config import InferenceConfig
@@ -96,6 +98,42 @@ class ContigTableCandidatesTest(unittest.TestCase):
         self.assertEqual(self._check(seqs, 25, [25, 25, 11, 25]), 25)
         self.assertEqual(self._check(seqs, 11, [11] * 4), 11)
         self.assertEqual(self._check(seqs, 11, [4] * 4), 4)  # every contig switched: that is the file's table
+
+    def test_two_table_scoring(self):
+        """The unclear contigs are scored under tables 4 and 11 (pinned, no partial genes); the better one is kept."""
+        cfg = InferenceConfig(device="cpu", genetic_code="contig", two_table_scoring=True, partial_genes=True)
+        pipe = pipeline_mod.GenePredictionPipeline.__new__(pipeline_mod.GenePredictionPipeline)
+        pipe.cfg, pipe.partial_caller = cfg, object()
+        sums, calls = {4: [2000.0, 900.0], 11: [1000.0, 1000.0]}, []
+
+        class Genes(SimpleNamespace):
+            def __len__(self):
+                return len(self.positions)
+
+        def score(self, contigs):
+            calls.append((self.cfg.genetic_code, self.cfg.two_table_scoring, self.partial_caller, list(contigs)))
+            return ("logits", [0])
+
+        def post_process(self, scored, sequences, names):
+            table = self.cfg.genetic_code
+            genes = Genes(
+                positions=np.array([[0, 100], [0, 100]]),
+                probabilities=torch.tensor([[0.0, v / 100] for v in sums[table]]),
+                sequence_ids=[0, 1],
+            )
+            return genes, None
+
+        cls = pipeline_mod.GenePredictionPipeline
+        tables = np.array([11, 11, 11])
+        with patch.object(cls, "score_candidates", score), patch.object(cls, "_post_process", post_process):
+            pipe._score_two_tables(["a", "b", "c"], [0, 2], tables)
+        self.assertEqual(tables.tolist(), [4, 11, 11])
+        self.assertEqual(calls, [(4, False, None, ["a", "c"]), (11, False, None, ["a", "c"])])
+        self.assertEqual((cfg.genetic_code, cfg.two_table_scoring), ("contig", True))
+
+    def test_two_table_scoring_needs_contig(self):
+        with self.assertRaises(ValueError):
+            InferenceConfig(device="cpu", genetic_code="auto", two_table_scoring=True)
 
 
 if __name__ == "__main__":

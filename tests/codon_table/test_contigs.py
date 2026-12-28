@@ -38,6 +38,32 @@ class ContigTableTest(unittest.TestCase):
                 self.assertEqual(C.contig_table(file_table, C.ContigEvidence(codons, low_gc, llr)), want)
 
 
+class TwoTableTest(unittest.TestCase):
+    def test_switch(self):
+        self.assertTrue(C.two_table_switch(1000.0, 1500.0))
+        self.assertFalse(C.two_table_switch(1000.0, 1499.0))  # gain < 50 %
+        self.assertFalse(C.two_table_switch(100.0, 599.0))  # gain < 500
+        self.assertTrue(C.two_table_switch(0.0, 500.0))
+        self.assertFalse(C.two_table_switch(5000.0, 4000.0))
+
+    def test_unclear_contigs(self):
+        evidence = [
+            C.ContigEvidence(400, True, 1.0),
+            C.ContigEvidence(400, True, 0.99),
+            C.ContigEvidence(400, False, 5.0),  # GC-rich
+            C.ContigEvidence(2000, True, 20.0),  # table 4 already
+            C.ContigEvidence(),
+        ]
+        for file_table, want in ((11, [0]), (4, []), (25, [])):
+            result = classify_genome([("", "")])
+            result.best_table = file_table
+            with patch.object(C, "classify_genome", lambda _, evidence: (evidence.extend(self.evidence), result)[1]):
+                self.evidence, unclear = evidence, []
+                tables = C.classify_contigs([""] * 5, unclear=unclear)[1]
+            self.assertEqual(unclear, want)
+            self.assertEqual(tables[3], 4 if file_table == 11 else file_table)
+
+
 class ClassifyContigsTest(unittest.TestCase):
     @classmethod
     def setUpClass(cls):

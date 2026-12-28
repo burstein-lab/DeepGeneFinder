@@ -92,6 +92,10 @@ struct PipelineConfig {
   // (``dgf::classify_contigs``): a contig with strong evidence of its own is
   // scored under its own table, the others under the file's.
   int genetic_code = kGeneticCodeAuto;
+  // With kGeneticCodeContig: score the contigs whose own evidence is unclear
+  // under tables 11 and 4 and keep the better one (codon_classifier.hpp,
+  // kTwoTable*).
+  bool two_table_scoring = false;
 
   // Post-processing: keep only the highest-scoring start per
   // (sequence, strand, frame, biological_stop) group. Biological stop =

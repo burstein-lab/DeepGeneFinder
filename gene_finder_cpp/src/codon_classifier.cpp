@@ -795,14 +795,31 @@ int contig_table(int file_table, std::int64_t long_codons, bool low_gc,
   return llr <= -kContigMinLlr ? 11 : file_table;
 }
 
+bool two_table_switch(double sum_11, double sum_4) {
+  const double gain = sum_4 - sum_11;
+  return gain >= kTwoTableMinBases &&
+         gain >= kTwoTableMinGain * std::max(sum_11, kTwoTableMinSum);
+}
+
+TableChoice table_choice(int file_table, std::vector<std::uint8_t> tables) {
+  if (tables.empty())
+    return {file_table, {}};
+  if (std::all_of(tables.begin(), tables.end(),
+                  [&](std::uint8_t t) { return t == tables[0]; }))
+    return {tables[0], {}};
+  return {file_table, std::move(tables)};
+}
+
 TableChoice classify_contigs(const std::vector<std::string> &sequences,
                              ClassifyBackend backend, int long_threshold,
-                             const ClassifyStaging *staging) {
+                             const ClassifyStaging *staging,
+                             std::vector<std::size_t> *unclear) {
   std::vector<OrfSpan> spans;
   const ClassifierResult file =
       scan_and_decide(sequences, backend, long_threshold, staging, &spans);
-  TableChoice out;
-  out.table = file.best_table;
+  const int file_table = file.best_table;
+  // two-table scoring goes from table 11 to a recoded one only
+  const bool screen = unclear && file_table == 11;
 
   // The spans grouped by contig, and each contig's codons in long ORFs.
   const std::size_t n = sequences.size();
@@ -822,10 +839,11 @@ TableChoice classify_contigs(const std::vector<std::string> &sequences,
   }
   std::vector<std::size_t> tested;
   for (std::size_t i = 0; i < n; ++i)
-    if (codons[i] >= kContigMinLongCodons)
+    if (codons[i] >= (screen ? 1 : kContigMinLongCodons))
       tested.push_back(i);
 
-  std::vector<std::uint8_t> tables(n, static_cast<std::uint8_t>(out.table));
+  std::vector<std::uint8_t> tables(n, static_cast<std::uint8_t>(file_table));
+  std::vector<std::uint8_t> leans(screen ? n : 0, 0);
   const long n_tested = static_cast<long>(tested.size());
   // Many contigs: one per thread. A few: the test's own threads.
 #ifdef DGF_WITH_OPENMP
@@ -834,7 +852,7 @@ TableChoice classify_contigs(const std::vector<std::string> &sequences,
 #endif
   for (long k = 0; k < n_tested; ++k) {
     const std::size_t i = tested[k];
-    const bool gc_ok = out.table != 11 || low_gc(sequences[i]);
+    const bool gc_ok = file_table != 11 || low_gc(sequences[i]);
     if (!gc_ok)
       continue; // stays 11 whatever the test says
     std::vector<OrfSpan> own(by_contig.begin() + first[i],
@@ -850,15 +868,19 @@ TableChoice classify_contigs(const std::vector<std::string> &sequences,
         sp.seq_idx = static_cast<int>(i);
     }
     const auto nk = readthrough_test(oriented_orf_seqs(sequences, own));
-    tables[i] = static_cast<std::uint8_t>(contig_table(
-        out.table, codons[i], gc_ok, readthrough_llr(nk.first, nk.second)));
+    const double llr = readthrough_llr(nk.first, nk.second);
+    tables[i] = static_cast<std::uint8_t>(
+        contig_table(file_table, codons[i], gc_ok, llr));
+    if (screen)
+      leans[i] = tables[i] == 11 && llr >= kTwoTableMinLlr;
   }
-  if (n > 0 && std::all_of(tables.begin(), tables.end(),
-                           [&](std::uint8_t t) { return t == tables[0]; }))
-    out.table = tables[0];
-  else
-    out.contig_tables = std::move(tables);
-  return out;
+  if (unclear) {
+    unclear->clear();
+    for (std::size_t i = 0; i < leans.size(); ++i)
+      if (leans[i])
+        unclear->push_back(i);
+  }
+  return table_choice(file_table, std::move(tables));
 }
 
 ClassifierResult classify_fasta(const std::string &path, int long_threshold,

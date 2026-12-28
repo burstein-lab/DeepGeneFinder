@@ -39,6 +39,7 @@ enum LongOnly {
   OPT_LENGTH_BINS,
   OPT_MANIFEST,
   OPT_GENETIC_CODE,
+  OPT_TWO_TABLE,
   OPT_COORDS,
   OPT_KEEP_ARGMAX_WITH_WIS,
   OPT_NO_KEEP_ARGMAX_WITH_WIS,
@@ -293,6 +294,10 @@ void print_usage(const char *program_name, std::ostream &os) {
      << "      --genetic-code C    auto (or 0, default): one NCBI table per "
         "file; contig:\n"
      << "                          one per contig; 4, 11 or 25: that table\n"
+     << "      --two-table-scoring With --genetic-code contig: score the "
+        "contigs whose\n"
+     << "                          table is unclear under tables 11 and 4, "
+        "keep the better\n"
      << "      --stats             Print a line per genome once its files "
         "are written:\n"
      << "                          STATS, then tab-separated fasta=, output=, "
@@ -431,6 +436,7 @@ int parse_args(int argc, char *argv[], dgf::PipelineConfig &config,
       {"length-bins", required_argument, nullptr, OPT_LENGTH_BINS},
       {"manifest", required_argument, nullptr, OPT_MANIFEST},
       {"genetic-code", required_argument, nullptr, OPT_GENETIC_CODE},
+      {"two-table-scoring", no_argument, nullptr, OPT_TWO_TABLE},
       {"coords", required_argument, nullptr, OPT_COORDS},
       {"partial-genes", no_argument, nullptr, OPT_PARTIAL_GENES},
       {"partial-assets", required_argument, nullptr, OPT_PARTIAL_ASSETS},
@@ -603,6 +609,9 @@ int parse_args(int argc, char *argv[], dgf::PipelineConfig &config,
         }
         break;
       }
+      case OPT_TWO_TABLE:
+        config.two_table_scoring = true;
+        break;
       case OPT_PARTIAL_GENES:
         cli.partial_method = dgf::PartialGenesMethod::On;
         break;
@@ -644,6 +653,11 @@ int parse_args(int argc, char *argv[], dgf::PipelineConfig &config,
                 << ": " << e.what() << "\n";
       return 1;
     }
+  }
+  if (config.two_table_scoring &&
+      config.genetic_code != dgf::kGeneticCodeContig) {
+    std::cerr << "Error: --two-table-scoring needs --genetic-code contig\n";
+    return 1;
   }
   if (cli.partial_method != dgf::PartialGenesMethod::On &&
       (!cli.dump_raw_path.empty() || !cli.partial_params.empty() ||

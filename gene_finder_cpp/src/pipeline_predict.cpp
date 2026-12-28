@@ -9,15 +9,65 @@ namespace dgf {
 TableChoice InferencePipeline::Impl::classify_tables(
     const std::vector<std::string> &clean_seqs,
     const ClassifyStaging *staging) {
-  if (config_.genetic_code == kGeneticCodeContig)
-    return dgf::classify_contigs(clean_seqs, dgf::ClassifyBackend::GPU,
-                                 dgf::kCodonClassifierLongOrfCodons, staging);
+  if (config_.genetic_code == kGeneticCodeContig) {
+    std::vector<size_t> unclear;
+    TableChoice tables =
+        dgf::classify_contigs(clean_seqs, dgf::ClassifyBackend::GPU,
+                              dgf::kCodonClassifierLongOrfCodons, staging,
+                              config_.two_table_scoring ? &unclear : nullptr);
+    if (unclear.empty())
+      return tables;
+    return score_two_tables(clean_seqs, unclear, std::move(tables));
+  }
   if (config_.genetic_code == kGeneticCodeAuto)
     return {dgf::classify_scan(clean_seqs, dgf::ClassifyBackend::GPU,
                                dgf::kCodonClassifierLongOrfCodons, staging)
                 .best_table,
             {}};
   return {config_.genetic_code, {}};
+}
+
+TableChoice InferencePipeline::Impl::score_two_tables(
+    const std::vector<std::string> &clean_seqs,
+    const std::vector<size_t> &unclear, TableChoice tables) {
+  DGF_NVTX_RANGE("two_table_scoring");
+  std::vector<std::string> seqs;
+  std::vector<int32_t> idx;
+  for (const size_t i : unclear) {
+    seqs.push_back(clean_seqs[i]);
+    idx.push_back(static_cast<int32_t>(idx.size()));
+  }
+  struct Restore { // a trial: the run's settings and counters stay as they were
+    Impl &im;
+    Stats stats;
+    bool partial, pps, pgs;
+    ~Restore() {
+      im.stats_ = stats;
+      im.config_.partial_enabled = partial;
+      im.pps_allow_ = pps;
+      im.pgs_allow_ = pgs;
+    }
+  } restore{*this, stats_, config_.partial_enabled, pps_allow_, pgs_allow_};
+  config_.partial_enabled = false;
+  pps_allow_ = pgs_allow_ = false;
+  const auto sums = [&](int table) {
+    ensure_table(table);
+    std::vector<GenePrediction> genes = process_batch(seqs, idx);
+    if (config_.post_process.any_enabled())
+      genes = dgf::apply_post_processing(genes, config_.post_process);
+    std::vector<double> sum(seqs.size(), 0.0);
+    for (const auto &g : genes)
+      sum[g.sequence_id] += static_cast<double>(g.score) * (g.stop - g.start);
+    return sum;
+  };
+  const std::vector<double> sum_4 = sums(4), sum_11 = sums(11);
+  std::vector<std::uint8_t> own(clean_seqs.size());
+  for (size_t i = 0; i < own.size(); ++i)
+    own[i] = static_cast<std::uint8_t>(tables.of(i));
+  for (size_t k = 0; k < unclear.size(); ++k)
+    if (dgf::two_table_switch(sum_11[k], sum_4[k]))
+      own[unclear[k]] = 4;
+  return dgf::table_choice(tables.table, std::move(own));
 }
 
 TableChoice InferencePipeline::Impl::classify_staged(
@@ -38,8 +88,8 @@ void InferencePipeline::Impl::preclassify(FastaInput &in) {
   // shape) classifying in setup costs more wall than it takes off the run,
   // so they classify in predict().
   if (!detects_genetic_code(config_.genetic_code) || in.clean.empty() ||
-      stream_shape(in.clean))
-    return;
+      stream_shape(in.clean) || config_.two_table_scoring)
+    return; // (two-table scoring is part of the run)
   CHECK_CUDA(cudaSetDevice(config_.device_id));
   TableChoice best = classify_staged(in.clean, in.total_bases);
   ensure_table(best.table);
@@ -477,7 +527,7 @@ void InferencePipeline::Impl::predict_streaming(
     FastaReader(fasta_path).for_each([&](const FastaReader::Sequence &rec) {
       all.push_back(rec.clean_sequence());
     });
-    tables = dgf::classify_contigs(all);
+    tables = classify_tables(all, nullptr);
   }
   size_t n_done = 0; // records of the earlier batches
 

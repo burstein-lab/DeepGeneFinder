@@ -54,6 +54,7 @@ class EngineFlagsTest(unittest.TestCase):
         cases = {
             "--genetic-code 4": dict(genetic_code=4),
             "--genetic-code contig": dict(genetic_code="contig"),
+            "--genetic-code contig --two-table-scoring": dict(genetic_code="contig", two_table_scoring=True),
             "-m 120 -M 5000": dict(orf_valid_length=(120, 5000)),
             "-t 0.4 --no-length-threshold": dict(threshold=0.4, length_threshold_enabled=False),
             "--no-wis --overlap-budget 30 --wis-weight score --wis-per-strand": dict(

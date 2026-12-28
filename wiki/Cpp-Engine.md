@@ -174,6 +174,7 @@ The ones most runs need:
 | `--partial-genes` | off | also call genes cut by a contig edge ([partial genes](#partial-genes)) |
 | `--no-gbm` | off | re-ranker off on every contig, base thresholds (= Python `--no-gbm`) |
 | `--genetic-code C` | `auto` | NCBI table: `auto` (or 0) = one per file, `contig` = one per contig, or 4, 11, 25 |
+| `--two-table-scoring` | off | with `contig`: score unclear contigs under tables 11 and 4, keep the better ([Genetic codes](Genetic-Codes.md#short-recoded-contigs---two-table-scoring)) |
 | `--manifest FILE` / `--serve` | | many genomes per process: a `<fasta>\t<output>` list, or jobs read from stdin with the engines kept loaded |
 | `--pipelines N\|auto` / `--devices LIST` | 1 / `-d` | GPU pipelines per device (`auto` = the sidecar's tuned value) / CUDA devices |
 | `--stats` | off | a line per genome once its files are written, on stdout (also with `-q`): `STATS`, then tab-separated `fasta=`, `output=`, `contigs=`, `bp=` (bases after removing whitespace), `genetic_code=`, `genes=`, `partial_genes=`, `ms=` (from its scoring's start to its files closed); with `--genetic-code contig` also `contig_tables=` (contigs per table, `4:2,11:98`) |

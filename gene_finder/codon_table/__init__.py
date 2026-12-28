@@ -27,6 +27,7 @@ from .classifier import (
     start_set_for,
     stop_set_for,
     stream_fasta,
+    two_table_switch,
 )
 
 __all__ = [
@@ -37,6 +38,7 @@ __all__ = [
     "classify_fasta",
     "classify_from_set_b_orfs",
     "classify_genome",
+    "two_table_switch",
     "split_set_b_to_set_a",
     "stop_set_for",
     "start_set_for",

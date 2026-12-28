@@ -63,6 +63,7 @@ gene-finder predict <fasta> [--model NAME] [options]
 | `--batch-size` (`batch_size`) | 2048 | ORFs per scoring sub-batch |
 | `--orf-min` / `--orf-max` (`orf_valid_length`) | 90 / 100000 | ORF length window (bp). Giving one keeps the other's default |
 | `--genetic-code` (`genetic_code`) | `auto` | `auto` runs the codon-table classifier (long-ORF tree + TGA read-through test, see [identify-table](#identify-table)) and uses one table per file; `contig` gives [each contig its own](Genetic-Codes.md#one-table-per-contig---genetic-code-contig) where its evidence is strong; `11` / `4` / `25` pins the table |
+| `--two-table-scoring` (`two_table_scoring`) | off | With `--genetic-code contig`: score the contigs whose table is unclear under tables 11 and 4 and keep the better one ([Genetic codes](Genetic-Codes.md#short-recoded-contigs---two-table-scoring)) |
 | `--top-k-per-stop-frame K` (`top_k_per_stop_frame`) | 0 (off) | Keep only the K longest ORFs per (seq, strand, frame, biological stop) before scoring |
 | `--partial-genes` (`partial_genes`) | off | Also call genes cut by a contig end (5'-open, 3'-open, both open) with the model's `<ckpt stem>.partial/` assets; adds a `partial` column and GFF3 `partial=XY`. See [Metagenomes and partial genes](Partial-Genes.md) |
 | `--partial-genes-bundle` (`partial_genes_bundle`) | `<ckpt stem>.partial/` | Assets for `--partial-genes`: a `v3_bundle.json` or its directory |
@@ -255,6 +256,8 @@ Options:
                           pipelines (auto: when genomes < pipelines)
       --genetic-code C    auto (or 0, default): one NCBI table per file; contig:
                           one per contig; 4, 11 or 25: that table
+      --two-table-scoring With --genetic-code contig: score the contigs whose
+                          table is unclear under tables 11 and 4, keep the better
       --stats             Print a line per genome once its files are written:
                           STATS, then tab-separated fasta=, output=, contigs=,
                           bp=, genetic_code=, genes=, partial_genes=, ms=

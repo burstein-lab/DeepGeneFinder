@@ -89,7 +89,13 @@ void bind_config(py::module_ &m) {
                      "NCBI translation table for ORF extraction. 0 = "
                      "auto-detect (a GPU classify_scan picks 4/11/25 before "
                      "the ORF finder runs; default, as in Python). "
-                     "11 = bacterial, 4 = Mycoplasma, 25 = Gracilibacteria.")
+                     "11 = bacterial, 4 = Mycoplasma, 25 = Gracilibacteria. "
+                     "-1 = contig: a table per contig.")
+      .def_readwrite("two_table_scoring",
+                     &dgf::PipelineConfig::two_table_scoring,
+                     "With genetic_code -1: score the contigs whose table is "
+                     "unclear under tables 11 and 4 and keep the better one "
+                     "(default False).")
       .def_property(
           "partial_genes",
           [](const dgf::PipelineConfig &c) {

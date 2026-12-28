@@ -163,6 +163,21 @@ TEST(CliParse, GeneticCode) {
   }
 }
 
+TEST(CliParse, TwoTableScoringNeedsContig) {
+  EXPECT_FALSE(parse({"--genetic-code", "contig", "g", "e", "o"})
+                   .config.two_table_scoring);
+  const auto p =
+      parse({"--two-table-scoring", "--genetic-code", "contig", "g", "e", "o"});
+  ASSERT_EQ(p.rc, -1);
+  EXPECT_TRUE(p.config.two_table_scoring);
+  for (const char *code : {"auto", "11", "4", "25"})
+    EXPECT_EQ(
+        parse({"--two-table-scoring", "--genetic-code", code, "g", "e", "o"})
+            .rc,
+        1)
+        << code;
+}
+
 TEST(CliParse, BadValuesExitOne) {
   for (const std::vector<std::string> &bad :
        std::vector<std::vector<std::string>>{

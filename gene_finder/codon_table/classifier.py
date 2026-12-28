@@ -926,10 +926,19 @@ def _apply_readthrough(result: ClassifierResult, orf_seqs: Sequence[str]) -> Non
 CONTIG_MIN_LONG_CODONS = 1000
 CONTIG_MIN_LLR = READTHROUGH_MIN_LLR
 
+# Two-table scoring (InferenceConfig.two_table_scoring): in a table-11 file, a contig that keeps table 11 although its
+# read-through test leans the other way (TWO_TABLE_MIN_LLR; GC <= 1/2 and a long set-B ORF) is scored under tables 11
+# and 4. It gets table 4 when that raises the summed score x length of its genes by TWO_TABLE_MIN_GAIN (relative; a
+# table-11 sum below TWO_TABLE_MIN_SUM counts as that) and by TWO_TABLE_MIN_BASES.
+TWO_TABLE_MIN_LLR = 1.0
+TWO_TABLE_MIN_GAIN = 0.5
+TWO_TABLE_MIN_SUM = 300.0
+TWO_TABLE_MIN_BASES = 500.0
+
 
 @dataclass
 class ContigEvidence:
-    """What :func:`contig_table` decides on. ``llr`` is 0 when the test was skipped (too few long-ORF codons)."""
+    """What :func:`contig_table` decides on. ``llr`` is 0 when the test was skipped (no long ORF)."""
 
     long_codons: int = 0
     low_gc: bool = False
@@ -937,8 +946,8 @@ class ContigEvidence:
 
 
 def _contig_evidence(seq: str, long_codons: int, orf_seqs: Sequence[str]) -> ContigEvidence:
-    if long_codons < CONTIG_MIN_LONG_CODONS:
-        return ContigEvidence(long_codons)
+    if not long_codons:
+        return ContigEvidence()
     seq = seq.upper()
     low_gc = 2 * (seq.count("G") + seq.count("C")) <= len(seq)
     return ContigEvidence(long_codons, low_gc, readthrough_llr(*readthrough_test(orf_seqs)))
@@ -953,12 +962,20 @@ def contig_table(file_table: int, ev: ContigEvidence) -> int:
     return 11 if ev.llr <= -CONTIG_MIN_LLR else file_table
 
 
+def two_table_switch(sum_11: float, sum_4: float) -> bool:
+    """Whether a contig gets table 4, from its genes' summed score x length under tables 11 and 4."""
+    gain = sum_4 - sum_11
+    return gain >= TWO_TABLE_MIN_BASES and gain >= TWO_TABLE_MIN_GAIN * max(sum_11, TWO_TABLE_MIN_SUM)
+
+
 def classify_contigs(
     sequences: Sequence[str],
     orfs: Optional[Sequence[Tuple[int, int, int, int]]] = None,
+    unclear: Optional[List[int]] = None,
 ) -> Tuple[ClassifierResult, np.ndarray]:
     """``(file result, table per contig)``. With ``orfs`` (the set-B ORF list of a single N-free contig) the scan is
-    skipped, as in :func:`classify_from_set_b_orfs`."""
+    skipped, as in :func:`classify_from_set_b_orfs`. ``unclear`` (a list) receives the contigs two-table scoring looks
+    at (section comment above ``TWO_TABLE_MIN_LLR``)."""
     if orfs is None:
         evidence: List[ContigEvidence] = []
         result = classify_genome((("", s) for s in sequences), evidence=evidence)
@@ -968,4 +985,11 @@ def classify_contigs(
         result, _ = classify_from_set_b_orfs(sequences, orfs, return_set_a=False)
         long_orfs = _sample_long_set_b_orfs(sequences, orfs, result.long_threshold_codons)
         evidence = [_contig_evidence(sequences[0], result.t4_25_stats.long_total_codons, long_orfs)]
-    return result, np.array([contig_table(result.best_table, ev) for ev in evidence], dtype=np.int64)
+    tables = np.array([contig_table(result.best_table, ev) for ev in evidence], dtype=np.int64)
+    if unclear is not None and result.best_table == 11:
+        unclear += [
+            i
+            for i, (t, ev) in enumerate(zip(tables.tolist(), evidence))
+            if t == 11 and ev.low_gc and ev.long_codons and ev.llr >= TWO_TABLE_MIN_LLR
+        ]
+    return result, tables

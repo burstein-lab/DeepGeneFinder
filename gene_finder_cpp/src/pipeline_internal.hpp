@@ -62,6 +62,12 @@ public:
   // config_.genetic_code's table(s) for the cleaned contigs.
   TableChoice classify_tables(const std::vector<std::string> &clean_seqs,
                               const ClassifyStaging *staging);
+  // Two-table scoring: `tables` with the `unclear` contigs that score better
+  // under table 4 switched to it (complete genes only, also with
+  // --partial-genes).
+  TableChoice score_two_tables(const std::vector<std::string> &clean_seqs,
+                               const std::vector<size_t> &unclear,
+                               TableChoice tables);
   std::vector<GenePrediction>
   predict_clean(std::vector<std::string> &clean_seqs,
                 const std::vector<int32_t> &fasta_index,

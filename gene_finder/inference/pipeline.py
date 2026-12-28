@@ -18,6 +18,7 @@ from gene_finder.codon_table import (
     classify_genome,
     start_set_for,
     stop_set_for,
+    two_table_switch,
 )
 from gene_finder.inference.checkpoint_loader import load_checkpoint, load_model, model_params
 from gene_finder.inference.export.fuse_bn import fuse_bn_recursively
@@ -518,7 +519,7 @@ class GenePredictionPipeline:
 
         # ORF EXTRACTION + NEURAL SCORING - delegated to the shared scoring core.
         scored = self.score_candidates(sequences, progress_callback=_progress)
-        final_logits, final_positions, final_sequence_ids, final_strands, final_frames, total_samples = scored
+        final_logits, final_positions = scored[:2]
 
         if final_logits is None or len(final_positions) == 0:
             if getattr(self, "partial_caller", None) is not None:  # no complete candidate; partial genes still possible
@@ -533,6 +534,39 @@ class GenePredictionPipeline:
         if self.cfg.tqdm_bar:
             logger.info(f"Total pipeline time: {total_time:.2f}s ({result_count:,} results)")
 
+        output, partial_rows = self._post_process(scored, sequences, sequence_names)
+        if getattr(self, "partial_caller", None) is not None:
+            output = self._call_partial_genes(sequences, sequence_names, partial_rows, output, _progress)
+        _progress(1.0, "Done")
+        return output
+
+    def _score_two_tables(self, sequences, unclear, tables):
+        """Two-table scoring: score the ``unclear`` contigs under tables 11 and 4 and set the ones that score better
+        under table 4 in ``tables`` (complete genes only, also with ``partial_genes``)."""
+        contigs = [sequences[i] for i in unclear]
+        sums = {}
+        for table in (4, 11):
+            trial = copy.copy(self)  # shares the model; its own settings and per-run attributes
+            trial.cfg = copy.copy(self.cfg)
+            trial.cfg.genetic_code, trial.cfg.two_table_scoring, trial.cfg.tqdm_bar = table, False, False
+            trial.partial_caller = None
+            sums[table] = np.zeros(len(contigs))
+            scored = trial.score_candidates(contigs)
+            if scored[0] is None or len(scored[1]) == 0:
+                continue
+            genes, _ = trial._post_process(scored, contigs, [str(i) for i in unclear])
+            if len(genes):
+                pos = np.asarray(genes.positions, dtype=np.int64).reshape(-1, 2)
+                weight = genes.probabilities[:, 1].double().cpu().numpy() * (pos[:, 1] - pos[:, 0])
+                np.add.at(sums[table], np.asarray(genes.sequence_ids, dtype=np.int64), weight)
+        for k, i in enumerate(unclear):
+            if two_table_switch(sums[11][k], sums[4][k]):
+                tables[i] = 4
+
+    def _post_process(self, scored, sequences, sequence_names):
+        """The scored candidates' gene calls: per-stop argmax, re-ranker, WIS, thresholds -> ``(output, the argmax
+        survivors before the re-ranker, for partial genes)``."""
+        final_logits, final_positions, final_sequence_ids, final_strands, final_frames, _ = scored
         # Map numeric sequence indices to actual FASTA record names
         seq_id_array = np.array(final_sequence_ids, dtype=np.int64)
         name_array = np.array(sequence_names)
@@ -575,11 +609,7 @@ class GenePredictionPipeline:
                 self.cfg.length_threshold_bins, bins_gbm=self.cfg.length_threshold_bins_gbm, gbm_rows=gbm_rows
             )
         # Emit calls only: rows re-scored below the scalar threshold (scalar mode) are not genes.
-        output = output.positives()
-        if getattr(self, "partial_caller", None) is not None:
-            output = self._call_partial_genes(sequences, sequence_names, partial_rows, output, _progress)
-        _progress(1.0, "Done")
-        return output
+        return output.positives(), partial_rows
 
     def _call_partial_genes(self, sequences, sequence_names, partial_rows, engine_output, _progress):
         """Partial genes on top of the engine's calls -> :class:`PartialGenesOutput` (complete + partial calls)."""
@@ -655,7 +685,10 @@ class GenePredictionPipeline:
                 )
                 tables = None
                 if self.cfg.genetic_code == "contig":
-                    classify_result, tables = classify_contigs(sequences, None if scan else orf_data)
+                    unclear = [] if self.cfg.two_table_scoring else None
+                    classify_result, tables = classify_contigs(sequences, None if scan else orf_data, unclear)
+                    if unclear:
+                        self._score_two_tables(sequences, unclear, tables)
                 elif scan:
                     classify_result = classify_genome(("", s) for s in sequences)
                 else:

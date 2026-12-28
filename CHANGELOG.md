@@ -8,6 +8,8 @@ All notable changes, newest first. Each release lists behavior changes (calls or
 - `--genetic-code contig` (`predict` and `dgf_infer`): one genetic code per contig, for metagenomes and other files
   that mix codes. A contig with strong evidence of its own gets its own table, the others keep the file's. See
   [Genetic codes](wiki/Genetic-Codes.md#one-table-per-contig---genetic-code-contig).
+- `--two-table-scoring` (off by default; needs `--genetic-code contig`): contigs whose own evidence is unclear are scored
+  under tables 11 and 4. Finds more short recoded contigs, with some false ones.
 - `--run-summary` has a new column, `contig_tables` (contigs per table), before `seconds`.
 
 ## 0.2.4

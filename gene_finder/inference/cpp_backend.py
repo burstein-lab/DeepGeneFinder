@@ -113,6 +113,8 @@ def engine_flags(cfg_kwargs: dict, engine: dict):
                 continue  # what InferenceConfig derives from the WIS settings, which map to flags
         if key == "genetic_code":
             flags += ["--genetic-code", str(value)]
+        elif key == "two_table_scoring" and value:
+            flags.append("--two-table-scoring")
         elif key == "orf_valid_length" and value is not None:
             flags += ["-m", str(int(value[0])), "-M", str(int(value[1]))]
         elif key == "threshold":

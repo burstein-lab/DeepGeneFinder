@@ -153,6 +153,11 @@ TEST(PipelineConfigTest, GeneticCodeValidation) {
     config.genetic_code = table;
     EXPECT_TRUE(config.validate()) << "table " << table << " should validate";
   }
+  config.two_table_scoring = true; // needs a table per contig
+  EXPECT_FALSE(config.validate());
+  config.genetic_code = dgf::kGeneticCodeContig;
+  EXPECT_TRUE(config.validate());
+  config.two_table_scoring = false;
   for (int table : {1, 2, 12, 13, -2}) {
     config.genetic_code = table;
     EXPECT_FALSE(config.validate())

@@ -245,6 +245,16 @@ def build_parser() -> argparse.ArgumentParser:
         ),
     )
     p.add_argument(
+        "--two-table-scoring",
+        dest="two_table_scoring",
+        action="store_true",
+        default=argparse.SUPPRESS,
+        help=(
+            "With --genetic-code contig: score the contigs whose table is unclear under tables 11 and 4 and keep the "
+            "better one (finds more short recoded contigs, with some false ones; default off)."
+        ),
+    )
+    p.add_argument(
         "--partial-genes",
         dest="partial_genes",
         action="store_true",
@@ -439,6 +449,7 @@ def resolve_cfg_kwargs(p: argparse.ArgumentParser, args: argparse.Namespace) -> 
     set_if_present("batch_size", "batch_size")
     set_if_present("top_k_per_stop_frame", "top_k_per_stop_frame")
     set_if_present("genetic_code", "genetic_code")
+    set_if_present("two_table_scoring", "two_table_scoring")
     set_if_present("partial_genes", "partial_genes")
     set_if_present("partial_genes_bundle", "partial_genes_bundle")
 

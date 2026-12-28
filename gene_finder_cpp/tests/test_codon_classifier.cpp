@@ -697,6 +697,41 @@ TEST(CodonClassifier, ContigTableRule) {
   EXPECT_EQ(dgf::contig_table(25, big - 1, true, -50.0), 25);
 }
 
+TEST(CodonClassifier, TwoTableRule) {
+  EXPECT_TRUE(dgf::two_table_switch(1000.0, 1500.0));
+  EXPECT_FALSE(dgf::two_table_switch(1000.0, 1499.0)); // gain < 50 %
+  EXPECT_FALSE(dgf::two_table_switch(100.0, 599.0));   // gain < 500
+  EXPECT_TRUE(dgf::two_table_switch(0.0, 500.0));
+  EXPECT_FALSE(dgf::two_table_switch(5000.0, 4000.0));
+
+  const auto one = dgf::table_choice(11, {4, 4});
+  EXPECT_EQ(one.table, 4);
+  EXPECT_TRUE(one.contig_tables.empty());
+  const auto two = dgf::table_choice(11, {11, 4});
+  EXPECT_EQ(two.table, 11);
+  EXPECT_EQ(two.of(1), 4);
+  EXPECT_EQ(dgf::table_choice(25, {}).table, 25);
+}
+
+// A piece of a recoded genome too short for contig_table is reported as
+// unclear; table-11 contigs, and the contigs of a recoded file, are not.
+TEST(CodonClassifier, UnclearContigs) {
+  auto seqs = std::vector<std::string>{};
+  for (std::uint32_t s = 0; s < 4; ++s)
+    seqs.push_back(make_genome(11, 60, 200 + s).sequences[0]);
+  std::string piece = make_genome(4, 2, 7).sequences[0];
+  seqs.push_back(piece + std::string(piece.size() / 4, 'A'));
+  std::vector<std::size_t> unclear;
+  const auto t = dgf::classify_contigs(seqs, dgf::ClassifyBackend::CPU,
+                                       dgf::kCodonClassifierLongOrfCodons,
+                                       nullptr, &unclear);
+  EXPECT_EQ(t.of(4), 11);
+  EXPECT_EQ(unclear, (std::vector<std::size_t>{4}));
+  // the same tables with and without the list
+  EXPECT_EQ(dgf::classify_contigs(seqs, dgf::ClassifyBackend::CPU).table,
+            t.table);
+}
+
 // Table-11 contigs and one AT-rich table-4 contig in one file: only that one
 // leaves the file's table, wherever it stands, on both backends.
 TEST(CodonClassifier, ClassifyContigsMixedFile) {

@@ -238,6 +238,8 @@ std::string PipelineConfig::validation_error() const {
   if (!detects_genetic_code(genetic_code) && !is_genetic_table(genetic_code))
     return "genetic code must be -1 (contig), 0 (auto), 4, 11 or 25, got " +
            num(genetic_code);
+  if (two_table_scoring && genetic_code != kGeneticCodeContig)
+    return "two-table scoring needs genetic code contig (-1)";
   if (post_process.wis_overlap_budget < 0)
     return "WIS overlap budget must be >= 0, got " +
            num(post_process.wis_overlap_budget);
