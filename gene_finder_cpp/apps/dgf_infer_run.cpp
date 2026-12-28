@@ -268,6 +268,17 @@ int setup_partial(Ctx &ctx) {
     cli.partial_assets = ctx.partial_prep.assets_dir;
     if (!cli.dump_raw_path.empty() && (cli.serve_mode || ctx.jobs.size() != 1))
       throw std::invalid_argument("--partial-dump supports one input FASTA");
+  } catch (const std::invalid_argument &e) {
+    if (!cli.partial_by_default) {
+      std::cerr << "Error: " << e.what() << std::endl;
+      return 1;
+    }
+    std::cerr << "Warning: partial genes are off, complete genes only "
+                 "(--no-partial-genes: without this warning): "
+              << e.what() << std::endl;
+    ctx.partial_on = false;
+    ctx.partial_prep = {};
+    return -1;
   } catch (const std::exception &e) {
     std::cerr << "Error: " << e.what() << std::endl;
     return 1;

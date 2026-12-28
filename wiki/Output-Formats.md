@@ -55,7 +55,7 @@ Parquet files do not record which convention they use, so keep the default or no
 | `frame` | int8 | reading frame within the strand, 0-2 (below) |
 | `score` | float32 | call score, 0-1 ([Score](#score)) |
 | `length` | int32 | CDS length in bp, stop codon included (a multiple of 3) |
-| `partial` | string | only with `--partial-genes`: `00` complete, `10` left end open, `01` right end open, `11` both ([Partial genes](#partial-genes)) |
+| `partial` | string | not with `--no-partial-genes`: `00` complete, `10` left end open, `01` right end open, `11` both ([Partial genes](#partial-genes)) |
 
 Rows are the final calls (after thresholds and overlap resolution). Their order is not part of the output contract
 and can differ between the backends, and so can the run-wide `gene_N` ids that follow it (GFF3 `ID`, BED name, FAA
@@ -108,8 +108,8 @@ NC_011295.1	DeepGeneFinder	CDS	937	1782	743.5014	+	0	ID=gene_2;score=0.743501;fr
 
 ## BED
 
-BED6: contig, 0-based start, end, `gene_N`, `score x 1000` (truncated, clamped to 0-1000), strand. With
-`--partial-genes` a 7th column holds the partial code.
+BED6: contig, 0-based start, end, `gene_N`, `score x 1000` (truncated, clamped to 0-1000), strand. A 7th column
+holds the partial code (not with `--no-partial-genes`).
 
 ```text
 syn1000_00000	99	999	gene_1	992	-	01
@@ -145,7 +145,7 @@ only in the FASTA ids; the GFF3 / table rows of repeated contig names all carry 
 
 ## Partial genes
 
-With `--partial-genes`, genes cut by a contig end are also called. In the code `XY`, `X` is the left
+Genes cut by a contig end are also called, unless `--no-partial-genes` is given. In the code `XY`, `X` is the left
 (lower-coordinate) end and `Y` the right end, in forward-strand coordinates; `1` means open (the gene runs past the
 contig end).
 
@@ -184,7 +184,7 @@ the output directory (also with `--per-genome`: one summary for all genomes).
 | `file` | the input FASTA's file name |
 | `contigs` / `bp` | records and bases in the file |
 | `genes` | calls written for the file |
-| `partial_genes` | calls with an open end (`partial` other than `00`); empty without `--partial-genes` |
+| `partial_genes` | calls with an open end (`partial` other than `00`); empty when partial genes are off |
 | `genetic_code` | the NCBI translation table used (the classifier's pick for the file unless pinned); empty for a file without records |
 | `contig_tables` | contigs scored under each table (`4:2,11:98`); empty with `--genetic-code file` or a pinned table |
 | `seconds` | the file's prediction time (model loading and writing the outputs excluded); on the C++ engine, from its scoring's start to its files written, which overlaps other genomes' with several pipelines |

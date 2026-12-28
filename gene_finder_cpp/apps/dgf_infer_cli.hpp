@@ -47,7 +47,10 @@ struct CliOptions {
   bool serve_mode = false;  // --serve: jobs from stdin, engines stay loaded
   bool stats = false;       // --stats: a STATS line per genome on stdout
   // --partial-genes (partial_genes.hpp)
-  dgf::PartialGenesMethod partial_method = dgf::PartialGenesMethod::None;
+  dgf::PartialGenesMethod partial_method = dgf::PartialGenesMethod::On;
+  // Not asked for on the command line: without assets, or with settings they
+  // were not fitted under, the run goes on with complete genes only.
+  bool partial_by_default = true;
   std::string partial_assets;
   std::vector<std::string> partial_params;
   std::string dump_raw_path;

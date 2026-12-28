@@ -28,7 +28,7 @@ GPL, for example with a model you train yourself ([Training](Training.md)).
 ## Intended use
 
 - Annotating protein-coding genes in **bacterial** genomes and metagenome assemblies (MAGs, contigs), including
-  genes cut by a contig end (`--partial-genes`).
+  genes cut by a contig end (partial genes, on by default).
 - Genomes using NCBI translation table 11 (most bacteria), 4 (Mycoplasma, Spiroplasma and other Mollicutes) or 25
   (Candidate Division SR1, Gracilibacteria).
 - High-throughput annotation on a GPU (the C++ engine), or small jobs on a CPU (the Python backend).

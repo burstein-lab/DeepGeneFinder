@@ -38,6 +38,11 @@ class PartialGenesConfigError(ValueError):
     """The inference configuration is not one the partial-gene bundle was fitted under (a user error)."""
 
 
+# With ``partial_genes=None`` these turn partial genes off, with this warning, instead of ending the run.
+UNAVAILABLE = (PartialGenesBundleNotFoundError, PartialGenesConfigError)
+OFF_WARNING = "Partial genes are off, complete genes only (--no-partial-genes: without this warning): %s"
+
+
 def resolve_bundle_path(path: Optional[str], ckpt_path: Optional[str]) -> str:
     """``path`` (a bundle JSON, or a directory holding ``v3_bundle.json``), else the checkpoint's asset directory
     ``<ckpt stem>.partial/v3_bundle.json``."""

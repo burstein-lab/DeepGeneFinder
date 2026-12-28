@@ -123,10 +123,12 @@ class InferenceConfig:
     # cuts neural work at the cost of some recall (a start outside the K longest can no longer win).
     top_k_per_stop_frame: int = 0
 
-    # Partial genes (off by default): also call genes cut by a contig end (5'-open, 3'-open, both open) with
+    # Partial genes: also call genes cut by a contig end (5'-open, 3'-open, both open) with
     # the model's partial-gene bundle (``gene-finder tune-partial``). Output gains a ``partial`` column / GFF3 ``partial=XY``.
     # Complete calls stay the engine's on contigs >= the bundle's lock_min_len (20 kb) and on re-ranked contigs.
-    partial_genes: bool = False
+    # None: on where the assets and these settings allow it, else off with a warning (what the ``predict`` command
+    # uses unless told otherwise). Off by default here: ``GenePredictionPipeline.predict`` returns another type with it.
+    partial_genes: bool | None = False
     partial_genes_bundle: str | None = None  # v3_bundle.json (or its dir); else <ckpt stem>.partial/v3_bundle.json
 
     # Memory management

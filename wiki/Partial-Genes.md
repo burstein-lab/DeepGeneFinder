@@ -1,10 +1,9 @@
 # Metagenomes, short contigs and partial genes
 
-For a metagenome assembly, a MAG or any input with short contigs, run the defaults and add `--partial-genes`. The
-same rule holds for both backends:
+For a metagenome assembly, a MAG or any input with short contigs, run the defaults, on both backends:
 
 ```bash
-gene-finder predict contigs.fasta --partial-genes --faa -o results/
+gene-finder predict contigs.fasta --faa -o results/
 ```
 
 `predict` runs it on the C++ engine when one is deployed ([C++ engine](Cpp-Engine.md#from-gene-finder-predict)).
@@ -20,7 +19,7 @@ For assemblies of hundreds of Mbp use the C++ engine: Python `predict` holds all
 
 A gene caller normally reports complete genes: a start codon through an in-frame stop codon, both inside the
 contig. On a short contig many genes run off one end, or both, so they have no start codon or no stop codon on the
-contig. With `--partial-genes`, DeepGeneFinder also reports them:
+contig. DeepGeneFinder reports them too (`--no-partial-genes`: complete genes only):
 
 | kind | GFF3 `partial=` (`+` strand / `-` strand) | what is on the contig | scored by |
 |---|---|---|---|
@@ -43,16 +42,16 @@ identical raw rows (features exact, probabilities identical, identical call list
 
 ## What it changes
 
-- **Short contigs:** at 1 kb most genes are cut, and without the flag they are missing from the output.
-- **Finished genomes: nothing.** On contigs of 20 kb or more (`lock_min_len`), on every contig the re-ranker
-  re-scored and on a short contig without eligible partial calls, the complete calls are exactly those you get
-  without the flag; only partial calls at the contig ends are added (54 on the 98 development genomes in total).
+- **Short contigs:** at 1 kb most genes are cut, and with `--no-partial-genes` they are missing from the output.
+- **Finished genomes: next to nothing.** On contigs of 20 kb or more (`lock_min_len`), on every contig the re-ranker
+  re-scored and on a short contig without eligible partial calls, the complete calls are exactly those you get with
+  `--no-partial-genes`; only partial calls at the contig ends are added (54 on the 98 development genomes in total).
 
 How much it helps depends on how calls on contigs are scored; the three protocols P0, P1 and P2 are defined in
-[Reproduce](Reproduce.md#scoring-calls-on-contigs-p0-p1-p2). P2 F1 of the default model with the flag:
+[Reproduce](Reproduce.md#scoring-calls-on-contigs-p0-p1-p2). P2 F1 of the default model with partial genes:
 [Model card](Model-Card.md#results-of-the-default-model-lean_cl1_edge) (contigs of genera not in
-DGF's training data). Under P0 the flag lowers F1 (every partial call counts as an error); under P1 it raises F1
-slightly.
+DGF's training data). Under P0 partial genes lower F1 (every partial call counts as an error; use `--no-partial-genes`
+to compare complete genes only); under P1 they raise F1 slightly.
 
 Cost: [Model card](Model-Card.md#speed).
 
@@ -60,15 +59,17 @@ Cost: [Model card](Model-Card.md#speed).
 
 | flag | default | meaning |
 |---|---|---|
-| `--partial-genes` | off | also call 5'-open, 3'-open and both-open genes at contig ends |
+| `--partial-genes` / `--no-partial-genes` | on | also call 5'-open, 3'-open and both-open genes at contig ends |
 | `--partial-genes-bundle PATH` | `<ckpt stem>.partial/v3_bundle.json` | the assets: a `v3_bundle.json` or the directory holding it |
 
-The same switch is `"partial_genes": true` (and `"partial_genes_bundle"`) in a `--config` JSON or `InferenceConfig`
-([CLI reference](CLI-Reference.md#settings-file--c-and-inferenceconfig)). The C++ engine takes `--partial-genes` and
+The same switch is `"partial_genes"` (and `"partial_genes_bundle"`) in a `--config` JSON or `InferenceConfig`, where
+it is off by default: `GenePredictionPipeline.predict` returns another type with it ([CLI
+reference](CLI-Reference.md#settings-file--c-and-inferenceconfig)). The C++ engine takes the same two flags and
 `--partial-assets DIR` ([below](#c-engine)).
 
 **Settings the assets require.** The classifiers were fitted on the model's raw scores under the default
-post-processing, so `predict` refuses other settings with `partial genes: incompatible inference configuration`, and
+post-processing. Under other settings, or without assets, both backends turn partial genes off with a warning. With
+`--partial-genes` given, `predict` refuses them instead, with `partial genes: incompatible inference configuration`, and
 `dgf_infer` refuses them too (for other length bins its error prints both sets). Keep:
 
 - the model the classifiers were fitted on (the bundle's `base_model`): assets fitted for another checkpoint are
@@ -87,7 +88,8 @@ and `--pipelines`.
 
 Partial calls carry `partial=XY` (GFF3; plus `start_type=Edge` when the 5' end is open), a `partial` column (TSV /
 CSV / Parquet / BED) and `partial=XY` in the `.faa` / `.ffn` headers. Their `score` is the partial classifier's
-probability, and a 5'-open protein does not start with Met. Without the flag the output is unchanged. Details:
+probability, and a 5'-open protein does not start with Met. With `--no-partial-genes` none of these marks
+are written. Details:
 [Output formats](Output-Formats.md#partial-genes).
 
 ## Partial-gene assets: `<stem>.partial/`
@@ -107,11 +109,11 @@ genomes the network did not train on ([Training](Training.md#5-partial-gene-asse
 
 ## C++ engine
 
-On the engine, `--partial-genes` gives the same calls as Python from the same raw scores. `predict` uses it once the
+The engine gives the same partial calls as Python from the same raw scores. `predict` uses it once the
 engine is deployed together with the assets (see "Deployment" below), with the command at the top of this page.
 
-- **Off by default.** Without `--partial-genes` the output is byte-identical to a run without partial-gene
-  support.
+- **On by default,** as in `predict`. With `--no-partial-genes` the output is byte-identical to a run without
+  partial-gene support.
 - **Asset lookup:** the assets `gene-finder deploy` recorded next to the engine; `dgf_infer --partial-assets DIR`
   overrides them.
 

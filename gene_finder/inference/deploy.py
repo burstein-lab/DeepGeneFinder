@@ -506,7 +506,7 @@ def resolve_calibration_set(genomes, n, scratch, validate=False):
     return synthetic_calibration_set(os.path.join(scratch, "synthetic_genomes"), n), "synthetic"
 
 
-def _time_run(dgf_infer, sidecar, fastas, pipelines, workdir, extra=()):
+def _time_run(dgf_infer, sidecar, fastas, pipelines, workdir, extra=("--no-partial-genes",)):
     from gene_finder.inference.cpp_manifest import predictions_ms, run_manifest
 
     r, _ = run_manifest(dgf_infer, sidecar, fastas, workdir, ["--pipelines", pipelines, *extra])

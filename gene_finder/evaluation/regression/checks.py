@@ -112,7 +112,9 @@ def check_altcode_cpp(ctx: Context, name: str, model: str, table: int) -> CheckR
     fas = _altcode_genomes(ctx, table)
     with tempfile.TemporaryDirectory(dir=ctx.work_dir) as td:
         with _gpu(ctx):
-            _, outs = run_manifest(ctx.dgf_infer(), sc, fas, td, ["-q", "--genetic-code", table, "-f", "gff3"], 3600)
+            _, outs = run_manifest(
+                ctx.dgf_infer(), sc, fas, td, ["-q", "--genetic-code", table, "--no-partial-genes", "-f", "gff3"], 3600
+            )
         pred_all, gt_all, per = set(), set(), []
         for i, fa in enumerate(fas):
             keep = {k for k, s in read_fasta(fa).items() if len(s) >= MIN_CONTIG_ALT}
@@ -200,7 +202,7 @@ def check_metagenome(
     ctx: Context, name: str, model: str, lengths: Sequence[int], n_frags: int, partial: bool
 ) -> CheckResult:
     """P0 / P1 / P2 F1 (``fragment_scoring``) on the first ``n_frags`` fragments per length (:func:`_load_frags`),
-    through ``dgf_infer --no-gbm --genetic-code 11 [--partial-genes]``."""
+    through ``dgf_infer --no-gbm --genetic-code 11 --[no-]partial-genes``."""
     from gene_finder.evaluation import fragment_scoring as S
 
     res = CheckResult(name)
@@ -213,7 +215,15 @@ def check_metagenome(
                 for nm, s in zip(names, seqs):
                     f.write(f">{nm}\n{s}\n")
         out = ctx.work_dir / f"frags_{L}_{len(names)}_{model}_{'p' if partial else 'c'}.gff3"
-        args = ["-q", "--no-gbm", "--genetic-code", "11", "-f", "gff3", *(["--partial-genes"] if partial else [])]
+        args = [
+            "-q",
+            "--no-gbm",
+            "--genetic-code",
+            "11",
+            "-f",
+            "gff3",
+            "--partial-genes" if partial else "--no-partial-genes",
+        ]
         with _gpu(ctx):
             ctx.run_dgf_infer([*args, fa, sc, out])
         by = S.read_calls(str(out))
@@ -357,7 +367,9 @@ def check_identity(ctx: Context, name: str, model: str) -> CheckResult:
             for ext in ("gff3", "faa", "ffn"):
                 out.with_suffix(f".{ext}").unlink(missing_ok=True)
             with _gpu(ctx):
-                ctx.run_dgf_infer(["-q", "--faa", "--ffn", *(["--partial-genes"] if partial else []), fa, sc, out])
+                ctx.run_dgf_infer(
+                    ["-q", "--faa", "--ffn", "--partial-genes" if partial else "--no-partial-genes", fa, sc, out]
+                )
             for ext in ("gff3", "faa", "ffn"):
                 f = out.with_suffix(f".{ext}")
                 if not f.is_file() or f.stat().st_size == 0:
@@ -451,7 +463,7 @@ def run_runtime(ctx: Context, models: Sequence[str], reps_scale: float = 1.0) ->
 
     def one(c, m):
         t0 = time.perf_counter()
-        r = ctx.run_dgf_infer(["-v", "--pipelines", "auto", corpora[c][0], sidecars[m], out])
+        r = ctx.run_dgf_infer(["-v", "--no-partial-genes", "--pipelines", "auto", corpora[c][0], sidecars[m], out])
         wall = (time.perf_counter() - t0) * 1000.0
         mt = _RE_TOTAL.search(r.stdout + r.stderr)
         if not mt:

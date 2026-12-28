@@ -252,7 +252,7 @@ def evaluate_cpp(sidecar, dgf_infer, eval_dir, n_eval=98, pipelines="auto", out_
     files = genome_files(eval_dir)[:n_eval]
     if not files:
         raise ValueError(f"no evaluation genomes (*.fasta) in {eval_dir}")
-    flags = ["--wis", "--length-threshold", "--keep-argmax-with-wis", "--genetic-code", "11"]
+    flags = ["--wis", "--length-threshold", "--keep-argmax-with-wis", "--genetic-code", "11", "--no-partial-genes"]
     flags += [*([] if rerank else ["--no-gbm"]), "-f", "gff3", "--pipelines", pipelines]
     with tempfile.TemporaryDirectory(dir=out_dir) as td:
         r, outs = run_manifest(dgf_infer, sidecar, files, td, flags)
