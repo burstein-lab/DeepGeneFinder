@@ -25,7 +25,7 @@ Other changes:
   `--genetic-code 15` pins it. Partial genes work with it too.
 - `--two-table-scoring` (off by default): contigs whose own evidence is unclear are scored
   under tables 11 and 4. Finds more short recoded contigs, with some false ones.
-- `--run-summary` has a new column, `contig_tables` (contigs per table), before `seconds`.
+- `--run-summary` has a new column, `contig_tables` (contigs per table).
 
 ## 0.2.4
 

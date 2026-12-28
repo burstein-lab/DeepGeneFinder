@@ -83,7 +83,7 @@ struct PipelineConfig {
   // before the ORF finder runs): one table for the file, except for the contigs
   // with strong evidence of their own, which are scored under their own table.
   // ``kGeneticCodeFile`` (0) keeps the file's table for every contig
-  // (``dgf::classify_scan``). Pinning to 11, 4 or 25 skips the scan. As in
+  // (``dgf::classify_scan``). Pinning to 11, 4, 15 or 25 skips the scan. As in
   // Python (``InferenceConfig.genetic_code``), which classifies from the same
   // genome scan (from the set-B ORFs for one N-free contig) and re-extracts
   // under set A for table 11; here the resolved table drives ORFFinder

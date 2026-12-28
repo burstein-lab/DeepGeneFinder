@@ -642,6 +642,11 @@ Prepared prepare(
         "--partial-genes: no partial-gene assets for this engine (deploy "
         "the checkpoint with its <ckpt-stem>.partial/ assets, or pass "
         "--partial-assets <dir>)");
+  if (!load)
+    for (const char *file : {"/v3_bundle.json", "/v3_hexamer.bin"})
+      if (!std::ifstream(p.assets_dir + file).good())
+        throw std::invalid_argument("--partial-genes: cannot open " +
+                                    p.assets_dir + file);
   p.bundle = load ? load(p.assets_dir) : Bundle::load(p.assets_dir);
   // Assets recorded in the sidecar by `gene-finder deploy` must be the ones
   // deployed (a hand-edited / replaced bundle is refused).

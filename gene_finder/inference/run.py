@@ -458,7 +458,9 @@ def resolve_cfg_kwargs(p: argparse.ArgumentParser, args: argparse.Namespace) -> 
         if "partial_genes_bundle" in args_dict:
             cfg_kwargs["partial_genes"] = True
         else:
-            cfg_kwargs.setdefault("partial_genes", True if cfg_kwargs.get("partial_genes_bundle") else None)
+            named = True if cfg_kwargs.get("partial_genes_bundle") else None
+            if cfg_kwargs.get("partial_genes") is None:
+                cfg_kwargs["partial_genes"] = named
 
     # Post-processing flags
     set_if_present("length_threshold_enabled", "length_threshold_enabled")
@@ -776,6 +778,7 @@ def main(argv=None):
     sizes = [_file_size(f) for f in fasta_files]
     stems = [_fasta_stem(os.path.basename(f)) for f in fasta_files]
 
+    check_settings(cfg_kwargs)
     # The backend: the C++ engine when it is installed and deployed for this GPU and model, else Python
     pooled_fasta = len(fasta_files) > 1 and not args.per_genome and (want_faa or want_ffn)
     choice = choose(args.backend, cfg_kwargs, fasta_files, stems if pooled_fasta else None, args.output_dir)
@@ -783,7 +786,6 @@ def main(argv=None):
         check_device(cfg_kwargs.get("device"))
     elif cfg_kwargs.get("partial_genes") is None:
         cfg_kwargs["partial_genes"] = "--partial-genes" in choice.flags
-    check_settings(cfg_kwargs)
 
     # tqdm_bar=false in a JSON config keeps its meaning: no progress display. The pipeline's own
     # per-stage tqdm bar stays off under predict either way: the display below replaces it.
@@ -975,13 +977,13 @@ def _run_python(
     return predict_seconds, dict(backend="python", model=model, device=str(getattr(pipeline, "device", "")))
 
 
-SUMMARY_COLUMNS = ("file", "contigs", "bp", "genes", "partial_genes", "genetic_code", "contig_tables", "seconds")
+SUMMARY_COLUMNS = ("file", "contigs", "bp", "genes", "partial_genes", "genetic_code", "seconds", "contig_tables")
 
 
 def file_stats(source_file: str, pipeline, df, seconds: float) -> dict:
     """One ``--run-summary`` row, from what the prediction already computed (no extra pass over the input):
     ``partial_genes`` is None without ``--partial-genes``, ``genetic_code`` None for a file without records,
-    ``contig_tables`` (contigs per table, ``11:98,4:2``) None unless ``--genetic-code contig``."""
+    ``contig_tables`` (contigs per table, ``4:2,11:98``) None unless ``--genetic-code contig``."""
 
     import numpy as np
 
@@ -1003,8 +1005,8 @@ def file_stats(source_file: str, pipeline, df, seconds: float) -> dict:
         "genes": len(df),
         "partial_genes": int((df["partial"] != "00").sum()) if "partial" in df.columns else None,
         "genetic_code": int(pipeline.resolved_genetic_code) if contigs else None,
-        "contig_tables": contig_tables,
         "seconds": round(seconds, 3),
+        "contig_tables": contig_tables,
     }
 
 

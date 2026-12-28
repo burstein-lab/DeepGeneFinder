@@ -33,14 +33,20 @@ class FileStatsTest(unittest.TestCase):
                 "genes": 3,
                 "partial_genes": 2,
                 "genetic_code": 4,
-                "contig_tables": None,
                 "seconds": 1.235,
+                "contig_tables": None,
             },
         )
         self.assertIsNone(
             run.file_stats("a.fa", self._pipeline(2, 5000), df.drop(columns="partial"), 0)["partial_genes"]
         )
         self.assertIsNone(run.file_stats("e.fa", self._pipeline(0, 0), df.iloc[:0], 0)["genetic_code"])  # no records
+
+    def test_new_columns_are_appended(self):  # (the order is stable: wiki/Installation.md)
+        self.assertEqual(
+            run.SUMMARY_COLUMNS,
+            ("file", "contigs", "bp", "genes", "partial_genes", "genetic_code", "seconds", "contig_tables"),
+        )
 
     def test_contig_tables(self):
         pipe = self._pipeline(3, 900, table=11)
@@ -76,7 +82,7 @@ class FileStatsTest(unittest.TestCase):
         self.assertEqual(summary["mbp_per_second"], 2.0)
         self.assertEqual(summary["per_file"], rows)
         self.assertEqual(tsv[0].split("\t"), list(run.SUMMARY_COLUMNS))
-        self.assertEqual(tsv[2], "b.fa\t3\t1000000\t2\t\t25\t11:1,25:2\t0.25")  # None -> empty field
+        self.assertEqual(tsv[2], "b.fa\t3\t1000000\t2\t\t25\t0.25\t11:1,25:2")  # None -> empty field
 
 
 @unittest.skipUnless(DEFAULT_CKPT.exists() and CONTIGS.exists(), "default model or test contigs missing")

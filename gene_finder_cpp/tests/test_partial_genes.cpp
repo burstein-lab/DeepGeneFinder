@@ -34,6 +34,7 @@
 #include <unistd.h>
 
 #include "codon_index.cuh"
+#include "dgf/config.hpp"
 #include "dgf/output_writer.hpp"
 #include "dgf/partial_genes.hpp"
 #include "dgf/protein.hpp"
@@ -160,6 +161,13 @@ const char *kind_name(uint8_t k) {
 } // namespace
 
 // ---------------------------------------------------------------------------
+// invalid_argument: dgf_infer goes on without partial genes unless asked for
+TEST(PartialGenesPrepare, MissingAssetsAreUnavailableNotFatal) {
+  EXPECT_THROW(partial::prepare(dgf::PipelineConfig(), "m.singlepass.json",
+                                "/no/such/dir", false, {}),
+               std::invalid_argument);
+}
+
 TEST(PartialGenes, CodonSetsPerTable) {
   auto t11 = partial::CodonSets::for_table(11);
   auto t4 = partial::CodonSets::for_table(4);

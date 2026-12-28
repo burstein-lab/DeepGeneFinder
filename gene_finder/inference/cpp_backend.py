@@ -165,17 +165,30 @@ def _partial_unavailable(cfg_kwargs: dict, engine: dict, sidecar: str) -> str:
     block = engine.get("partial_genes") or {}
     if not block:
         return f"the deployed engine has no partial-gene assets (run '{_deploy_hint(cfg_kwargs['ckpt_path'])}')"
+    folder = os.path.join(os.path.dirname(sidecar), block.get("dir") or ".")
+    missing = [f for f in ("v3_bundle.json", "v3_hexamer.bin") if not os.path.isfile(os.path.join(folder, f))]
+    if missing:
+        return f"the deployed engine's {missing[0]} is missing (run '{_deploy_hint(cfg_kwargs['ckpt_path'])}')"
     if not set(cfg_kwargs) - {*_NOT_ENGINE, "partial_genes", "genetic_code", "two_table_scoring"}:
         return ""  # the defaults, which deploy checked the assets with
     if not cfg_kwargs.get("keep_argmax_with_wis", True):
         return "they need the per-stop argmax (no --no-keep-argmax-with-wis)"
     try:
-        path = resolve_bundle_path(os.path.join(os.path.dirname(sidecar), block.get("dir") or "."), None)
+        path = resolve_bundle_path(folder, None)
         cfg = InferenceConfig(**config_snapshot(Choice("cpp", engine=engine), cfg_kwargs, False))
         check_config(cfg, PartialGeneBundle.load(path))
     except UNAVAILABLE as e:
         return str(e)
     return ""
+
+
+def _knows_no_partial_genes(exe: str) -> bool:
+    """False for a dgf_infer from before 0.3.0: without partial genes unless asked, and without a flag to say so."""
+    try:
+        text = subprocess.run([exe, "--help"], capture_output=True, text=True, timeout=60).stdout
+    except (OSError, subprocess.SubprocessError):
+        return True  # (the run itself reports what is wrong with it)
+    return "--no-partial-genes" in text or "--partial-genes" not in text
 
 
 def _utf8(path: str) -> bool:
@@ -340,6 +353,8 @@ def _choose_cpp(
         from .post_processing.partial_genes.predict import OFF_WARNING
 
         logger.warning(OFF_WARNING, off)
+    if "--no-partial-genes" in flags and not _knows_no_partial_genes(exe):
+        flags.remove("--no-partial-genes")
     return Choice("cpp", dgf_infer=exe, sidecar=sidecar, flags=flags, device=index, gpu=gpu, engine=engine)
 
 
@@ -402,8 +417,8 @@ def summary_row(source_file: str, rec: dict, partial_on: bool) -> dict:
         "genes": rec["genes"],
         "partial_genes": rec["partial_genes"] if partial_on else None,
         "genetic_code": rec["genetic_code"] if rec["contigs"] else None,
-        "contig_tables": rec.get("contig_tables"),
         "seconds": round(float(rec["ms"]) / 1000, 3),
+        "contig_tables": rec.get("contig_tables"),
     }
 
 

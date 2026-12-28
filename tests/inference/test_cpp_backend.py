@@ -142,6 +142,7 @@ class EngineFlagsTest(unittest.TestCase):
         self.assertIn("length-conditional thresholds", off(threshold=0.4, length_threshold_enabled=False))
         self.assertIn("per-stop argmax", off(keep_argmax_with_wis=False))
         self.assertIn("no partial-gene assets", off(engine={**self.engine, "partial_genes": None}))
+        self.assertIn("v3_bundle.json is missing", off(engine={**self.engine, "partial_genes": {"dir": "gone"}}))
 
     def test_a_run_snapshot_needs_no_flag(self):
         # -c inference_config.json of an earlier run: every key present, the thresholds the engine's own
@@ -255,6 +256,13 @@ class ChooseTest(unittest.TestCase):
         self.assertIn("two inputs share the file name a", c.reason)
         Path(self.log).write_text(json.dumps({"checkpoint_sha256": "0" * 64}))  # deployed from other weights
         self.assertIn("built from another checkpoint", self.choose().reason)
+
+    def test_partial_genes_off_on_an_older_engine(self):
+        # before 0.3.0: no --no-partial-genes, and off without it
+        Path(self.exe).write_text("#!/bin/sh\necho '  --partial-genes  Also call'\n")
+        self.assertEqual(self.choose(partial_genes=False).flags, [])
+        Path(self.exe).write_text("#!/bin/sh\necho '  --no-partial-genes  --partial-genes'\n")
+        self.assertEqual(self.choose(partial_genes=False).flags, ["--no-partial-genes"])
 
     def test_odd_paths_run_on_python(self):
         c = cpp_backend.choose("auto", {"ckpt_path": self.ckpt}, ["/g/a.fa "], None)
@@ -417,7 +425,7 @@ class HelpersTest(unittest.TestCase):
         rec = {"contigs": 2, "bp": 900, "genes": 4, "partial_genes": 1, "genetic_code": 4, "ms": 1234.5678}
         row = cpp_backend.summary_row("a.fa", rec, partial_on=True)
         self.assertEqual(row, {"file": "a.fa", "contigs": 2, "bp": 900, "genes": 4, "partial_genes": 1,
-                               "genetic_code": 4, "contig_tables": None, "seconds": 1.235})  # fmt: skip
+                               "genetic_code": 4, "seconds": 1.235, "contig_tables": None})  # fmt: skip
         row = cpp_backend.summary_row("a.fa", {**rec, "contig_tables": "4:1,11:1"}, partial_on=True)
         self.assertEqual(row["contig_tables"], "4:1,11:1")
         self.assertIsNone(cpp_backend.summary_row("a.fa", rec, partial_on=False)["partial_genes"])

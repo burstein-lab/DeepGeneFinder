@@ -199,6 +199,16 @@ def main() -> int:
         )
         c.expect("meta: --partial-genes -m 60 is an error", r.returncode == 1)
 
+        moved = work / "engine_without_assets"
+        moved.mkdir()
+        for f in Path(sidecar).resolve().parent.iterdir():
+            if f.is_file():
+                (moved / f.name).symlink_to(f)
+        cmd = [a.dgf_infer, "-q", "--faa", m, str(moved / Path(sidecar).name), str(out)]
+        r = subprocess.run(cmd, capture_output=True, text=True)
+        c.expect("meta: assets missing: a warning", r.returncode == 0 and "partial genes are off" in r.stderr, r.stderr)
+        c.same("meta: assets missing == --no-partial-genes", mb, out)
+
         # ---- manifest over several genomes ----------------------------------------------------------------
         def manifest(tag: str, pipelines: str):
             tsv = work / f"jobs_{tag}.tsv"

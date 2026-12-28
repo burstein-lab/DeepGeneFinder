@@ -76,6 +76,17 @@ class TestPredictUserErrors(_Base):
         with patch("torch.cuda.is_available", return_value=False):
             self.assertUserError([fa, "--ckpt", "/m.pt", "--device", "cuda:0", "-o", self.d], "no CUDA GPU")
 
+    def test_invalid_setting_before_the_backend_is_chosen(self):
+        fa = self._write("a.fa", ">a\nACGT\n")
+        with patch.object(cpp_backend, "choose", side_effect=AssertionError("not reached")):
+            self.assertUserError([fa, "--ckpt", "/m.pt", "--threshold", "1.5", "-o", self.d], "threshold must be in")
+            self.assertUserError([fa, "--ckpt", "/m.pt", "--orf-min", "0", "-o", self.d], "orf_valid_length")
+
+    def test_partial_genes_null_with_a_bundle(self):
+        cfg = self._write("c.json", '{"partial_genes": null, "partial_genes_bundle": "/dir"}')
+        p = run.build_parser()
+        self.assertIs(run.resolve_cfg_kwargs(p, p.parse_args(["x.fa", "-c", cfg]))["partial_genes"], True)
+
     def test_cuda_device_index_out_of_range(self):
         fa = self._write("a.fa", ">a\nACGT\n")
         with patch("torch.cuda.is_available", return_value=True), patch("torch.cuda.device_count", return_value=1):
