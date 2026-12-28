@@ -277,8 +277,9 @@ Partial genes (on by default):
                           when the 5' end is open; CSV/TSV/BED/Parquet gain a
                           'partial' column; .faa/.ffn headers gain partial=XY.
                           Needs the model the assets were fitted to (<stem>.partial/),
-                          length thresholds + WIS at their defaults, the per-stop
-                          argmax, no --all-orfs / --top-k-per-stop-frame.
+                          length thresholds, WIS and -m at their defaults, no
+                          smaller -M, the per-stop argmax, no --all-orfs /
+                          --top-k-per-stop-frame.
                           Without the option, partial genes are off, with a
                           warning, where these do not hold; with it that is an
                           error.

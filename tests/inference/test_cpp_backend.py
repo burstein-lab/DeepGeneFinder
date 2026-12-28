@@ -140,7 +140,10 @@ class EngineFlagsTest(unittest.TestCase):
         self.assertEqual(off(genetic_code=4, orf_valid_length=(90, 200000)), "")
         self.assertIn("orf_valid_length", off(orf_valid_length=(60, 100000)))
         self.assertIn("length-conditional thresholds", off(threshold=0.4, length_threshold_enabled=False))
-        self.assertIn("per-stop argmax", off(keep_argmax_with_wis=False))
+        self.assertEqual(off(engine={**engine, "reranker": "m.reranker.bin"}, keep_argmax_with_wis=False), "")
+        self.assertIn("per-stop argmax", off(keep_argmax_with_wis=False, gbm_reranker_enabled=False))
+        damaged = {**engine["partial_genes"], "files": {"v3_hexamer.bin": "0" * 64}}
+        self.assertIn("v3_hexamer.bin is not the file it was", off(engine={**self.engine, "partial_genes": damaged}))
         self.assertIn("no partial-gene assets", off(engine={**self.engine, "partial_genes": None}))
         self.assertIn("v3_bundle.json is missing", off(engine={**self.engine, "partial_genes": {"dir": "gone"}}))
 

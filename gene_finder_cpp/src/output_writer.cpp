@@ -53,10 +53,10 @@ inline size_t name_bound(const GenePrediction &pred,
 // OutputWriter Factory
 // ============================================================================
 
-std::unique_ptr<OutputWriter> OutputWriter::create(const std::string &path,
-                                                   OutputFormat format,
-                                                   CoordConvention coords,
-                                                   bool partial_column) {
+static std::unique_ptr<OutputWriter>
+make_writer(const std::string &path, OutputFormat format,
+            CoordConvention coords, bool partial_column, bool table_column) {
+  (void)table_column; // (Parquet only)
   switch (format) {
   case OutputFormat::CSV:
     return std::make_unique<DelimitedWriter>(path, ',', true, coords,
@@ -73,7 +73,7 @@ std::unique_ptr<OutputWriter> OutputWriter::create(const std::string &path,
 #ifdef DGF_WITH_PARQUET
   case OutputFormat::PARQUET:
     return std::make_unique<ParquetWriter>(path, "snappy", coords,
-                                           partial_column);
+                                           partial_column, table_column);
 #endif
   case OutputFormat::FAA:
     // Translation needs the contig nucleotides, which this factory doesn't
@@ -93,6 +93,16 @@ std::unique_ptr<OutputWriter> OutputWriter::create(const std::string &path,
   default:
     throw std::runtime_error("Unsupported output format");
   }
+}
+
+std::unique_ptr<OutputWriter>
+OutputWriter::create(const std::string &path, OutputFormat format,
+                     CoordConvention coords, bool partial_column, int table,
+                     std::vector<std::uint8_t> contig_tables) {
+  auto writer = make_writer(path, format, coords, partial_column, table > 0);
+  writer->transl_table_ = table;
+  writer->transl_tables_ = std::move(contig_tables);
+  return writer;
 }
 
 OutputFormat OutputWriter::detect_format(const std::string &path) {
@@ -163,6 +173,10 @@ void DelimitedWriter::write(const std::vector<GenePrediction> &predictions,
       h += delimiter_;
       h += "partial";
     }
+    if (has_transl_table()) {
+      h += delimiter_;
+      h += "transl_table";
+    }
     h += '\n';
     detail::write_bytes(fp_, path_, h);
     header_written_ = true;
@@ -193,6 +207,10 @@ void DelimitedWriter::write(const std::vector<GenePrediction> &predictions,
         if (partial_column_) {
           p = put(p, delimiter_);
           p = put(p, partial_code(pred.partial, pred.strand), 2);
+        }
+        if (has_transl_table()) {
+          p = put(p, delimiter_);
+          p = put_int(p, transl_table(pred));
         }
         return put(p, '\n');
       });
@@ -250,12 +268,15 @@ void GFF3Writer::write(const std::vector<GenePrediction> &predictions,
         if (pred.partial) {
           // partial call: Prodigal's convention -- partial=XY (left/right end
           // open in forward coordinates) and start_type=Edge when the call has
-          // no start codon (its 5' end is the contig edge). Complete calls stay
-          // byte-identical to the engine without partial genes.
+          // no start codon (its 5' end is the contig edge).
           p = put(p, ";partial=");
           p = put(p, partial_code(pred.partial, pred.strand), 2);
           if (pred.partial & kOpen5)
             p = put(p, ";start_type=Edge");
+        }
+        if (has_transl_table()) {
+          p = put(p, ";transl_table=");
+          p = put_int(p, transl_table(pred));
         }
         return put(p, '\n');
       });

@@ -18,12 +18,12 @@ namespace dgf {
 
 namespace {
 
-using OpenFn = int (*)(const char *, const char *, int, void **, char *,
+using OpenFn = int (*)(const char *, const char *, int, int, void **, char *,
                        size_t);
 using WriteFn = int (*)(void *, size_t, const char *const *, const int32_t *,
                         const int32_t *, const char *, const int8_t *,
                         const float *, const int32_t *, const char *const *,
-                        char *, size_t);
+                        const int8_t *, char *, size_t);
 using CloseFn = int (*)(void *, char *, size_t);
 
 struct Plugin {
@@ -108,19 +108,22 @@ struct ParquetWriter::Impl {
   void *handle = nullptr;
   CoordConvention coords = CoordConvention::HalfOpen0;
   bool partial_column = false;
+  bool table_column = false;
 };
 
 ParquetWriter::ParquetWriter(const std::string &path,
                              const std::string &compression,
-                             CoordConvention coords, bool partial_column)
+                             CoordConvention coords, bool partial_column,
+                             bool table_column)
     : impl_(std::make_unique<Impl>()) {
   impl_->plugin = &plugin_or_throw();
   impl_->coords = coords;
   impl_->partial_column = partial_column;
+  impl_->table_column = table_column;
   char err[1024] = {};
   if (impl_->plugin->open(path.c_str(), compression.c_str(),
-                          partial_column ? 1 : 0, &impl_->handle, err,
-                          sizeof err) != 0)
+                          partial_column ? 1 : 0, table_column ? 1 : 0,
+                          &impl_->handle, err, sizeof err) != 0)
     throw std::runtime_error(err);
 }
 
@@ -146,10 +149,12 @@ void ParquetWriter::write_batch(const std::vector<GenePrediction> &predictions,
   std::vector<const char *> names(n), partial;
   std::vector<int32_t> start(n), stop(n), length(n);
   std::vector<char> strand(n);
-  std::vector<int8_t> frame(n);
+  std::vector<int8_t> frame(n), table;
   std::vector<float> score(n);
   if (impl_->partial_column)
     partial.resize(n);
+  if (impl_->table_column)
+    table.resize(n);
   for (size_t i = 0; i < n; ++i) {
     const GenePrediction &pred = predictions[i];
     if (pred.sequence_id >= 0 &&
@@ -169,16 +174,18 @@ void ParquetWriter::write_batch(const std::vector<GenePrediction> &predictions,
     length[i] = pred.length();
     if (impl_->partial_column)
       partial[i] = partial_code(pred.partial, pred.strand);
+    if (impl_->table_column)
+      table[i] = static_cast<int8_t>(transl_table(pred));
   }
   for (size_t i = 0, u = 0; i < n; ++i)
     if (!names[i])
       names[i] = unnamed[u++].c_str();
   char err[1024] = {};
-  if (impl_->plugin->write(impl_->handle, n, names.data(), start.data(),
-                           stop.data(), strand.data(), frame.data(),
-                           score.data(), length.data(),
-                           impl_->partial_column ? partial.data() : nullptr,
-                           err, sizeof err) != 0)
+  if (impl_->plugin->write(
+          impl_->handle, n, names.data(), start.data(), stop.data(),
+          strand.data(), frame.data(), score.data(), length.data(),
+          impl_->partial_column ? partial.data() : nullptr,
+          impl_->table_column ? table.data() : nullptr, err, sizeof err) != 0)
     throw std::runtime_error(err);
 }
 

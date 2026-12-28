@@ -138,12 +138,17 @@ public:
   virtual void close() = 0;
 
   /**
-   * Factory method to create appropriate writer.
+   * Factory method to create appropriate writer. `table`: the NCBI genetic
+   * code, written per gene as `transl_table` (GFF3 attribute, last column of
+   * CSV / TSV / Parquet; BED has no place for it); 0 leaves it out.
+   * `contig_tables`: the code of each contig, indexed by
+   * GenePrediction::sequence_id, where they differ.
    */
   static std::unique_ptr<OutputWriter>
   create(const std::string &path, OutputFormat format,
          CoordConvention coords = CoordConvention::HalfOpen0,
-         bool partial_column = false);
+         bool partial_column = false, int table = 0,
+         std::vector<std::uint8_t> contig_tables = {});
 
   /**
    * Detect format from file extension.
@@ -152,6 +157,17 @@ public:
   /// The format named `name` (csv, tsv, gff3 / gff, bed, parquet, faa, ffn;
   /// exact, lower case), or nullopt.
   static std::optional<OutputFormat> format_from_name(const std::string &name);
+
+protected:
+  bool has_transl_table() const { return transl_table_ > 0; }
+  int transl_table(const GenePrediction &pred) const {
+    return transl_tables_.empty() ? transl_table_
+                                  : transl_tables_.at(pred.sequence_id);
+  }
+
+private:
+  int transl_table_ = 0;
+  std::vector<std::uint8_t> transl_tables_;
 };
 
 /**
@@ -268,7 +284,7 @@ public:
   ParquetWriter(const std::string &path,
                 const std::string &compression = "snappy",
                 CoordConvention coords = CoordConvention::HalfOpen0,
-                bool partial_column = false);
+                bool partial_column = false, bool table_column = false);
   ~ParquetWriter() override;
 
   void write(const std::vector<GenePrediction> &predictions,

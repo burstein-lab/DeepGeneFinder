@@ -19,6 +19,9 @@ Behavior changes:
   setting does not support them, they are off with a warning; `--partial-genes` makes that an error, as before.
   `InferenceConfig.partial_genes` in Python stays off by default. See [Partial genes](wiki/Partial-Genes.md).
 
+- Every gene states the genetic code it was called under: `transl_table=11` at the end of the GFF3 attributes, and a last
+  column `transl_table` in CSV, TSV and Parquet. BED is unchanged.
+
 Other changes:
 
 - Genetic code 15 (TAG = Gln, some phages): `--genetic-code contig` gives it to contigs with strong evidence, and

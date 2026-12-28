@@ -124,6 +124,41 @@ TEST(OutputWriterGff3, PhaseIsZeroAndFrameIsAnAttribute) {
   EXPECT_EQ(f[8], "ID=gene_1;score=0.900000;frame=1");
 }
 
+TEST(OutputWriterTranslTable, OneFieldPerGeneItsContigsTable) {
+  std::vector<GenePrediction> genes(2, sample()[0]);
+  genes[0].sequence_id = 0;
+  genes[1].sequence_id = 1;
+  genes[1].partial = dgf::kOpen5;
+  const auto lines = [&](OutputFormat fmt, std::vector<std::uint8_t> tables) {
+    const dgf_test::TempFile path(".out");
+    auto w = OutputWriter::create(path, fmt, CoordConvention::Closed1, true, 11,
+                                  std::move(tables));
+    w->write(genes, {"a", "b"});
+    w->close();
+    std::ifstream in(path);
+    std::vector<std::string> out;
+    for (std::string l; std::getline(in, l);)
+      out.push_back(l);
+    return out;
+  };
+  const auto ends = [](const std::string &s, const std::string &end) {
+    return s.size() >= end.size() &&
+           s.compare(s.size() - end.size(), end.size(), end) == 0;
+  };
+  auto gff = lines(OutputFormat::GFF3, {4, 15});
+  ASSERT_EQ(gff.size(), 3u);
+  EXPECT_TRUE(ends(gff[1], ";frame=1;transl_table=4")) << gff[1];
+  EXPECT_TRUE(ends(gff[2], ";start_type=Edge;transl_table=15")) << gff[2];
+  gff = lines(OutputFormat::GFF3, {}); // one table for the file
+  EXPECT_TRUE(ends(gff[2], ";transl_table=11")) << gff[2];
+  const auto tsv = lines(OutputFormat::TSV, {4, 15});
+  EXPECT_TRUE(ends(tsv[0], "\tpartial\ttransl_table")) << tsv[0];
+  EXPECT_TRUE(ends(tsv[1], "\t00\t4")) << tsv[1];
+  EXPECT_TRUE(ends(tsv[2], "\t15")) << tsv[2];
+  EXPECT_EQ(lines(OutputFormat::BED, {4, 15})[0].find("15\t"),
+            std::string::npos);
+}
+
 TEST(OutputWriterCoords, BedAlwaysHalfOpenRegardlessOfFlag) {
   // BED ignores the coords flag: always 0-based half-open.
   for (auto c : {CoordConvention::HalfOpen0, CoordConvention::Closed1}) {

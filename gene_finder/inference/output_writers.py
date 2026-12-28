@@ -11,7 +11,7 @@ from typing import Iterable, Sequence, Union
 import numpy as np
 import pandas as pd
 
-from .parquet_schema import CORE_COLUMNS, PARTIAL_COLUMN, apply_coord_convention
+from .parquet_schema import CORE_COLUMNS, PARTIAL_COLUMN, TABLE_COLUMN, apply_coord_convention
 
 # Rows per format-and-write batch. Big enough to amortize the per-call overhead, small enough
 # that the formatted chunk and its argument tuple stay in cache (~1-2 MB of text).
@@ -70,6 +70,8 @@ def _write_delimited(df: pd.DataFrame, path: Union[str, Path], sep: str, coords:
     cols = [c for c in CORE_COLUMNS if c in df.columns]
     if PARTIAL_COLUMN in df.columns:  # partial-genes run: trailing Prodigal-style partial code (C++ partial column)
         cols.append(PARTIAL_COLUMN)
+    if TABLE_COLUMN in df.columns:
+        cols.append(TABLE_COLUMN)
     out = df[cols]
     out.to_csv(str(path), sep=sep, index=False, float_format="%.6f")
 
@@ -83,7 +85,8 @@ def write_gff3(df: pd.DataFrame, path: Union[str, Path], source: str = "DeepGene
     end sits on a codon boundary of its reading frame (its length is a multiple of 3).
     Attributes: ID=gene_N;score=<raw_score>;frame=<reading frame>
     Partial-genes runs (a ``partial`` column): partial calls append ``;partial=XY`` (Prodigal convention, forward
-    left/right end open) and ``;start_type=Edge`` when the 5' end is open; complete calls are unchanged.
+    left/right end open) and ``;start_type=Edge`` when the 5' end is open; complete calls get neither.
+    A ``transl_table`` column (the CLI's runs) ends the attributes: ``;transl_table=<NCBI genetic code>``.
     """
     score = df["score"].to_numpy(dtype=np.float64)
     template = "%s\t" + _literal(source) + "\tCDS\t%d\t%d\t%.4f\t%s\t0\tID=gene_%d;score=%.6f;frame=%d"
@@ -100,6 +103,9 @@ def write_gff3(df: pd.DataFrame, path: Union[str, Path], source: str = "DeepGene
     if PARTIAL_COLUMN in df.columns:
         template += "%s"
         columns.append(gff_partial_attributes(df))
+    if TABLE_COLUMN in df.columns:
+        template += ";transl_table=%d"
+        columns.append(df[TABLE_COLUMN].to_numpy().tolist())
     with open(str(path), "w") as f:
         f.write("##gff-version 3\n")
         write_rows(f, template + "\n", columns)

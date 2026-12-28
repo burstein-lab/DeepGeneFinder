@@ -10,6 +10,9 @@
 #include "codon_index.cuh"
 #include "gbm_common.hpp"
 
+#include <exception>
+#include <new>
+
 namespace dgf {
 namespace partial {
 
@@ -647,7 +650,14 @@ Prepared prepare(
       if (!std::ifstream(p.assets_dir + file).good())
         throw std::invalid_argument("--partial-genes: cannot open " +
                                     p.assets_dir + file);
-  p.bundle = load ? load(p.assets_dir) : Bundle::load(p.assets_dir);
+  try {
+    p.bundle = load ? load(p.assets_dir) : Bundle::load(p.assets_dir);
+  } catch (const std::bad_alloc &) {
+    throw;
+  } catch (const std::exception &e) { // damaged: unavailable, as if missing
+    throw std::invalid_argument("--partial-genes: cannot use the assets in " +
+                                p.assets_dir + ": " + e.what());
+  }
   // Assets recorded in the sidecar by `gene-finder deploy` must be the ones
   // deployed (a hand-edited / replaced bundle is refused).
   if (verify_sidecar_sha && !cfg.partial_assets_sha256.empty() &&
@@ -663,7 +673,10 @@ Prepared prepare(
   check_engine_config(cfg.post_process, *p.bundle);
   check_orf_length_window(cfg.min_orf_len, cfg.max_orf_len,
                           PipelineConfig().max_orf_len);
-  if (!cfg.keep_argmax_with_wis || cfg.save_all_orfs ||
+  // (a re-ranker keeps the per-stop argmax on whatever the flag: Impl::Impl)
+  const bool reranker =
+      cfg.gbm_reranker_enabled && !cfg.gbm_reranker_path.empty();
+  if (!(cfg.keep_argmax_with_wis || reranker) || cfg.save_all_orfs ||
       cfg.top_k_per_stop_frame > 0)
     throw std::invalid_argument(
         "--partial-genes needs the per-stop argmax (no "

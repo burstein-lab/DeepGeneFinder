@@ -225,7 +225,7 @@ class PredictCliTest(unittest.TestCase):
 
                 return pd.DataFrame({"start": list(self)})
 
-        pipeline = mock.Mock()
+        pipeline = mock.Mock(contig_genetic_codes=None, resolved_genetic_code=11)
         pipeline.last_input_bp = 1_000
 
         def predict(path, progress_callback=None):
@@ -245,7 +245,9 @@ class PredictCliTest(unittest.TestCase):
                     display.file_progress.assert_called_with(20, 0.5)
 
     def test_a_mocked_pipeline_without_a_base_count(self):
-        pipeline = mock.Mock()  # last_input_bp is a Mock, not an int: counted as 0
+        pipeline = mock.Mock(
+            contig_genetic_codes=None, resolved_genetic_code=11
+        )  # last_input_bp is a Mock, not an int: counted as 0
         pipeline.predict.return_value = mock.MagicMock(__len__=lambda s: 0)
         display = mock.Mock(mode="blank")
         run.predict_files(pipeline, ["a.fa"], False, False, display=display, sizes=[5])

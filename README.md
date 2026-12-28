@@ -73,8 +73,8 @@ gene-finder predict genome.fasta --out-format gff3,tsv --faa -o results/
 ```text
 $ head -3 results/predictions.gff3
 ##gff-version 3
-NC_011295.1	DeepGeneFinder	CDS	28	774	927.2729	+	0	ID=gene_1;score=0.927273;frame=0
-NC_011295.1	DeepGeneFinder	CDS	937	1782	743.5014	+	0	ID=gene_2;score=0.743501;frame=0
+NC_011295.1	DeepGeneFinder	CDS	28	774	927.2729	+	0	ID=gene_1;score=0.927273;frame=0;transl_table=11
+NC_011295.1	DeepGeneFinder	CDS	937	1782	743.5014	+	0	ID=gene_2;score=0.743501;frame=0;transl_table=11
 ```
 
 The run writes `predictions.gff3`, `predictions.tsv` and `predictions.faa` (proteins); `--report` adds

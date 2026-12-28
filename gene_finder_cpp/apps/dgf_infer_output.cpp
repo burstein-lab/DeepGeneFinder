@@ -95,8 +95,8 @@ make_writers(const std::string &output, dgf::OutputFormat fmt,
     // need a second copy.
     auto contigs = contigs_fn();
     if (!faa_main && !ffn_main)
-      writers.push_back(
-          dgf::OutputWriter::create(output, fmt, cli.coords, partial));
+      writers.push_back(dgf::OutputWriter::create(
+          output, fmt, cli.coords, partial, table, contig_tables));
     if (want_faa) {
       auto faa = std::make_shared<dgf::FaaWriter>(
           faa_main ? output : sidecar_path(output, ".faa"),
@@ -109,13 +109,13 @@ make_writers(const std::string &output, dgf::OutputFormat fmt,
           ffn_main ? output : sidecar_path(output, ".ffn"),
           std::move(contigs)));
   } else {
-    writers.push_back(
-        dgf::OutputWriter::create(output, fmt, cli.coords, partial));
+    writers.push_back(dgf::OutputWriter::create(output, fmt, cli.coords,
+                                                partial, table, contig_tables));
   }
   for (const dgf::OutputFormat extra : cli.extra_formats) // -f a,b,...
-    writers.push_back(
-        dgf::OutputWriter::create(sidecar_path(output, format_extension(extra)),
-                                  extra, cli.coords, partial));
+    writers.push_back(dgf::OutputWriter::create(
+        sidecar_path(output, format_extension(extra)), extra, cli.coords,
+        partial, table, contig_tables));
   return writers;
 }
 

@@ -2,6 +2,7 @@
 // predict() / predict_clean() / predict_streaming().
 #include "pipeline_internal.hpp"
 
+#include <numeric>
 #include <system_error>
 
 namespace dgf {
@@ -554,7 +555,15 @@ void InferencePipeline::Impl::predict_streaming(
                                    tables.contig_tables.begin() + n_done +
                                        clean_seqs.size());
         n_done += clean_seqs.size();
-        auto predictions = process_by_table(clean_seqs, seq_indices, own);
+        // with mixed tables, ids within the batch: process_by_table keeps
+        // arrays up to the largest id, the whole file's so far otherwise
+        std::vector<int32_t> ids = seq_indices;
+        if (!own.contig_tables.empty())
+          std::iota(ids.begin(), ids.end(), 0);
+        auto predictions = process_by_table(clean_seqs, ids, own);
+        if (!own.contig_tables.empty())
+          for (GenePrediction &g : predictions)
+            g.sequence_id = seq_indices[g.sequence_id];
         if (!predictions.empty()) {
           callback(predictions);
         }

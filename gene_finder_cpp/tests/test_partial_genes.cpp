@@ -168,6 +168,16 @@ TEST(PartialGenesPrepare, MissingAssetsAreUnavailableNotFatal) {
                std::invalid_argument);
 }
 
+TEST(PartialGenesPrepare, DamagedAssetsAreUnavailableNotFatal) {
+  const dgf_test::TempDir tmp;
+  const std::string dir = tmp;
+  std::ofstream(dir + "/v3_bundle.json") << "{\"format\": ";
+  std::ofstream(dir + "/v3_hexamer.bin") << "x";
+  EXPECT_THROW(partial::prepare(dgf::PipelineConfig(), "m.singlepass.json", dir,
+                                false, {}),
+               std::invalid_argument);
+}
+
 TEST(PartialGenes, CodonSetsPerTable) {
   auto t11 = partial::CodonSets::for_table(11);
   auto t4 = partial::CodonSets::for_table(4);
