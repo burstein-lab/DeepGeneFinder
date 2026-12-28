@@ -8,7 +8,7 @@ re-ranker. Both backends run the same steps. The genetic-code detector is on
 ## Pipeline
 
 ```text
-FASTA -> genetic code (auto: 11 / 4 / 25) -> ORFs (90-100000 bp, both strands)
+FASTA -> genetic code (detected: 11 / 4 / 25) -> ORFs (90-100000 bp, both strands)
       -> single-pass network scoring -> per-stop argmax (best start per stop codon)
       -> re-ranker (contigs >= 100 kb) -> WIS overlap resolution (60 bp budget)
       -> length-bin thresholds -> [partial genes] -> writers (+ report.html with --report)

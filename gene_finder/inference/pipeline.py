@@ -52,7 +52,7 @@ DEFAULT_SCORE_THRESHOLD = 0.5
 class GenePredictionPipeline:
     """Gene-prediction inference pipeline (what ``gene-finder predict`` runs).
 
-    Steps: genetic-code detection (``genetic_code="auto"``: NCBI table 11 / 4 / 25) -> ORF extraction ->
+    Steps: genetic-code detection (``genetic_code="contig"``: NCBI table 11 / 4 / 25) -> ORF extraction ->
     single-pass neural scoring -> per-stop argmax (best start per stop) -> re-ranker (gradient-boosted, contigs >= ``auto_gbm_min_len`` by default; ``gbm_reranker_enabled``)
     -> weighted-interval scheduling (overlap resolution) -> length-bin thresholds -> optional partial genes at
     contig edges (``partial_genes``). Thresholds, re-ranker and partial-gene assets are loaded from the files next
@@ -118,7 +118,7 @@ class GenePredictionPipeline:
     def resolved_genetic_code(self) -> int:
         """NCBI translation table actually used by the last ``predict()``/``score_candidates()``.
 
-        Equals the classifier's pick in ``genetic_code="auto"`` mode and the pinned table
+        Equals the classifier's pick in ``genetic_code="auto"`` / ``"contig"`` mode and the pinned table
         otherwise (11 if auto-mode has not run yet). Mirrors the C++
         ``InferencePipeline::resolved_genetic_code()``; protein output needs it to translate TGA.
         """

@@ -239,9 +239,8 @@ def build_parser() -> argparse.ArgumentParser:
         default=argparse.SUPPRESS,
         help=(
             "NCBI translation table to use for ORF extraction. "
-            "'auto' (default) picks one table per file from the sequence "
-            "(gene_finder.codon_table); 'contig' picks one per contig: the file's, or the contig's own where its "
-            "evidence is strong; pin to 11/4/25 to skip classification."
+            "'contig' (default) picks one table per file from the sequence (gene_finder.codon_table), and gives a "
+            "contig its own where its evidence is strong; 'auto' keeps the file's table for every contig; pin to 11/4/25 to skip classification."
         ),
     )
     p.add_argument(

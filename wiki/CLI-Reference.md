@@ -62,8 +62,8 @@ gene-finder predict <fasta> [--model NAME] [options]
 | `--no-tensor-cores` (`use_tensor_cores`) | TF32 on | Disable TF32 tensor-core matmuls |
 | `--batch-size` (`batch_size`) | 2048 | ORFs per scoring sub-batch |
 | `--orf-min` / `--orf-max` (`orf_valid_length`) | 90 / 100000 | ORF length window (bp). Giving one keeps the other's default |
-| `--genetic-code` (`genetic_code`) | `auto` | `auto` runs the codon-table classifier (long-ORF tree + TGA read-through test, see [identify-table](#identify-table)) and uses one table per file; `contig` gives [each contig its own](Genetic-Codes.md#one-table-per-contig---genetic-code-contig) where its evidence is strong; `11` / `4` / `25` pins the table |
-| `--two-table-scoring` (`two_table_scoring`) | off | With `--genetic-code contig`: score the contigs whose table is unclear under tables 11 and 4 and keep the better one ([Genetic codes](Genetic-Codes.md#short-recoded-contigs---two-table-scoring)) |
+| `--genetic-code` (`genetic_code`) | `contig` | `contig` runs the codon-table classifier on the file (long-ORF tree + TGA read-through test, see [identify-table](#identify-table)) and gives [a contig its own table](Genetic-Codes.md#one-table-per-contig) where its evidence is strong; `auto` keeps the file's table for every contig; `11` / `4` / `25` pins the table |
+| `--two-table-scoring` (`two_table_scoring`) | off | Score the contigs whose table is unclear under tables 11 and 4 and keep the better one ([Genetic codes](Genetic-Codes.md#short-recoded-contigs---two-table-scoring)) |
 | `--top-k-per-stop-frame K` (`top_k_per_stop_frame`) | 0 (off) | Keep only the K longest ORFs per (seq, strand, frame, biological stop) before scoring |
 | `--partial-genes` (`partial_genes`) | off | Also call genes cut by a contig end (5'-open, 3'-open, both open) with the model's `<ckpt stem>.partial/` assets; adds a `partial` column and GFF3 `partial=XY`. See [Metagenomes and partial genes](Partial-Genes.md) |
 | `--partial-genes-bundle` (`partial_genes_bundle`) | `<ckpt stem>.partial/` | Assets for `--partial-genes`: a `v3_bundle.json` or its directory |
@@ -100,7 +100,7 @@ Example `--config` JSON:
 ```json
 {
   "precision": "fp16",
-  "genetic_code": "auto",
+  "genetic_code": "contig",
   "orf_valid_length": [90, 100000],
   "wis_overlap_budget": 60,
   "partial_genes": true
@@ -112,8 +112,9 @@ Columns, ids and coordinate conventions of every output format: [Output formats]
 ### identify-table
 
 Predict the NCBI translation table of a FASTA file: 11 (standard bacterial), 4 (Mycoplasma / Spiroplasma;
-TGA = Trp) or 25 (Candidate SR1 / Gracilibacteria; TGA = Gly). No model needed. The same classifier runs in
-`predict --genetic-code auto` and `dgf_infer` (default).
+TGA = Trp) or 25 (Candidate SR1 / Gracilibacteria; TGA = Gly). No model needed. `predict` and
+`dgf_infer` run the same classifier; by default they then give a contig with strong evidence
+[its own table](Genetic-Codes.md#one-table-per-contig).
 
 ```bash
 gene-finder identify-table <fasta> [--long-threshold 300] [--json]
@@ -254,10 +255,11 @@ Options:
                           from stdin, print DONE/ERROR per job (EOF exits)
       --shard-contigs M   auto|on|off: split one genome's contigs over the
                           pipelines (auto: when genomes < pipelines)
-      --genetic-code C    auto (or 0, default): one NCBI table per file; contig:
-                          one per contig; 4, 11 or 25: that table
-      --two-table-scoring With --genetic-code contig: score the contigs whose
-                          table is unclear under tables 11 and 4, keep the better
+      --genetic-code C    contig (default): one NCBI table per file, and its own for
+                          a contig with strong evidence; auto (or 0): one per
+                          file; 4, 11 or 25: that table
+      --two-table-scoring Score the contigs whose table is unclear under tables 11
+                          and 4, keep the better (with --genetic-code contig)
       --stats             Print a line per genome once its files are written:
                           STATS, then tab-separated fasta=, output=, contigs=,
                           bp=, genetic_code=, genes=, partial_genes=, ms=

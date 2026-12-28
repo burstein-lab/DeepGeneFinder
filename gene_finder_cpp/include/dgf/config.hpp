@@ -78,20 +78,17 @@ struct PipelineConfig {
   // Parallelization settings
   int num_cpu_threads = 0; // 0 = auto (use OMP_NUM_THREADS or all cores)
 
-  // NCBI translation table for ORF extraction. ``0`` selects auto-detect:
-  // a GPU scan of the cleaned contigs (``dgf::classify_scan``; in
-  // ``predict_streaming``, ``dgf::classify_fasta`` on the whole file) picks
-  // 11 / 4 / 25 before the ORF finder runs. Pinning to 11, 4, or 25 skips
-  // that scan. Default 0 (auto), as in Python (``InferenceConfig.genetic_code
-  // = "auto"``).
-  // Python's auto extracts under set B, classifies (``classify_genome``, or
-  // ``classify_from_set_b_orfs`` for one N-free contig) and re-extracts under
-  // set A for table 11; here the resolved table drives ORFFinder directly.
-  // The auto-mode finder starts (and is warmed up) as table 11.
-  // ``kGeneticCodeContig``: the same scan, then one table per contig
-  // (``dgf::classify_contigs``): a contig with strong evidence of its own is
-  // scored under its own table, the others under the file's.
-  int genetic_code = kGeneticCodeAuto;
+  // NCBI translation table for ORF extraction. The default,
+  // ``kGeneticCodeContig``, detects it (``dgf::classify_contigs``, a GPU scan
+  // before the ORF finder runs): one table for the file, except for the contigs
+  // with strong evidence of their own, which are scored under their own table.
+  // ``kGeneticCodeAuto`` (0) keeps the file's table for every contig
+  // (``dgf::classify_scan``). Pinning to 11, 4 or 25 skips the scan. As in
+  // Python (``InferenceConfig.genetic_code``), which classifies from the same
+  // genome scan (from the set-B ORFs for one N-free contig) and re-extracts
+  // under set A for table 11; here the resolved table drives ORFFinder
+  // directly. The finder starts (and is warmed up) as table 11 when detecting.
+  int genetic_code = kGeneticCodeContig;
   // With kGeneticCodeContig: score the contigs whose own evidence is unclear
   // under tables 11 and 4 and keep the better one (codon_classifier.hpp,
   // kTwoTable*).

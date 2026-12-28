@@ -77,7 +77,7 @@ TEST(CliParse, SingleGenomeDefaults) {
   EXPECT_EQ(p.jobs[0].output, "out.gff3");
   EXPECT_EQ(p.model, "e.singlepass.json");
   EXPECT_EQ(p.cli.n_pipelines, 1);
-  EXPECT_EQ(p.config.genetic_code, 0);
+  EXPECT_EQ(p.config.genetic_code, dgf::kGeneticCodeContig);
   EXPECT_TRUE(p.config.post_process.wis_enabled);
   EXPECT_EQ(p.config.post_process.wis_overlap_budget, 60);
   EXPECT_EQ(p.config.min_orf_len, 90);

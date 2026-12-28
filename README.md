@@ -27,7 +27,7 @@ genes cut by contig ends, and with its GPU engine annotates a 3 Mbp genome in a 
 - **Built for metagenomes.** With `--partial-genes`, F1 0.881 on the CAMI II gold-standard assembly, scoring complete
   and cut genes.
 - **Alternative genetic codes.** Mycoplasma (table 4) and SR1 / Gracilibacteria (table 25) are detected
-  automatically.
+  automatically, also single recoded contigs in a metagenome (from about 10 kb).
 - **Fast.** The 254 Mbp CAMI II gold-standard assembly in 5.0 s on one RTX 4080 Laptop GPU with the C++ / TensorRT engine.
 
 ![F1 against throughput of DeepGeneFinder and seven other gene callers on CAMI II assemblies](wiki/images/cami_f1_vs_throughput.png)

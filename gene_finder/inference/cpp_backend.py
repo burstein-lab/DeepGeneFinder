@@ -614,6 +614,7 @@ def run(
         done: dict[int, dict] = {}
         next_i = 0
         first_start = last_done = None
+        per_contig = "--genetic-code" not in choice.flags  # the default (contig), which --stats reports
         with _stop_on_signals(), open(os.path.join(work, "stderr.txt"), "w+") as err, _abort_on_error(sink):
             env = {**os.environ, "CUDA_DEVICE_ORDER": "PCI_BUS_ID"}  # nvidia-smi's order, as the engine was chosen
             proc = subprocess.Popen(cmd, stdout=subprocess.PIPE, stderr=err, text=True, bufsize=1, env=env)
@@ -630,6 +631,12 @@ def run(
                                 logger.info(line.rstrip())
                             continue
                         rec = parse_stats(line)
+                        if per_contig and rec["contigs"] and "contig_tables" not in rec:
+                            per_contig = False  # said once
+                            logger.warning(
+                                f"{choice.dgf_infer} is older than this gene_finder and used one genetic code per file "
+                                "(--genetic-code auto); rebuild it for one per contig"
+                            )
                         i = index_of[rec["output"]]
                         now = time.monotonic()
                         start = now - float(rec["ms"]) / 1000

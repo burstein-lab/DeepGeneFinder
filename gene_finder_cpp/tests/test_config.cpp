@@ -148,11 +148,12 @@ TEST(PipelineConfigTest, Validation) {
 TEST(PipelineConfigTest, GeneticCodeValidation) {
   PipelineConfig config;
   config.model_path = "model.engine";
-  EXPECT_EQ(config.genetic_code, 0);
+  EXPECT_EQ(config.genetic_code, dgf::kGeneticCodeContig); // the default
   for (int table : {-1, 0, 4, 11, 25}) {
     config.genetic_code = table;
     EXPECT_TRUE(config.validate()) << "table " << table << " should validate";
   }
+  config.genetic_code = dgf::kGeneticCodeAuto;
   config.two_table_scoring = true; // needs a table per contig
   EXPECT_FALSE(config.validate());
   config.genetic_code = dgf::kGeneticCodeContig;

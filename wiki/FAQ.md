@@ -141,7 +141,7 @@ FASTA. See [C++ engine](Cpp-Engine.md).
 
 **Genes of a Gracilibacteria / SR1 MAG are cut at TGA.** The detector picks table 11 for some of these MAGs. Pin
 `--genetic-code 25` (or `4` for Mycoplasma / Spiroplasma) when you know the lineage; `gene-finder identify-table`
-shows what `auto` would pick and why. See [Genetic codes](Genetic-Codes.md).
+shows which table the detection picks for the file and why. See [Genetic codes](Genetic-Codes.md).
 
 **A phage or other small genome gets table 4 or 25.** If you know it uses table 11, pin `--genetic-code 11` (and
 please report the genome).

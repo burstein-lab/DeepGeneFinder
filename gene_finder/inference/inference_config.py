@@ -52,17 +52,17 @@ class InferenceConfig:
     # NCBI translation table. Controls the stop-codon set used by ORFFinder
     # and (when "auto" / "contig") triggers the in-pipeline codon-table classifier
     # (gene_finder.codon_table). Accepted values:
-    #   "auto" - run ORFFinder with set B {TAA, TAG}, classify, then for
-    #            table 11 re-extract under {TAA, TAG, TGA} (as the C++
-    #            engine does; not a split of the set-B ORFs at TGAs).
-    #   "contig" - the same, then a table per contig: a contig with strong
-    #            evidence of its own gets its own table, the others the
-    #            file's (codon_table.classify_contigs).
+    #   "contig" - (default) run ORFFinder with set B {TAA, TAG}, classify
+    #            the file, then for table 11 re-extract under {TAA, TAG, TGA}
+    #            (as the C++ engine does; not a split of the set-B ORFs at
+    #            TGAs). A contig with strong evidence of its own gets its own
+    #            table (codon_table.classify_contigs).
+    #   "auto" - the same with the file's table for every contig.
     #   11     - bacterial / archaeal (TGA = stop). ORFFinder runs with
     #            {TAA, TAG, TGA}.
     #   4      - Mycoplasma / Spiroplasma (TGA = Trp).
     #   25     - Gracilibacteria / SR1 (TGA = Gly).
-    genetic_code: str | int = "auto"
+    genetic_code: str | int = "contig"
     # With "contig": score the contigs whose own evidence is unclear under tables 11 and 4 and keep the better one
     # (codon_table.classifier, TWO_TABLE_*).
     two_table_scoring: bool = False
