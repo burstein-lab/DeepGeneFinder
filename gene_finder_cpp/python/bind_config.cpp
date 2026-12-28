@@ -86,11 +86,10 @@ void bind_config(py::module_ &m) {
                      "Post-processing config (length-conditional thresholds + "
                      "WIS). Both are on by default.")
       .def_readwrite("genetic_code", &dgf::PipelineConfig::genetic_code,
-                     "NCBI translation table for ORF extraction. 0 = "
-                     "auto-detect (a GPU classify_scan picks 4/11/25 before "
-                     "the ORF finder runs; default, as in Python). "
-                     "11 = bacterial, 4 = Mycoplasma, 25 = Gracilibacteria. "
-                     "-1 = contig: a table per contig.")
+                     "NCBI translation table for ORF extraction. -1 = contig "
+                     "(default, as in Python): detected, a table per contig. "
+                     "0 = file: detected, one table per file. "
+                     "11 = bacterial, 4 = Mycoplasma, 25 = Gracilibacteria.")
       .def_readwrite("two_table_scoring",
                      &dgf::PipelineConfig::two_table_scoring,
                      "With genetic_code -1: score the contigs whose table is "

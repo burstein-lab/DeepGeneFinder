@@ -173,7 +173,7 @@ The ones most runs need:
 | `--faa` / `--ffn` | off | also write `<output-without-extension>.faa` / `.ffn` ([ids](Output-Formats.md)) |
 | `--partial-genes` | off | also call genes cut by a contig edge ([partial genes](#partial-genes)) |
 | `--no-gbm` | off | re-ranker off on every contig, base thresholds (= Python `--no-gbm`) |
-| `--genetic-code C` | `contig` | NCBI table: `contig` = one per file, and its own for a contig with strong evidence; `auto` (or 0) = one per file; or 4, 11, 25 |
+| `--genetic-code C` | `contig` | NCBI table: `contig` = one per file, and its own for a contig with strong evidence; `file` (or 0) = one per file; or 4, 11, 25 |
 | `--two-table-scoring` | off | score unclear contigs under tables 11 and 4, keep the better ([Genetic codes](Genetic-Codes.md#short-recoded-contigs---two-table-scoring)) |
 | `--manifest FILE` / `--serve` | | many genomes per process: a `<fasta>\t<output>` list, or jobs read from stdin with the engines kept loaded |
 | `--pipelines N\|auto` / `--devices LIST` | 1 / `-d` | GPU pipelines per device (`auto` = the sidecar's tuned value) / CUDA devices |
@@ -209,7 +209,7 @@ reader stops there with an error, and so does `predict` on either backend, which
 as `gene-finder identify-table`; C++ (GPU and CPU backends) and Python pick the same table. It costs 2-8 ms on a
 genome and about 0.1 s on a 300 Mbp assembly; pin `--genetic-code 11` to skip it.
 A contig with strong evidence gets its own table from the same scan, and the contigs of each table are scored as one
-batch; `--genetic-code auto` keeps the file's table for all. See
+batch; `--genetic-code file` keeps the file's table for all. See
 [Genetic codes](Genetic-Codes.md).
 
 ### ORF finder

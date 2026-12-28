@@ -259,7 +259,7 @@ void InferencePipeline::Impl::init_components() {
   // Create sequence encoder
   seq_encoder_ = std::make_unique<SequenceEncoder>();
 
-  // Create ORF finder. In auto mode, build it for table 11 (set-A stops), the
+  // Create ORF finder. When detecting, build it for table 11 (set-A stops), the
   // classifier's pick for almost every genome, so warmup() primes the finder
   // the scan will use and the first genome does not rebuild it inside its
   // timed run; a T4 / T25 genome rebuilds it on demand (set-B stops).

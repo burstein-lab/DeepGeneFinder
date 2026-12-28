@@ -1,6 +1,6 @@
 """Auto genetic-code candidate set == the pinned table-11 set (and the C++ engine's).
 
-In ``genetic_code="auto"`` mode the table-11 candidates must not be derived by splitting the set-B ({TAA, TAG})
+In ``genetic_code="file"`` mode the table-11 candidates must not be derived by splitting the set-B ({TAA, TAG})
 ORFs at internal TGAs: a TGA-terminated ORF whose set-B ORF would close at a TAA/TAG *past the contig end* is never
 found under set B, so the split would lose it, while the C++ engine
 (``InferencePipeline::rebuild_orf_finder_for_table``) re-runs its ORF finder with set A and keeps it.
@@ -58,17 +58,17 @@ class AutoTableCandidatesTest(unittest.TestCase):
         contig = head + body + tail
         start = len(head)
         stop = start + len(body)
-        cands, table = _candidates([contig], "auto")
+        cands, table = _candidates([contig], "file")
         self.assertEqual(table, 11)
         self.assertIn((0, start, stop, 1), cands)
         # the same gene on the reverse strand
         rc = _rc(contig)
-        cands_rc, _ = _candidates([rc], "auto")
+        cands_rc, _ = _candidates([rc], "file")
         self.assertIn((0, len(contig) - stop, len(contig) - start, -1), cands_rc)
 
     def test_auto_equals_pinned_table_11_on_short_contigs(self):
         contigs = self._random_contigs(60, 1000, seed=7)
-        auto, table = _candidates(contigs, "auto")
+        auto, table = _candidates(contigs, "file")
         if table != 11:
             self.skipTest(f"classifier picked table {table} on the synthetic contigs")
         pinned, _ = _candidates(contigs, 11)
@@ -133,7 +133,7 @@ class ContigTableCandidatesTest(unittest.TestCase):
 
     def test_two_table_scoring_needs_contig(self):
         with self.assertRaises(ValueError):
-            InferenceConfig(device="cpu", genetic_code="auto", two_table_scoring=True)
+            InferenceConfig(device="cpu", genetic_code="file", two_table_scoring=True)
 
 
 if __name__ == "__main__":

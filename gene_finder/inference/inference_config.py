@@ -9,7 +9,7 @@ from gene_finder.utils.runtime import resolve_device
 logger = logging.getLogger(__name__)
 
 # genetic_code settings that read the table(s) from the sequence: one per contig, one per file.
-DETECT_GENETIC_CODE = ("contig", "auto")
+DETECT_GENETIC_CODE = ("contig", "file")
 
 # Fallback length-conditional score thresholds (no re-ranker, WIS overlap budget 60), used only when a
 # checkpoint has no ``<ckpt stem>.thresholds.json`` sidecar; every shipped model has one, and its bins replace these.
@@ -50,14 +50,15 @@ class InferenceConfig:
     max_n_fraction: float = 0.1  # Max fraction of N bases in an ORF. 1.0 = disabled.
 
     # NCBI translation table. Controls the stop-codon set used by ORFFinder
-    # and (when "auto" / "contig") triggers the in-pipeline codon-table classifier
+    # and (when "file" / "contig") triggers the in-pipeline codon-table classifier
     # (gene_finder.codon_table). Accepted values:
     #   "contig" - (default) run ORFFinder with set B {TAA, TAG}, classify
     #            the file, then for table 11 re-extract under {TAA, TAG, TGA}
     #            (as the C++ engine does; not a split of the set-B ORFs at
     #            TGAs). A contig with strong evidence of its own gets its own
     #            table (codon_table.classify_contigs).
-    #   "auto" - the same with the file's table for every contig.
+    #   "file" - the same with the file's table for every contig ("auto", its
+    #            name before 0.3.0, is read as "file").
     #   11     - bacterial / archaeal (TGA = stop). ORFFinder runs with
     #            {TAA, TAG, TGA}.
     #   4      - Mycoplasma / Spiroplasma (TGA = Trp).
@@ -182,7 +183,9 @@ class InferenceConfig:
             raise ValueError(f"threshold must be in [0, 1], got {self.threshold}")
 
     def _validate_genetic_code(self) -> None:
-        message = f"genetic_code must be 'contig', 'auto' or one of {{11, 4, 25}}, got {self.genetic_code!r}"
+        message = f"genetic_code must be 'contig', 'file' or one of {{11, 4, 25}}, got {self.genetic_code!r}"
+        if self.genetic_code == "auto":
+            self.genetic_code = "file"
         if isinstance(self.genetic_code, str) and self.genetic_code not in DETECT_GENETIC_CODE:
             try:
                 self.genetic_code = int(self.genetic_code)

@@ -240,7 +240,7 @@ public:
   // mask alone (a batch with a masked byte).
   void reserve_host_mask(size_t n);
   void reserve_dev_mask(size_t n);
-  // --genetic-code auto: the classifier on cleaned contigs, staged through the
+  // --genetic-code file: the classifier on cleaned contigs, staged through the
   // N-mask buffers (predict() and preclassify()); returns the NCBI table(s).
   TableChoice classify_staged(const std::vector<std::string> &clean_seqs,
                               int64_t total_bases);

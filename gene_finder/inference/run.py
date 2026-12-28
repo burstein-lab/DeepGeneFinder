@@ -235,12 +235,13 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument("--orf-max", type=int, default=argparse.SUPPRESS, help=f"Maximum ORF length in bp (default {_hi}).")
     p.add_argument(
         "--genetic-code",
-        choices=["contig", "auto", "11", "4", "25"],
+        type=lambda value: "file" if value == "auto" else value,  # its name before 0.3.0
+        choices=["contig", "file", "11", "4", "25"],
         default=argparse.SUPPRESS,
         help=(
             "NCBI translation table to use for ORF extraction. "
             "'contig' (default) picks one table per file from the sequence (gene_finder.codon_table), and gives a "
-            "contig its own where its evidence is strong; 'auto' keeps the file's table for every contig; pin to 11/4/25 to skip classification."
+            "contig its own where its evidence is strong; 'file' keeps the file's table for every contig; pin to 11/4/25 to skip classification."
         ),
     )
     p.add_argument(

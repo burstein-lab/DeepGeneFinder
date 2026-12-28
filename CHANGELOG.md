@@ -9,8 +9,9 @@ Behavior changes:
 
 - One genetic code per contig (`--genetic-code contig`, the new default of `predict` and `dgf_infer`), for metagenomes
   and other files that mix codes: a contig with strong evidence of its own gets its own table, the others keep the
-  file's. Files whose contigs all use one table give the same calls as before. `--genetic-code auto` keeps one table per
-  file (the previous default). See [Genetic codes](wiki/Genetic-Codes.md#one-table-per-contig).
+  file's. Files whose contigs all use one table give the same calls as before. `--genetic-code file` keeps one table per
+  file, the previous default; its old name, `auto`, still works. See
+  [Genetic codes](wiki/Genetic-Codes.md#one-table-per-contig).
 
 Other changes:
 

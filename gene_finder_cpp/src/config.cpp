@@ -236,7 +236,7 @@ std::string PipelineConfig::validation_error() const {
   if (!(max_n_fraction >= 0.0f && max_n_fraction <= 1.0f))
     return "max N fraction must be in [0, 1], got " + num(max_n_fraction);
   if (!detects_genetic_code(genetic_code) && !is_genetic_table(genetic_code))
-    return "genetic code must be -1 (contig), 0 (auto), 4, 11 or 25, got " +
+    return "genetic code must be -1 (contig), 0 (file), 4, 11 or 25, got " +
            num(genetic_code);
   if (two_table_scoring && genetic_code != kGeneticCodeContig)
     return "two-table scoring needs genetic code contig (-1)";

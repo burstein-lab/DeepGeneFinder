@@ -157,7 +157,7 @@ public:
     }
   };
   /**
-   * --genetic-code auto: classify a prefetched input ahead of the run (same
+   * --genetic-code file: classify a prefetched input ahead of the run (same
    * classifier, same cleaned contigs -> the same table predict() would pick)
    * and record it in `input.table`; the ORF finder is rebuilt for it now.
    * No-op for a fixed table.
@@ -173,7 +173,7 @@ public:
    * Note: post-processing (WIS / length-conditional filters) is never applied
    * here - those resolvers operate per-genome and the per-batch callback would
    * see incomplete context. Callers needing post-processed output should use
-   * ``predict()`` instead. With genetic_code 0 (auto) the whole file is
+   * ``predict()`` instead. With genetic_code 0 (file) the whole file is
    * classified first (one table per input, as predict()); partial genes are
    * not supported here (std::invalid_argument).
    *

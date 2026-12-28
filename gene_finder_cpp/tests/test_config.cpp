@@ -142,7 +142,7 @@ TEST(PipelineConfigTest, Validation) {
   EXPECT_FALSE(config.validate());
 }
 
-// -1 (contig) and 0 (auto) detect the table, as in Python; the prokaryote
+// -1 (contig) and 0 (file) detect the table, as in Python; the prokaryote
 // tables 4, 11, 25 validate; 1 (standard nuclear), 2/13 (mitochondrial), 12
 // (yeast nuclear) do not.
 TEST(PipelineConfigTest, GeneticCodeValidation) {
@@ -153,7 +153,7 @@ TEST(PipelineConfigTest, GeneticCodeValidation) {
     config.genetic_code = table;
     EXPECT_TRUE(config.validate()) << "table " << table << " should validate";
   }
-  config.genetic_code = dgf::kGeneticCodeAuto;
+  config.genetic_code = dgf::kGeneticCodeFile;
   config.two_table_scoring = true; // needs a table per contig
   EXPECT_FALSE(config.validate());
   config.genetic_code = dgf::kGeneticCodeContig;

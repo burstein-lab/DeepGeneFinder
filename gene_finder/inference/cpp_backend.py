@@ -112,7 +112,8 @@ def engine_flags(cfg_kwargs: dict, engine: dict):
             if value == (not (setting["wis_enabled"] and not setting["keep_argmax_with_wis"])):
                 continue  # what InferenceConfig derives from the WIS settings, which map to flags
         if key == "genetic_code":
-            flags += ["--genetic-code", str(value)]
+            # "auto" is "file" for dgf_infer too, also for one from before 0.3.0
+            flags += ["--genetic-code", "auto" if value == "file" else str(value)]
         elif key == "two_table_scoring" and value:
             flags.append("--two-table-scoring")
         elif key == "orf_valid_length" and value is not None:
@@ -635,7 +636,7 @@ def run(
                             per_contig = False  # said once
                             logger.warning(
                                 f"{choice.dgf_infer} is older than this gene_finder and used one genetic code per file "
-                                "(--genetic-code auto); rebuild it for one per contig"
+                                "(--genetic-code file); rebuild it for one per contig"
                             )
                         i = index_of[rec["output"]]
                         now = time.monotonic()

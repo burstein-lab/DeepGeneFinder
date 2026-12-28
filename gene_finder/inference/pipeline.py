@@ -118,7 +118,7 @@ class GenePredictionPipeline:
     def resolved_genetic_code(self) -> int:
         """NCBI translation table actually used by the last ``predict()``/``score_candidates()``.
 
-        Equals the classifier's pick in ``genetic_code="auto"`` / ``"contig"`` mode and the pinned table
+        Equals the classifier's pick in ``genetic_code="file"`` / ``"contig"`` mode and the pinned table
         otherwise (11 if auto-mode has not run yet). Mirrors the C++
         ``InferencePipeline::resolved_genetic_code()``; protein output needs it to translate TGA.
         """
@@ -386,7 +386,7 @@ class GenePredictionPipeline:
         """Extract all ORFs in a memory-efficient manner.
 
         ``table`` pins the NCBI table whose stop set drives ORFFinder; ``None`` uses the configured
-        ``genetic_code``. When that is ``"auto"`` or ``"contig"`` we drive ORFFinder with the *set-B* stop codons
+        ``genetic_code``. When that is ``"file"`` or ``"contig"`` we drive ORFFinder with the *set-B* stop codons
         ``{TAA, TAG}`` (tables 4/25) - the classifier input; ``score_candidates`` then re-extracts
         under set A if it picks table 11.
         """
@@ -668,7 +668,7 @@ class GenePredictionPipeline:
                 return _empty
 
             # CODON-TABLE CLASSIFICATION STAGE
-            # In auto / contig mode _extract_all_orfs ran ORFFinder with the set-B stops {TAA, TAG}. Here we classify, then
+            # In file / contig mode _extract_all_orfs ran ORFFinder with the set-B stops {TAA, TAG}. Here we classify, then
             #   * table 11 (the typical bacterial case): re-extract under set A {TAA, TAG, TGA};
             #   * tables 4 and 25 (TGA is sense): keep the set-B ORFs.
             # In contig mode that choice is made per contig.

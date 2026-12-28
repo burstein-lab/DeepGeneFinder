@@ -293,7 +293,7 @@ void print_usage(const char *program_name, std::ostream &os) {
         "pipelines)\n"
      << "      --genetic-code C    contig (default): one NCBI table per file, "
         "and its own for\n"
-     << "                          a contig with strong evidence; auto (or 0): "
+     << "                          a contig with strong evidence; file (or 0): "
         "one per\n"
      << "                          file; 4, 11 or 25: that table\n"
      << "      --two-table-scoring Score the contigs whose table is unclear "
@@ -588,11 +588,12 @@ int parse_args(int argc, char *argv[], dgf::PipelineConfig &config,
       case OPT_GENETIC_CODE: {
         const std::string text = optarg;
         const int code = text == "contig" ? dgf::kGeneticCodeContig
-                         : text == "auto" ? dgf::kGeneticCodeAuto
-                                          : parse_int_arg(text);
-        if (code != dgf::kGeneticCodeAuto && text != "contig" &&
+                         : text == "file" || text == "auto"
+                             ? dgf::kGeneticCodeFile
+                             : parse_int_arg(text);
+        if (code != dgf::kGeneticCodeFile && text != "contig" &&
             !dgf::is_genetic_table(code)) {
-          std::cerr << "Error: --genetic-code must be contig, auto (or 0), 4, "
+          std::cerr << "Error: --genetic-code must be contig, file (or 0), 4, "
                        "11, or 25\n";
           return 1;
         }

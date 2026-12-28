@@ -368,7 +368,7 @@ void build_pipelines(Ctx &ctx, std::future<FastaInput> &fasta0) {
       ctx.inputs.resize(1);
       FastaInput &pre0 = ctx.inputs[0].emplace(fasta0.get());
       dgf::trace_mark("prefetch_joined");
-      // --genetic-code auto: classify it now too (same classifier, same
+      // --genetic-code file: classify it now too (same classifier, same
       // contigs -> the table the run would pick; the ORF finder is rebuilt
       // for it here instead of in the run).
       first->preclassify(pre0);

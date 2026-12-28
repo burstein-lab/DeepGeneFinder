@@ -350,7 +350,7 @@ class TestPredict(unittest.TestCase):
         self.assertTrue(result.is_empty())
         self.assertIsNone(pipe.predicted_genetic_code)  # not the previous file's table
         self.assertEqual(
-            pipe.resolved_genetic_code, 11 if cfg.genetic_code in ("contig", "auto") else int(cfg.genetic_code)
+            pipe.resolved_genetic_code, 11 if cfg.genetic_code in ("contig", "file") else int(cfg.genetic_code)
         )
 
     @patch(f"{MODULE}.GenePredictionPipeline._load_model", new=_stub_load_model)

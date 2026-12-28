@@ -37,7 +37,7 @@ and odds of 1000 to 1 in the TGA read-through test. All other contigs keep the f
   imitate read-through. Pin the table for a GC-rich recoded genome.
 - **Table 4 or 25:** a contig that switches gets table 4 (the genes are the same; only TGA's amino acid in the `.faa`
   differs).
-- `--genetic-code auto` keeps the file's table for every contig. A file where every contig uses the same table gives
+- `--genetic-code file` keeps the file's table for every contig. A file where every contig uses the same table gives
   the same calls either way.
 
 ### Short recoded contigs: `--two-table-scoring`
@@ -63,7 +63,7 @@ gene-finder predict mag.fasta --genetic-code 25 -o results/
 - **Mycoplasma / Spiroplasma:** the detection works; pin `--genetic-code 4` to be sure the `.faa` translates TGA as Trp.
 - **Many genomes of a known table-11 lineage:** `--genetic-code 11` skips the detection pass.
 
-The C++ engine takes the same values (`dgf_infer --genetic-code contig|auto|11|4|25`; `0` = auto).
+The C++ engine takes the same values (`dgf_infer --genetic-code contig|file|11|4|25`; `0` = file).
 
 ## Checking a genome: `identify-table`
 

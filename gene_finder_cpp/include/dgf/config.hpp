@@ -13,14 +13,14 @@
 namespace dgf {
 
 // PipelineConfig::genetic_code: an NCBI table for every contig, or detection.
-constexpr int kGeneticCodeAuto = 0;    // one table per file
+constexpr int kGeneticCodeFile = 0;    // one table per file
 constexpr int kGeneticCodeContig = -1; // one table per contig
 /// The tables that can be pinned.
 constexpr bool is_genetic_table(int code) {
   return code == 4 || code == 11 || code == 25;
 }
 constexpr bool detects_genetic_code(int code) {
-  return code == kGeneticCodeAuto || code == kGeneticCodeContig;
+  return code == kGeneticCodeFile || code == kGeneticCodeContig;
 }
 
 /**
@@ -82,7 +82,7 @@ struct PipelineConfig {
   // ``kGeneticCodeContig``, detects it (``dgf::classify_contigs``, a GPU scan
   // before the ORF finder runs): one table for the file, except for the contigs
   // with strong evidence of their own, which are scored under their own table.
-  // ``kGeneticCodeAuto`` (0) keeps the file's table for every contig
+  // ``kGeneticCodeFile`` (0) keeps the file's table for every contig
   // (``dgf::classify_scan``). Pinning to 11, 4 or 25 skips the scan. As in
   // Python (``InferenceConfig.genetic_code``), which classifies from the same
   // genome scan (from the set-B ORFs for one N-free contig) and re-extracts

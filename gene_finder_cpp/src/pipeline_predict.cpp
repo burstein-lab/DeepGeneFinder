@@ -19,7 +19,7 @@ TableChoice InferencePipeline::Impl::classify_tables(
       return tables;
     return score_two_tables(clean_seqs, unclear, std::move(tables));
   }
-  if (config_.genetic_code == kGeneticCodeAuto)
+  if (config_.genetic_code == kGeneticCodeFile)
     return {dgf::classify_scan(clean_seqs, dgf::ClassifyBackend::GPU,
                                dgf::kCodonClassifierLongOrfCodons, staging)
                 .best_table,
@@ -247,7 +247,7 @@ InferencePipeline::Impl::predict_input(FastaInput *pre,
   if (stage_prof)
     detail::prof_line("stage", "clean_sequences", in.clean_ms);
 
-  // Auto-detect the translation table(s) (genetic_code auto / contig): classify
+  // Auto-detect the translation table(s) (genetic_code file / contig): classify
   // the ALREADY-cleaned sequences (no redundant FASTA re-read/clean), then
   // drive ORFFinder with the resolved table's stop set. clean_seqs is the same
   // whitespace-stripped data classify_fasta would build, so the classification
@@ -514,11 +514,11 @@ void InferencePipeline::Impl::predict_streaming(
   stats_ = Stats{};
   sequence_names_.clear();
 
-  // genetic_code auto / contig: classify the whole file first, as predict()
+  // genetic_code file / contig: classify the whole file first, as predict()
   // does (classify_fasta reads and cleans it the same way), then score every
   // batch under its table(s).
   TableChoice tables{resolved_genetic_code_, {}};
-  if (config_.genetic_code == kGeneticCodeAuto) {
+  if (config_.genetic_code == kGeneticCodeFile) {
     CHECK_CUDA(cudaSetDevice(config_.device_id));
     tables.table = dgf::classify_fasta(fasta_path).best_table;
   } else if (config_.genetic_code == kGeneticCodeContig) {
