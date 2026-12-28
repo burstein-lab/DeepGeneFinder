@@ -24,7 +24,8 @@ run_partial_genes(const std::vector<dgf::GenePrediction> &preds,
                   const std::vector<std::string> &contigs, int table,
                   const dgf::PostProcessConfig &cfg,
                   const std::string &assets_dir,
-                  const std::vector<std::string> &overrides, int gbm_device) {
+                  const std::vector<std::string> &overrides, int gbm_device,
+                  const std::vector<std::uint8_t> &contig_tables) {
   if (assets_dir.empty())
     throw std::invalid_argument(
         "partial genes: no assets directory (set "
@@ -38,7 +39,8 @@ run_partial_genes(const std::vector<dgf::GenePrediction> &preds,
   prep.params = prep.bundle->params;
   for (const auto &kv : overrides)
     prep.params.set(kv);
-  return dgf::partial::run(prep, preds, contigs, table, cfg, gbm_device);
+  return dgf::partial::run(prep, preds, contigs, table, cfg, gbm_device,
+                           nullptr, nullptr, nullptr, contig_tables);
 }
 
 std::vector<dgf::LengthBin> bins_from_pylist(py::list py_bins) {
@@ -167,18 +169,21 @@ void bind_postprocess(py::module_ &m) {
       [](const std::vector<dgf::GenePrediction> &preds,
          const std::vector<std::string> &contigs, int genetic_code,
          const dgf::PostProcessConfig &cfg, const std::string &assets_dir,
-         const std::vector<std::string> &partial_params) {
+         const std::vector<std::string> &partial_params,
+         const std::vector<std::uint8_t> &contig_tables) {
         return run_partial_genes(preds, contigs, genetic_code, cfg, assets_dir,
-                                 partial_params);
+                                 partial_params, -1, contig_tables);
       },
       py::arg("predictions"), py::arg("contigs"), py::arg("genetic_code"),
       py::arg("config"), py::arg("assets_dir"),
       py::arg("partial_params") = std::vector<std::string>{},
+      py::arg("contig_tables") = std::vector<std::uint8_t>{},
       py::call_guard<py::gil_scoped_release>(),
       "Partial-gene step in place of the post-processing chain: "
       "`predictions` = the raw output of a partial-genes pipeline "
       "(predict(fasta, apply_post_processing=False)), `contigs` = "
-      "take_clean_sequences(), `genetic_code` = resolved_genetic_code(). "
+      "take_clean_sequences(), `genetic_code` = resolved_genetic_code(), "
+      "`contig_tables` = contig_genetic_codes(). "
       "Returns the final calls, complete and partial.");
 }
 

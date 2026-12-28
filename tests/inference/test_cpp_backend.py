@@ -53,6 +53,7 @@ class EngineFlagsTest(unittest.TestCase):
     def test_each_setting_maps_to_its_flag(self):
         cases = {
             "--genetic-code 4": dict(genetic_code=4),
+            "--genetic-code contig": dict(genetic_code="contig"),
             "-m 120 -M 5000": dict(orf_valid_length=(120, 5000)),
             "-t 0.4 --no-length-threshold": dict(threshold=0.4, length_threshold_enabled=False),
             "--no-wis --overlap-budget 30 --wis-weight score --wis-per-strand": dict(
@@ -391,7 +392,9 @@ class HelpersTest(unittest.TestCase):
         rec = {"contigs": 2, "bp": 900, "genes": 4, "partial_genes": 1, "genetic_code": 4, "ms": 1234.5678}
         row = cpp_backend.summary_row("a.fa", rec, partial_on=True)
         self.assertEqual(row, {"file": "a.fa", "contigs": 2, "bp": 900, "genes": 4, "partial_genes": 1,
-                               "genetic_code": 4, "seconds": 1.235})  # fmt: skip
+                               "genetic_code": 4, "contig_tables": None, "seconds": 1.235})  # fmt: skip
+        row = cpp_backend.summary_row("a.fa", {**rec, "contig_tables": "4:1,11:1"}, partial_on=True)
+        self.assertEqual(row["contig_tables"], "4:1,11:1")
         self.assertIsNone(cpp_backend.summary_row("a.fa", rec, partial_on=False)["partial_genes"])
         self.assertIsNone(cpp_backend.summary_row("e.fa", {**rec, "contigs": 0}, True)["genetic_code"])
 

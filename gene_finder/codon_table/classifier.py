@@ -34,6 +34,9 @@ The decision is shared by both paths and has two stages:
    compact table-11 genomes (phages) that stage 1 alone called 4/25. See the section comment above
    ``READTHROUGH_WINDOW_CODONS``.
 
+:func:`classify_contigs` gives a table per contig (``genetic_code="contig"``): the file's decision above, except for
+contigs whose own read-through test is strong evidence against it (section comment above ``CONTIG_MIN_LONG_CODONS``).
+
 The C++ port (``gene_finder_cpp/src/codon_classifier.cpp``) is bit-identical, including stage 2.
 """
 
@@ -261,6 +264,7 @@ def _scan_strand(
 def classify_genome(
     records: Iterable[Tuple[str, str]],
     long_threshold: int = LONG_ORF_CODONS_DEFAULT,
+    evidence: Optional[List["ContigEvidence"]] = None,
 ) -> ClassifierResult:
     """Classify a genome from an iterable of (header, sequence) tuples.
 
@@ -268,7 +272,7 @@ def classify_genome(
     complement) is held at a time. ``nt_scanned`` reports the input length
     once (both strands are scanned); :func:`classify_from_set_b_orfs`
     defaults it to twice the input length. It is reported only and does not
-    enter the decision.
+    enter the decision. ``evidence`` (a list) receives one :class:`ContigEvidence` per record.
     """
     t11 = StopSetStats()
     t425 = StopSetStats()
@@ -280,8 +284,11 @@ def classify_genome(
     for contig, (_, seq) in enumerate(records):
         seq = seq.upper()
         nt_scanned += len(seq)
-        _scan_strand(seq, t11, t425, long_threshold, sampler, contig, 1)
-        _scan_strand(revcomp(seq), t11, t425, long_threshold, sampler, contig, -1)
+        own = _ContigSampler(sampler) if evidence is not None else None
+        _scan_strand(seq, t11, t425, long_threshold, own or sampler, contig, 1)
+        _scan_strand(revcomp(seq), t11, t425, long_threshold, own or sampler, contig, -1)
+        if own is not None:
+            evidence.append(_contig_evidence(seq, own.long_codons, own.own.sequences()))
 
     result = _decide(t11, t425, nt_scanned, long_threshold)
     if _readthrough_gate(result):
@@ -712,6 +719,21 @@ class _LongOrfSampler:
         return [s for _, s in self.kept]
 
 
+class _ContigSampler:
+    """A :class:`_LongOrfSampler` for one contig that also feeds the file's: the contig is sampled as if it were a
+    file of its own (contig index 0), so its evidence does not depend on its place in the file."""
+
+    def __init__(self, file_sampler: _LongOrfSampler):
+        self.file_sampler = file_sampler
+        self.own = _LongOrfSampler()
+        self.long_codons = 0
+
+    def add(self, contig: int, fwd_start: int, strand: int, seq: str, a: int, b: int) -> None:
+        self.file_sampler.add(contig, fwd_start, strand, seq, a, b)
+        self.own.add(0, fwd_start, strand, seq, a, b)
+        self.long_codons += (b - a) // 3 - 1  # without the stop codon
+
+
 def _sample_long_set_b_orfs(
     sequences: Sequence[str],
     orfs,
@@ -888,3 +910,62 @@ def _apply_readthrough(result: ClassifierResult, orf_seqs: Sequence[str]) -> Non
             f"(sense >= {READTHROUGH_MIN_LLR:.1f}, stop <= {READTHROUGH_STOP_LLR:.1f}): {verdict} "
             f"(rule picked {result.rule_table})."
         )
+
+
+# ---------------------------------------------------------------------------
+# One table per contig
+# ---------------------------------------------------------------------------
+#
+# A contig leaves the file's table only on strong evidence of its own: at least CONTIG_MIN_LONG_CODONS codons in long
+# set-B ORFs, and 1000:1 odds from the read-through test over that contig alone. The switch to TGA = sense also needs
+# GC <= 1/2: GC-rich non-coding frames are long and stop-free, so they imitate read-through. (GC-rich contigs of a
+# recoded genome therefore keep the file's table.) Tuned on 2-50 kb fragments of the training genomes for no false
+# switch; short contigs rarely hold enough evidence and keep the file's table. The C++ port is classify_contigs in
+# codon_classifier.cpp.
+
+CONTIG_MIN_LONG_CODONS = 1000
+CONTIG_MIN_LLR = READTHROUGH_MIN_LLR
+
+
+@dataclass
+class ContigEvidence:
+    """What :func:`contig_table` decides on. ``llr`` is 0 when the test was skipped (too few long-ORF codons)."""
+
+    long_codons: int = 0
+    low_gc: bool = False
+    llr: float = 0.0
+
+
+def _contig_evidence(seq: str, long_codons: int, orf_seqs: Sequence[str]) -> ContigEvidence:
+    if long_codons < CONTIG_MIN_LONG_CODONS:
+        return ContigEvidence(long_codons)
+    seq = seq.upper()
+    low_gc = 2 * (seq.count("G") + seq.count("C")) <= len(seq)
+    return ContigEvidence(long_codons, low_gc, readthrough_llr(*readthrough_test(orf_seqs)))
+
+
+def contig_table(file_table: int, ev: ContigEvidence) -> int:
+    """One contig's table: ``file_table`` unless its own evidence clears ``CONTIG_MIN_LLR`` the other way."""
+    if ev.long_codons < CONTIG_MIN_LONG_CODONS:
+        return file_table
+    if file_table == 11:
+        return 4 if ev.low_gc and ev.llr >= CONTIG_MIN_LLR else 11
+    return 11 if ev.llr <= -CONTIG_MIN_LLR else file_table
+
+
+def classify_contigs(
+    sequences: Sequence[str],
+    orfs: Optional[Sequence[Tuple[int, int, int, int]]] = None,
+) -> Tuple[ClassifierResult, np.ndarray]:
+    """``(file result, table per contig)``. With ``orfs`` (the set-B ORF list of a single N-free contig) the scan is
+    skipped, as in :func:`classify_from_set_b_orfs`."""
+    if orfs is None:
+        evidence: List[ContigEvidence] = []
+        result = classify_genome((("", s) for s in sequences), evidence=evidence)
+    else:
+        if len(sequences) != 1:
+            raise ValueError("classify_contigs: an ORF list is accepted for a single contig only")
+        result, _ = classify_from_set_b_orfs(sequences, orfs, return_set_a=False)
+        long_orfs = _sample_long_set_b_orfs(sequences, orfs, result.long_threshold_codons)
+        evidence = [_contig_evidence(sequences[0], result.t4_25_stats.long_total_codons, long_orfs)]
+    return result, np.array([contig_table(result.best_table, ev) for ev in evidence], dtype=np.int64)

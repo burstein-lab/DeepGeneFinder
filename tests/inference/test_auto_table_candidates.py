@@ -73,5 +73,30 @@ class AutoTableCandidatesTest(unittest.TestCase):
         self.assertEqual(auto, pinned)
 
 
+class ContigTableCandidatesTest(unittest.TestCase):
+    """``genetic_code="contig"``: each contig's candidates are those of its own table, pinned."""
+
+    def _check(self, sequences, file_table, tables):
+        from gene_finder.codon_table import classify_genome
+
+        result = classify_genome([("", "")])
+        result.best_table = file_table
+        with patch.object(pipeline_mod, "classify_contigs", return_value=(result, np.array(tables))):
+            got, resolved = _candidates(sequences, "contig")
+        want = set()
+        for t in set(tables):
+            want |= {r for r in _candidates(sequences, t)[0] if tables[r[0]] == t}
+        self.assertEqual(got, want)
+        return resolved
+
+    def test_mixed_and_uniform(self):
+        rng = np.random.default_rng(11)
+        seqs = ["".join(rng.choice(list("ACGT"), size=6000, p=[0.3, 0.2, 0.2, 0.3])) for _ in range(4)]
+        self.assertEqual(self._check(seqs, 11, [11, 4, 11, 4]), 11)
+        self.assertEqual(self._check(seqs, 25, [25, 25, 11, 25]), 25)
+        self.assertEqual(self._check(seqs, 11, [11] * 4), 11)
+        self.assertEqual(self._check(seqs, 11, [4] * 4), 4)  # every contig switched: that is the file's table
+
+
 if __name__ == "__main__":
     unittest.main()

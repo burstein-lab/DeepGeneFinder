@@ -367,6 +367,7 @@ def summary_row(source_file: str, rec: dict, partial_on: bool) -> dict:
         "genes": rec["genes"],
         "partial_genes": rec["partial_genes"] if partial_on else None,
         "genetic_code": rec["genetic_code"] if rec["contigs"] else None,
+        "contig_tables": rec.get("contig_tables"),
         "seconds": round(float(rec["ms"]) / 1000, 3),
     }
 

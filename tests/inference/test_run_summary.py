@@ -7,6 +7,7 @@ import unittest
 from pathlib import Path
 from types import SimpleNamespace
 
+import numpy as np
 import pandas as pd
 
 from gene_finder.inference import run
@@ -32,6 +33,7 @@ class FileStatsTest(unittest.TestCase):
                 "genes": 3,
                 "partial_genes": 2,
                 "genetic_code": 4,
+                "contig_tables": None,
                 "seconds": 1.235,
             },
         )
@@ -40,12 +42,21 @@ class FileStatsTest(unittest.TestCase):
         )
         self.assertIsNone(run.file_stats("e.fa", self._pipeline(0, 0), df.iloc[:0], 0)["genetic_code"])  # no records
 
+    def test_contig_tables(self):
+        pipe = self._pipeline(3, 900, table=11)
+        pipe.cfg = SimpleNamespace(genetic_code="contig")
+        df = pd.DataFrame({"start": [1]})
+        self.assertEqual(run.file_stats("a.fa", pipe, df, 0)["contig_tables"], "11:3")
+        pipe.contig_genetic_codes = np.array([11, 4, 11])
+        row = run.file_stats("a.fa", pipe, df, 0)
+        self.assertEqual((row["genetic_code"], row["contig_tables"]), (11, "4:1,11:2"))
+
     def test_files(self):
         rows = [
             {"file": "a.fa", "contigs": 1, "bp": 2_000_000, "genes": 7, "partial_genes": None, "genetic_code": 11,
-             "seconds": 0.5},
+             "contig_tables": None, "seconds": 0.5},
             {"file": "b.fa", "contigs": 3, "bp": 1_000_000, "genes": 2, "partial_genes": None, "genetic_code": 25,
-             "seconds": 0.25},
+             "contig_tables": "11:1,25:2", "seconds": 0.25},
         ]  # fmt: skip
         with tempfile.TemporaryDirectory() as d:
             paths = run.write_run_summary(
@@ -65,7 +76,7 @@ class FileStatsTest(unittest.TestCase):
         self.assertEqual(summary["mbp_per_second"], 2.0)
         self.assertEqual(summary["per_file"], rows)
         self.assertEqual(tsv[0].split("\t"), list(run.SUMMARY_COLUMNS))
-        self.assertEqual(tsv[2], "b.fa\t3\t1000000\t2\t\t25\t0.25")  # None -> empty field
+        self.assertEqual(tsv[2], "b.fa\t3\t1000000\t2\t\t25\t11:1,25:2\t0.25")  # None -> empty field
 
 
 @unittest.skipUnless(DEFAULT_CKPT.exists() and CONTIGS.exists(), "default model or test contigs missing")

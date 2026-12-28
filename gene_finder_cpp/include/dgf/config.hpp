@@ -12,6 +12,17 @@
 
 namespace dgf {
 
+// PipelineConfig::genetic_code: an NCBI table for every contig, or detection.
+constexpr int kGeneticCodeAuto = 0;    // one table per file
+constexpr int kGeneticCodeContig = -1; // one table per contig
+/// The tables that can be pinned.
+constexpr bool is_genetic_table(int code) {
+  return code == 4 || code == 11 || code == 25;
+}
+constexpr bool detects_genetic_code(int code) {
+  return code == kGeneticCodeAuto || code == kGeneticCodeContig;
+}
+
 /**
  * Partial-gene calling method (edge-partial genes on contig ends). None = no
  * partial genes (every output byte-identical); On = the hexamer/GBM method of
@@ -77,7 +88,10 @@ struct PipelineConfig {
   // ``classify_from_set_b_orfs`` for one N-free contig) and re-extracts under
   // set A for table 11; here the resolved table drives ORFFinder directly.
   // The auto-mode finder starts (and is warmed up) as table 11.
-  int genetic_code = 0;
+  // ``kGeneticCodeContig``: the same scan, then one table per contig
+  // (``dgf::classify_contigs``): a contig with strong evidence of its own is
+  // scored under its own table, the others under the file's.
+  int genetic_code = kGeneticCodeAuto;
 
   // Post-processing: keep only the highest-scoring start per
   // (sequence, strand, frame, biological_stop) group. Biological stop =

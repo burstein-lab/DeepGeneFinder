@@ -3,6 +3,13 @@
 All notable changes, newest first. Each release lists behavior changes (calls or output that differ) first; see
 [Versioning and compatibility](wiki/Installation.md#versioning-and-compatibility) for what a release may change.
 
+## Unreleased
+
+- `--genetic-code contig` (`predict` and `dgf_infer`): one genetic code per contig, for metagenomes and other files
+  that mix codes. A contig with strong evidence of its own gets its own table, the others keep the file's. See
+  [Genetic codes](wiki/Genetic-Codes.md#one-table-per-contig---genetic-code-contig).
+- `--run-summary` has a new column, `contig_tables` (contigs per table), before `seconds`.
+
 ## 0.2.4
 
 The first release on PyPI. The changes are against the source code on GitHub before it (also numbered 0.2.4).

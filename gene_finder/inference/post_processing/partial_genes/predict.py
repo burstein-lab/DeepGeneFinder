@@ -188,7 +188,7 @@ def call_partial_genes(
     engine_rows: Dict[str, np.ndarray],
     open3_rows: np.ndarray,
     open3_scores: np.ndarray,
-    table: int,
+    table,
     reranked: Optional[np.ndarray] = None,
     chunk: int = 4096,
 ) -> PartialGenesOutput:
@@ -196,7 +196,7 @@ def call_partial_genes(
 
     ``c_rows`` / ``engine_rows``: dicts of flat arrays ``seq, start, stop, strand, score`` (argmax survivors with raw
     float32 scores / the engine's final complete calls with their final scores; only the re-ranked contigs' are
-    used). ``reranked``: per-sequence bool."""
+    used). ``table``: the NCBI table, or one per sequence. ``reranked``: per-sequence bool."""
     n_seqs = len(sequences)
     reranked = np.zeros(n_seqs, bool) if reranked is None else np.asarray(reranked, bool)
 
@@ -224,9 +224,10 @@ def call_partial_genes(
     C = per_seq(c_rows)
     E = per_seq(engine_rows)
     P3 = best_open3_rows(np.asarray(open3_rows, np.int64).reshape(-1, 4), np.asarray(open3_scores, np.float64), n_seqs)
-    supported = caller.supports_table(table)
-    if not supported:
-        logger.warning("partial genes: genetic code %s is not supported by the bundle; complete calls only", table)
+    tables = np.broadcast_to(np.asarray(table, np.int64), (n_seqs,)).tolist()
+    unsupported = [t for t in sorted(set(tables)) if not caller.supports_table(t)]
+    for t in unsupported:
+        logger.warning("partial genes: genetic code %s is not supported by the bundle; complete calls only", t)
     S, IX, A, B, ST, FR, SC, PA, K = [], [], [], [], [], [], [], [], []
     stats = dict(lock_contigs=0, changed_contigs=0)
     for lo in range(0, n_seqs, chunk):
@@ -239,7 +240,7 @@ def call_partial_genes(
                 seq=sequences[i],
                 C=C[i],
                 P3=P3[i],
-                table=table,
+                table=tables[i],
                 engine_complete=(
                     [(int(r[0]), int(r[1]), int(r[2]), float(np.float32(r[3]))) for r in E[i]] if reranked[i] else None
                 ),
@@ -261,8 +262,9 @@ def call_partial_genes(
                 SC.append(c.score)
                 PA.append(c.partial)
                 K.append(c.kind)
-    stats["genetic_code"] = int(table)
-    stats["supported"] = bool(supported)
+    codes = sorted(set(tables))
+    stats["genetic_code"] = int(table) if np.ndim(table) == 0 else {t: tables.count(t) for t in codes}
+    stats["supported"] = not unsupported
     return PartialGenesOutput(S, IX, A, B, ST, FR, SC, PA, K, info=stats)
 
 

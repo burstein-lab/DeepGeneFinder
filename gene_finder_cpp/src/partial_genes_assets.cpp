@@ -673,16 +673,16 @@ Prepared prepare(
   return p;
 }
 
-std::vector<GenePrediction> run(const Prepared &prep,
-                                const std::vector<GenePrediction> &preds,
-                                const std::vector<std::string> &contigs,
-                                int table, const PostProcessConfig &cfg,
-                                int device, Stats *stats, DumpWriter *dump,
-                                const std::vector<std::string> *names) {
+std::vector<GenePrediction>
+run(const Prepared &prep, const std::vector<GenePrediction> &preds,
+    const std::vector<std::string> &contigs, int table,
+    const PostProcessConfig &cfg, int device, Stats *stats, DumpWriter *dump,
+    const std::vector<std::string> *names,
+    const std::vector<std::uint8_t> &contig_tables) {
   Params prm = prep.params;
   prm.gbm_device = device;
   return apply_partial_genes(preds, contigs, table, cfg, *prep.bundle, prm,
-                             stats, dump, names);
+                             stats, dump, names, contig_tables);
 }
 
 void check_orf_length_window(int min_len, int max_len, int default_max_len) {

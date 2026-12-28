@@ -323,3 +323,27 @@ TEST(FaaWriter, UniqueNamesWithoutStemsUnchanged) {
   EXPECT_EQ(headers_of({kContig, kContig}, {"c1", "c2"}, preds),
             (std::vector<std::string>{">c1_2", ">c1_1", ">c2_1"}));
 }
+
+// set_contig_tables: each record under its contig's table (the header too).
+TEST(FaaWriter, ContigTables) {
+  const std::string cds = "ATGAAATGACCCTAA"; // ATG AAA TGA CCC TAA
+  const dgf_test::TempFile path(".faa");
+  std::vector<GenePrediction> preds;
+  for (int i = 0; i < 3; ++i) {
+    preds.push_back(make_pred(0, 15, 1, 0.9f));
+    preds.back().sequence_id = i;
+  }
+  FaaWriter w(path, {cds, cds, cds}, 11);
+  w.set_contig_tables({11, 4, 25});
+  w.write(preds, {"a", "b", "c"});
+  w.close();
+  const auto lines = read_lines(path);
+  ASSERT_EQ(lines.size(), 6u);
+  const char *aa[] = {"MK*P", "MKWP", "MKGP"};
+  const char *table[] = {" table=11 ", " table=4 ", " table=25 "};
+  for (int i = 0; i < 3; ++i) {
+    EXPECT_NE(lines[2 * i].find(table[i]), std::string::npos) << lines[2 * i];
+    EXPECT_EQ(lines[2 * i + 1], aa[i]);
+  }
+  EXPECT_THROW(w.set_contig_tables({2}), std::runtime_error);
+}

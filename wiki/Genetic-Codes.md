@@ -25,6 +25,22 @@ Table 25 is the weak spot. Some GenBank MAGs labelled table 25 read TGA as a sto
 genome can get table 25 or the reverse: the two have the same stop codons, so the same genes, and differ only in TGA's
 amino acid in the `.faa`. Pin `--genetic-code 25` for SR1 / Gracilibacteria.
 
+## One table per contig: `--genetic-code contig`
+
+`auto` picks one table per file, so in a metagenome a recoded contig is read with the table of the majority.
+`contig` starts from the same choice and then lets a contig have its own table when that contig alone gives strong
+evidence: at least 1,000 codons in ORFs of 300 codons or more, and odds of 1000 to 1 in the TGA read-through test. All
+other contigs keep the file's table. `table=` in the `.faa` headers is the contig's own.
+
+- **Short contigs** (under about 5 kb) mostly keep the file's table: they rarely hold enough evidence.
+- **GC-rich contigs** (GC above 50 %) of a table-11 file always keep table 11: long GC-rich frames that are not genes
+  imitate read-through. Pin the table for a GC-rich recoded genome.
+- **Table 4 or 25:** a contig that switches gets table 4 (the genes are the same; only TGA's amino acid in the `.faa`
+  differs).
+- A file where every contig uses the same table gives the same calls as `auto`.
+
+`--run-summary` (`contig_tables`) and `dgf_infer --stats` report the contigs per table.
+
 ## When to pin the table
 
 Pin the table when you know the lineage:
@@ -37,7 +53,7 @@ gene-finder predict mag.fasta --genetic-code 25 -o results/
 - **Mycoplasma / Spiroplasma:** `auto` works; pin `--genetic-code 4` to be sure the `.faa` translates TGA as Trp.
 - **Many genomes of a known table-11 lineage:** `--genetic-code 11` skips the detection pass.
 
-The C++ engine takes the same values (`dgf_infer --genetic-code 11|4|25`; `0` = auto).
+The C++ engine takes the same values (`dgf_infer --genetic-code contig|auto|11|4|25`; `0` = auto).
 
 ## Checking a genome: `identify-table`
 
@@ -65,5 +81,6 @@ TGA read-through: 1150/1574 internal TGAs continue the gene; LLR 1024.8 (decisio
 
 ## Multi-genome inputs
 
-The detector picks **one table per input FASTA** (all records pooled). Do not mix genomes of different codes in one
-FASTA: annotate them as separate files, or pin the table. `predict` on a directory detects each file separately.
+`auto` picks **one table per input FASTA** (all records pooled). For genomes of different codes in one FASTA, such as a
+metagenome assembly, use `--genetic-code contig`, or annotate them as separate files. `predict` on a directory detects
+each file separately.

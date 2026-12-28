@@ -133,14 +133,21 @@ protected:
   // The record being written is a 5'-open partial call: put_body must not
   // force the first residue to Met. Set by write() before put_body.
   bool open5_ = false;
+  // Its contig (GenePrediction::sequence_id). Set before body_length.
+  std::size_t contig_ = 0;
 };
 
-/// Protein FASTA (.faa): each CDS translated under ``genetic_code``.
+/// Protein FASTA (.faa): each CDS translated under ``genetic_code``, or its
+/// contig's table (set_contig_tables).
 class FaaWriter : public PerGeneFastaWriter {
 public:
   FaaWriter(const std::string &path, std::vector<std::string> sequences,
             int genetic_code = 11, int line_width = 60,
             const std::string &source = "DeepGeneFinder");
+
+  /// A table per contig, indexed by GenePrediction::sequence_id (empty: the
+  /// constructor's for all).
+  void set_contig_tables(std::vector<std::uint8_t> tables);
 
 protected:
   size_t body_length(const unsigned char *span, size_t span_len,
@@ -150,7 +157,11 @@ protected:
                  bool reverse, size_t body_len) const override;
 
 private:
+  int table() const {
+    return contig_tables_.empty() ? genetic_code_ : contig_tables_.at(contig_);
+  }
   int genetic_code_;
+  std::vector<std::uint8_t> contig_tables_;
 };
 
 /// Nucleotide CDS FASTA (.ffn): the [start, stop) span including the terminal

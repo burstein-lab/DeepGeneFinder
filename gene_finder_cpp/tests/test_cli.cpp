@@ -149,12 +149,27 @@ TEST(CliParse, FormatList) {
     EXPECT_EQ(parse({"-f", bad, "g.fa", "e", "o"}).rc, 1) << bad;
 }
 
+TEST(CliParse, GeneticCode) {
+  for (const auto &[text, code] :
+       std::vector<std::pair<std::string, int>>{{"contig", -1},
+                                                {"auto", 0},
+                                                {"0", 0},
+                                                {"4", 4},
+                                                {"11", 11},
+                                                {"25", 25}}) {
+    const auto p = parse({"--genetic-code", text, "g", "e", "o"});
+    ASSERT_EQ(p.rc, -1) << text;
+    EXPECT_EQ(p.config.genetic_code, code) << text;
+  }
+}
+
 TEST(CliParse, BadValuesExitOne) {
   for (const std::vector<std::string> &bad :
        std::vector<std::vector<std::string>>{
            {"-m", "2k", "g", "e", "o"},
            {"--genetic-code", "11x", "g", "e", "o"},
            {"--genetic-code", "5", "g", "e", "o"},
+           {"--genetic-code", "-1", "g", "e", "o"},
            {"--pipelines", "0", "g", "e", "o"},
            {"--pipelines", "-2", "g", "e", "o"},
            {"--wis-weight", "foo", "g", "e", "o"},

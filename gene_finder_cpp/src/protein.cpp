@@ -311,6 +311,7 @@ void PerGeneFastaWriter::write(const std::vector<GenePrediction> &predictions,
         reinterpret_cast<const unsigned char *>(contig.data()) + pred.start;
     const size_t span_len = static_cast<size_t>(pred.stop - pred.start);
     const bool reverse = pred.strand != 1;
+    contig_ = static_cast<size_t>(pred.sequence_id);
     // Sizing the body up front lets the header be written before the sequence,
     // so the body lands straight in the output buffer instead of an
     // intermediate string.
@@ -374,23 +375,29 @@ FaaWriter::FaaWriter(const std::string &path,
   (void)aa_table(genetic_code_); // fail fast on an unsupported table
 }
 
+void FaaWriter::set_contig_tables(std::vector<std::uint8_t> tables) {
+  for (const std::uint8_t t : tables)
+    (void)aa_table(t); // fail fast, as the constructor
+  contig_tables_ = std::move(tables);
+}
+
 size_t FaaWriter::body_length(const unsigned char *span, size_t span_len,
                               bool reverse) const {
-  return aa_count(span, span_len, aa_table(genetic_code_), reverse);
+  return aa_count(span, span_len, aa_table(table()), reverse);
 }
 
 char *FaaWriter::put_tail(char *p, size_t body_len) const {
   p = put(p, " aa_len=");
   p = put_int(p, body_len);
   p = put(p, " table=");
-  return put_int(p, genetic_code_);
+  return put_int(p, table());
 }
 
 char *FaaWriter::put_body(char *p, const unsigned char *span, size_t span_len,
                           bool reverse, size_t body_len) const {
   // The initiator codon reads as Met -- except on a 5'-open partial call,
   // whose first codon is an internal codon at the contig edge.
-  return write_aa(p, span, span_len, aa_table(genetic_code_), reverse, body_len,
+  return write_aa(p, span, span_len, aa_table(table()), reverse, body_len,
                   /*force_met=*/!open5_,
                   line_width_ > 0 ? line_width_ : static_cast<int>(body_len));
 }

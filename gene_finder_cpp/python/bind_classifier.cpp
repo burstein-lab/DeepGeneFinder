@@ -64,6 +64,22 @@ void bind_classifier(py::module_ &m) {
       "supporting statistics. Mirrors gene_finder.codon_table.classify_fasta. "
       "backend selects GPU (default, within-contig CUDA) or CPU (serial); both "
       "are identical.");
+
+  m.def(
+      "classify_contigs",
+      [](const std::vector<std::string> &sequences,
+         dgf::ClassifyBackend backend) {
+        const auto r = dgf::classify_contigs(sequences, backend);
+        std::vector<int> t(sequences.size());
+        for (std::size_t i = 0; i < t.size(); ++i)
+          t[i] = r.of(i);
+        return std::make_pair(r.table, t);
+      },
+      py::arg("sequences"), py::arg("backend") = dgf::ClassifyBackend::GPU,
+      py::call_guard<py::gil_scoped_release>(),
+      "The NCBI table of each contig (--genetic-code contig): (file table, "
+      "[table per contig]). Mirrors "
+      "gene_finder.codon_table.classify_contigs.");
 }
 
 } // namespace dgf_py

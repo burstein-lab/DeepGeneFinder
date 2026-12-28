@@ -186,6 +186,7 @@ the output directory (also with `--per-genome`: one summary for all genomes).
 | `genes` | calls written for the file |
 | `partial_genes` | calls with an open end (`partial` other than `00`); empty without `--partial-genes` |
 | `genetic_code` | the NCBI translation table used (the classifier's pick with `--genetic-code auto`); empty for a file without records |
+| `contig_tables` | contigs per table with `--genetic-code contig` (`4:2,11:98`), else empty |
 | `seconds` | the file's prediction time (model loading and writing the outputs excluded); on the C++ engine, from its scoring's start to its files written, which overlaps other genomes' with several pipelines |
 
 ## `report.html`

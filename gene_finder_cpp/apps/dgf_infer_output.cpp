@@ -82,6 +82,7 @@ bool writes_gene_fasta(dgf::OutputFormat fmt, const CliOptions &cli) {
 std::vector<std::shared_ptr<dgf::OutputWriter>>
 make_writers(const std::string &output, dgf::OutputFormat fmt,
              const CliOptions &cli, bool partial, int table,
+             const std::vector<std::uint8_t> &contig_tables,
              const std::function<std::vector<std::string>()> &contigs_fn) {
   ensure_output_dir(output); // (the side-cars share its directory)
   const bool faa_main = fmt == dgf::OutputFormat::FAA;
@@ -96,10 +97,13 @@ make_writers(const std::string &output, dgf::OutputFormat fmt,
     if (!faa_main && !ffn_main)
       writers.push_back(
           dgf::OutputWriter::create(output, fmt, cli.coords, partial));
-    if (want_faa)
-      writers.push_back(std::make_shared<dgf::FaaWriter>(
+    if (want_faa) {
+      auto faa = std::make_shared<dgf::FaaWriter>(
           faa_main ? output : sidecar_path(output, ".faa"),
-          want_ffn ? contigs : std::move(contigs), table));
+          want_ffn ? contigs : std::move(contigs), table);
+      faa->set_contig_tables(contig_tables);
+      writers.push_back(std::move(faa));
+    }
     if (want_ffn)
       writers.push_back(std::make_shared<dgf::FfnWriter>(
           ffn_main ? output : sidecar_path(output, ".ffn"),

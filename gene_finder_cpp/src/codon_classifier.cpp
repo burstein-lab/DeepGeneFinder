@@ -689,9 +689,30 @@ void gather_contigs(const std::vector<std::string> &sequences,
   }
 }
 
-ClassifierResult classify_scan(const std::vector<std::string> &sequences,
-                               ClassifyBackend backend, int long_threshold,
-                               const ClassifyStaging *staging) {
+namespace {
+
+// The spans whose sampling hash is a multiple of `stride` (a power of two).
+std::vector<OrfSpan> hash_sample(const std::vector<OrfSpan> &spans,
+                                 std::int64_t stride) {
+  const std::uint64_t mask = static_cast<std::uint64_t>(stride - 1);
+  std::vector<OrfSpan> kept;
+  for (const auto &sp : spans)
+    if ((readthrough_orf_hash(sp.seq_idx, sp.start, sp.strand) & mask) == 0)
+      kept.push_back(sp);
+  return kept;
+}
+
+// classify_scan_gpu callback: every long set-B ORF, whatever the decision.
+std::int64_t every_span(const StopSetStats &, const StopSetStats &, int) {
+  return 1;
+}
+
+// classify_scan; with `all_spans` it also returns every long set-B ORF span
+// (the read-through input of classify_contigs) from the same scan.
+ClassifierResult scan_and_decide(const std::vector<std::string> &sequences,
+                                 ClassifyBackend backend, int long_threshold,
+                                 const ClassifyStaging *staging,
+                                 std::vector<OrfSpan> *all_spans) {
   // The GPU scan folds lower case on the device and the read-through test
   // input is upper-cased per ORF (oriented_orf_seqs), so an upper-cased copy
   // (the scan compares raw chars; mirrors upper_copy in the span path) is only
@@ -717,7 +738,8 @@ ClassifierResult classify_scan(const std::vector<std::string> &sequences,
   bool done = false;
   if (backend == ClassifyBackend::GPU)
     done = classify_scan_gpu(sequences, long_threshold, t11, t425,
-                             &readthrough_gate_stride, &spans, &spans_ok,
+                             all_spans ? &every_span : &readthrough_gate_stride,
+                             &spans, &spans_ok,
                              staging); // false => no device, CPU fallback
   if (!done)
     scan_all_serial(upper(), long_threshold, t11, t425);
@@ -726,7 +748,16 @@ ClassifierResult classify_scan(const std::vector<std::string> &sequences,
   for (const auto &s : sequences)
     nt_scanned += 2 * static_cast<std::int64_t>(s.size());
   ClassifierResult r = decide(t11, t425, nt_scanned, long_threshold);
-  if (readthrough_gate(r)) {
+  if (all_spans) {
+    if (!(done && spans_ok))
+      spans = collect_long_set_b_orfs_cpu(upper(), long_threshold, 1);
+    if (readthrough_gate(r))
+      apply_readthrough(
+          r,
+          oriented_orf_seqs(
+              sequences, hash_sample(spans, readthrough_stride(t425.n_long))));
+    *all_spans = std::move(spans);
+  } else if (readthrough_gate(r)) {
     // Long set-B ORFs: from the GPU scan kernel when it ran, else (CPU
     // backend / no device / span buffer unavailable) the serial collector.
     if (!(done && spans_ok))
@@ -735,6 +766,99 @@ ClassifierResult classify_scan(const std::vector<std::string> &sequences,
     apply_readthrough(r, oriented_orf_seqs(sequences, spans));
   }
   return r;
+}
+
+// G + C at most half of the contig's bases (any other byte counts as not GC).
+bool low_gc(const std::string &seq) {
+  std::int64_t gc = 0;
+  for (const char ch : seq) {
+    const char c = static_cast<char>(ch & 0xDF);
+    gc += (c == 'G') | (c == 'C');
+  }
+  return 2 * gc <= static_cast<std::int64_t>(seq.size());
+}
+
+} // namespace
+
+ClassifierResult classify_scan(const std::vector<std::string> &sequences,
+                               ClassifyBackend backend, int long_threshold,
+                               const ClassifyStaging *staging) {
+  return scan_and_decide(sequences, backend, long_threshold, staging, nullptr);
+}
+
+int contig_table(int file_table, std::int64_t long_codons, bool low_gc,
+                 double llr) {
+  if (long_codons < kContigMinLongCodons)
+    return file_table;
+  if (file_table == 11)
+    return low_gc && llr >= kContigMinLlr ? 4 : 11;
+  return llr <= -kContigMinLlr ? 11 : file_table;
+}
+
+TableChoice classify_contigs(const std::vector<std::string> &sequences,
+                             ClassifyBackend backend, int long_threshold,
+                             const ClassifyStaging *staging) {
+  std::vector<OrfSpan> spans;
+  const ClassifierResult file =
+      scan_and_decide(sequences, backend, long_threshold, staging, &spans);
+  TableChoice out;
+  out.table = file.best_table;
+
+  // The spans grouped by contig, and each contig's codons in long ORFs.
+  const std::size_t n = sequences.size();
+  std::vector<std::size_t> first(n + 1, 0);
+  std::vector<std::int64_t> codons(n, 0);
+  for (const auto &sp : spans) {
+    ++first[sp.seq_idx + 1];
+    codons[sp.seq_idx] += (sp.stop - sp.start) / 3 - 1; // without the stop
+  }
+  for (std::size_t i = 0; i < n; ++i)
+    first[i + 1] += first[i];
+  std::vector<OrfSpan> by_contig(spans.size());
+  {
+    std::vector<std::size_t> at(first.begin(), first.end() - 1);
+    for (const auto &sp : spans)
+      by_contig[at[sp.seq_idx]++] = sp;
+  }
+  std::vector<std::size_t> tested;
+  for (std::size_t i = 0; i < n; ++i)
+    if (codons[i] >= kContigMinLongCodons)
+      tested.push_back(i);
+
+  std::vector<std::uint8_t> tables(n, static_cast<std::uint8_t>(out.table));
+  const long n_tested = static_cast<long>(tested.size());
+  // Many contigs: one per thread. A few: the test's own threads.
+#ifdef DGF_WITH_OPENMP
+#pragma omp parallel for schedule(dynamic, 4)                                  \
+    num_threads(omp_budget()) if (n_tested >= 8)
+#endif
+  for (long k = 0; k < n_tested; ++k) {
+    const std::size_t i = tested[k];
+    const bool gc_ok = out.table != 11 || low_gc(sequences[i]);
+    if (!gc_ok)
+      continue; // stays 11 whatever the test says
+    std::vector<OrfSpan> own(by_contig.begin() + first[i],
+                             by_contig.begin() + first[i + 1]);
+    // sampled as if the contig were a file of its own (contig index 0)
+    const std::int64_t stride =
+        readthrough_stride(static_cast<std::int64_t>(own.size()));
+    if (stride > 1) {
+      for (auto &sp : own)
+        sp.seq_idx = 0;
+      own = hash_sample(own, stride);
+      for (auto &sp : own)
+        sp.seq_idx = static_cast<int>(i);
+    }
+    const auto nk = readthrough_test(oriented_orf_seqs(sequences, own));
+    tables[i] = static_cast<std::uint8_t>(contig_table(
+        out.table, codons[i], gc_ok, readthrough_llr(nk.first, nk.second)));
+  }
+  if (n > 0 && std::all_of(tables.begin(), tables.end(),
+                           [&](std::uint8_t t) { return t == tables[0]; }))
+    out.table = tables[0];
+  else
+    out.contig_tables = std::move(tables);
+  return out;
 }
 
 ClassifierResult classify_fasta(const std::string &path, int long_threshold,

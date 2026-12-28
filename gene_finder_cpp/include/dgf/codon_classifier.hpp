@@ -58,6 +58,15 @@ constexpr double kReadthroughMinLlr = 6.907755278982137;
 constexpr double kReadthroughStopLlr = -1.6094379124341003;
 constexpr std::int64_t kReadthroughMinRuleLongOrfs = 2;
 
+// One table per contig (classify_contigs, Python CONTIG_*). A contig leaves the
+// file's table only on strong evidence of its own: at least
+// kContigMinLongCodons codons in long set-B ORFs and >= 1000:1 odds from the
+// read-through test over that contig alone. The switch to TGA = sense also
+// needs GC <= 1/2: GC-rich non-coding frames are long and stop-free, so they
+// imitate read-through. Tuned on fragments of the training genomes.
+constexpr std::int64_t kContigMinLongCodons = 1000;
+constexpr double kContigMinLlr = kReadthroughMinLlr;
+
 // Statistics of one stop set, from the classifier's 6-frame scan
 // (src/codon_scan_core.hpp, host + device). The GPU backend adds into it as 9
 // consecutive 64-bit counters, so the field order is fixed (static_assert in
@@ -168,6 +177,34 @@ classify_scan(const std::vector<std::string> &sequences,
               ClassifyBackend backend = ClassifyBackend::GPU,
               int long_threshold = kCodonClassifierLongOrfCodons,
               const ClassifyStaging *staging = nullptr);
+
+/// The genetic code of a set of contigs: the file's table and, when at least
+/// one contig differs from it, one table per contig (else empty).
+struct TableChoice {
+  int table = 11;
+  std::vector<std::uint8_t> contig_tables;
+  int of(std::size_t i) const {
+    return contig_tables.empty() ? table : contig_tables[i];
+  }
+};
+
+/// One contig's table from its own evidence (Python contig_table): `file_table`
+/// unless the read-through LLR clears kContigMinLlr the other way.
+int contig_table(int file_table, std::int64_t long_codons, bool low_gc,
+                 double llr);
+
+/**
+ * classify_scan plus a table per contig (Python classify_contigs), from the
+ * same scan: the long set-B ORFs of each contig go through the read-through
+ * test on their own. A contig's evidence depends on its sequence only, not on
+ * its place in the file. Contigs without enough evidence keep the file's
+ * table. When every contig ends up under one table, that is `table` and
+ * `contig_tables` is empty.
+ */
+TableChoice classify_contigs(const std::vector<std::string> &sequences,
+                             ClassifyBackend backend = ClassifyBackend::GPU,
+                             int long_threshold = kCodonClassifierLongOrfCodons,
+                             const ClassifyStaging *staging = nullptr);
 
 /**
  * TGA read-through test over oriented long set-B ORF sequences (start codon

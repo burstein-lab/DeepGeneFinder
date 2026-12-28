@@ -76,7 +76,8 @@ std::vector<dgf::GenePrediction> run_partial_genes(
     const std::vector<dgf::GenePrediction> &preds,
     const std::vector<std::string> &contigs, int table,
     const dgf::PostProcessConfig &cfg, const std::string &assets_dir,
-    const std::vector<std::string> &overrides, int gbm_device = -1);
+    const std::vector<std::string> &overrides, int gbm_device = -1,
+    const std::vector<std::uint8_t> &contig_tables = {});
 
 void bind_types(py::module_ &m);
 void bind_postprocess(py::module_ &m);

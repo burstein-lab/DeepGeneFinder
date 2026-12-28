@@ -683,3 +683,49 @@ TEST(CodonClassifier, GpuStopFreeStretchesMatchCpu) {
   expect_same_stats(c, gp);
   EXPECT_GT(c.t4_25_stats.in_frame_tga_count_in_long, 0);
 }
+
+TEST(CodonClassifier, ContigTableRule) {
+  const std::int64_t big = dgf::kContigMinLongCodons;
+  const double hi = dgf::kContigMinLlr;
+  EXPECT_EQ(dgf::contig_table(11, big, true, hi), 4);
+  EXPECT_EQ(dgf::contig_table(11, big, true, hi - 0.01), 11);
+  EXPECT_EQ(dgf::contig_table(11, big - 1, true, 50.0), 11);
+  EXPECT_EQ(dgf::contig_table(11, big, false, 50.0), 11); // GC-rich
+  EXPECT_EQ(dgf::contig_table(4, big, true, -hi), 11);
+  EXPECT_EQ(dgf::contig_table(25, big, false, -hi), 11);
+  EXPECT_EQ(dgf::contig_table(4, big, true, -hi + 0.01), 4);
+  EXPECT_EQ(dgf::contig_table(25, big - 1, true, -50.0), 25);
+}
+
+// Table-11 contigs and one AT-rich table-4 contig in one file: only that one
+// leaves the file's table, wherever it stands, on both backends.
+TEST(CodonClassifier, ClassifyContigsMixedFile) {
+  std::vector<std::string> seqs;
+  for (std::uint32_t s = 0; s < 6; ++s)
+    seqs.push_back(make_genome(11, 60, 100 + s).sequences[0]);
+  std::string recoded = make_genome(4, 40, 7).sequences[0];
+  recoded += std::string(recoded.size() / 4, 'A'); // GC below 1/2
+  int cuda_devices = 0;
+  const bool gpu =
+      cudaGetDeviceCount(&cuda_devices) == cudaSuccess && cuda_devices > 0;
+  for (const std::size_t at : {std::size_t{0}, std::size_t{3}, seqs.size()}) {
+    auto file = seqs;
+    file.insert(file.begin() + at, recoded);
+    const auto c = dgf::classify_contigs(file, dgf::ClassifyBackend::CPU);
+    EXPECT_EQ(c.table, 11);
+    ASSERT_EQ(c.contig_tables.size(), file.size());
+    for (std::size_t i = 0; i < file.size(); ++i)
+      EXPECT_EQ(c.of(i), i == at ? 4 : 11) << "contig " << i;
+    if (gpu) {
+      const auto g = dgf::classify_contigs(file, dgf::ClassifyBackend::GPU);
+      EXPECT_EQ(g.table, c.table);
+      EXPECT_EQ(g.contig_tables, c.contig_tables);
+    }
+  }
+  // one table for every contig: the plain answer
+  const auto same = dgf::classify_contigs(seqs, dgf::ClassifyBackend::CPU);
+  EXPECT_EQ(same.table, 11);
+  EXPECT_TRUE(same.contig_tables.empty());
+  EXPECT_TRUE(dgf::classify_contigs({}, dgf::ClassifyBackend::CPU)
+                  .contig_tables.empty());
+}

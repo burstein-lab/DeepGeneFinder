@@ -290,14 +290,18 @@ void print_usage(const char *program_name, std::ostream &os) {
         "over the\n"
      << "                          pipelines (auto: when genomes < "
         "pipelines)\n"
-     << "      --genetic-code N    NCBI translation table: 0 (auto, "
-        "default), 4, 11, 25\n"
+     << "      --genetic-code C    auto (or 0, default): one NCBI table per "
+        "file; contig:\n"
+     << "                          one per contig; 4, 11 or 25: that table\n"
      << "      --stats             Print a line per genome once its files "
         "are written:\n"
      << "                          STATS, then tab-separated fasta=, output=, "
         "contigs=,\n"
      << "                          bp=, genetic_code=, genes=, partial_genes=, "
         "ms=\n"
+     << "                          (--genetic-code contig: and contig_tables=, "
+        "the contigs\n"
+     << "                          per table)\n"
      << "                          (also with -q)\n"
      << "  -q, --quiet             Suppress progress output\n"
      << "  -v, --verbose           Verbose output\n"
@@ -574,9 +578,14 @@ int parse_args(int argc, char *argv[], dgf::PipelineConfig &config,
         cli.manifest_path = optarg;
         break;
       case OPT_GENETIC_CODE: {
-        int code = parse_int_arg(optarg);
-        if (code != 0 && code != 4 && code != 11 && code != 25) {
-          std::cerr << "Error: --genetic-code must be 0 (auto), 4, 11, or 25\n";
+        const std::string text = optarg;
+        const int code = text == "contig" ? dgf::kGeneticCodeContig
+                         : text == "auto" ? dgf::kGeneticCodeAuto
+                                          : parse_int_arg(text);
+        if (code != dgf::kGeneticCodeAuto && text != "contig" &&
+            !dgf::is_genetic_table(code)) {
+          std::cerr << "Error: --genetic-code must be contig, auto (or 0), 4, "
+                       "11, or 25\n";
           return 1;
         }
         config.genetic_code = code;

@@ -435,7 +435,9 @@ void ContigProcessor::feature_contig(Job &j, const long k) {
   std::vector<Job::Work> &work = j.work;
   using Work = Job::Work;
   using clk = std::chrono::steady_clock;
-  auto make_input = [&](long kk) { return j.make_input(kk, table_); };
+  auto make_input = [&](long kk) {
+    return j.make_input(kk, table_of(j.cids[kk]));
+  };
   Stats &ts = tstats[omp_thread()];
   Work &w = work[k];
   const int32_t *ck = c_rows.data() + c_off[k];
@@ -590,7 +592,7 @@ void ContigProcessor::gbm_pass(Job &j, Stats &st) {
 void ContigProcessor::call_contig(Job &j, const long k) {
   const Bundle &bundle = *bundle_;
   const Params &prm = prm_;
-  const int table = table_;
+  const int table = table_of(j.cids[k]);
   const int level = level_;
   const std::vector<std::string> *names = names_;
   const std::vector<int32_t> &cids = j.cids;
@@ -873,7 +875,8 @@ apply_partial_genes(const std::vector<GenePrediction> &preds,
                     const std::vector<std::string> &contigs, int table,
                     const PostProcessConfig &cfg, const Bundle &bundle,
                     const Params &prm, Stats *stats_out, DumpWriter *dump,
-                    const std::vector<std::string> *names) {
+                    const std::vector<std::string> *names,
+                    const std::vector<std::uint8_t> &contig_tables) {
   if (!CodonSets::supported(table)) {
     // Partial genes are defined for tables 11 / 4 / 25 only: engine output
     // unchanged.
@@ -882,6 +885,7 @@ apply_partial_genes(const std::vector<GenePrediction> &preds,
   const size_t N = contigs.size();
   ContigProcessor proc(bundle, prm, cfg, table, N, dump ? dump->level() : -1,
                        names, 0);
+  proc.set_contig_tables(contig_tables);
   std::vector<int32_t> cids(N);
   std::vector<const std::string *> seq_by_id(N);
   for (size_t ci = 0; ci < N; ++ci) {

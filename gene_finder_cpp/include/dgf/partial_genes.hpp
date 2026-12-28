@@ -423,7 +423,8 @@ private:
 /// `preds`: the pipeline's raw output under PipelineConfig::partial_enabled --
 /// the complete argmax survivors (gate 0, engine order, possibly re-ranked)
 /// plus the open3_row rows. `contigs`: cleaned contigs indexed by sequence_id.
-/// `names`: FASTA ids (dump only). Returns the final calls: per contig in
+/// `contig_tables`: a table per contig, by sequence_id (empty: `table` for
+/// all). `names`: FASTA ids (dump only). Returns the final calls: per contig in
 /// sequence_id order, complete calls carry partial = 0 and exactly the engine
 /// score/frame; partial calls carry their probability as score.
 std::vector<GenePrediction>
@@ -432,7 +433,8 @@ apply_partial_genes(const std::vector<GenePrediction> &preds,
                     const PostProcessConfig &cfg, const Bundle &bundle,
                     const Params &params, Stats *stats = nullptr,
                     DumpWriter *dump = nullptr,
-                    const std::vector<std::string> *names = nullptr);
+                    const std::vector<std::string> *names = nullptr,
+                    const std::vector<std::uint8_t> &contig_tables = {});
 
 /// The per-contig work of apply_partial_genes, callable on any subset of the
 /// contigs at a time (each contig exactly once): every contig's output is a
@@ -455,12 +457,21 @@ public:
                int nthreads = 0 /* 0: the constructor's */);
   std::vector<GenePrediction> finish(DumpWriter *dump, Stats *stats_out);
   size_t n_contigs() const { return n_; }
+  /// A table per contig for the process() calls that follow, by FASTA id
+  /// (empty: the constructor's for all).
+  void set_contig_tables(std::vector<std::uint8_t> tables) {
+    contig_tables_ = std::move(tables);
+  }
 
 private:
+  int table_of(size_t ci) const {
+    return contig_tables_.empty() ? table_ : contig_tables_[ci];
+  }
   const Bundle *bundle_;
   Params prm_;
   PostProcessConfig cfg_;
   int table_, level_;
+  std::vector<std::uint8_t> contig_tables_;
   bool dump_on_;
   int nthreads_;
   const std::vector<std::string> *names_;
@@ -530,8 +541,8 @@ std::vector<GenePrediction>
 run(const Prepared &prep, const std::vector<GenePrediction> &preds,
     const std::vector<std::string> &contigs, int table,
     const PostProcessConfig &cfg, int device, Stats *stats = nullptr,
-    DumpWriter *dump = nullptr,
-    const std::vector<std::string> *names = nullptr);
+    DumpWriter *dump = nullptr, const std::vector<std::string> *names = nullptr,
+    const std::vector<std::uint8_t> &contig_tables = {});
 
 } // namespace partial
 } // namespace dgf

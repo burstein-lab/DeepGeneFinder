@@ -235,9 +235,8 @@ std::string PipelineConfig::validation_error() const {
     return "score threshold must be in [0, 1], got " + num(score_threshold);
   if (!(max_n_fraction >= 0.0f && max_n_fraction <= 1.0f))
     return "max N fraction must be in [0, 1], got " + num(max_n_fraction);
-  if (genetic_code != 0 && genetic_code != 4 && genetic_code != 11 &&
-      genetic_code != 25)
-    return "genetic code must be 0 (auto), 4, 11 or 25, got " +
+  if (!detects_genetic_code(genetic_code) && !is_genetic_table(genetic_code))
+    return "genetic code must be -1 (contig), 0 (auto), 4, 11 or 25, got " +
            num(genetic_code);
   if (post_process.wis_overlap_budget < 0)
     return "WIS overlap budget must be >= 0, got " +
