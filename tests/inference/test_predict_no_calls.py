@@ -1,6 +1,7 @@
 """``predict`` on input without any gene call still writes every requested output file (header only), as
 ``dgf_infer`` writes its output for any input, so a workflow that expects the files does not fail on an empty bin."""
 
+import json
 import os
 import tempfile
 import unittest
@@ -39,7 +40,7 @@ class TestPredictNoCalls(unittest.TestCase):
         run.main(argv + list(extra))
         return Path(out)
 
-    def _check(self, out, partial=False):
+    def _check(self, out, partial=True):
         for fmt in FORMATS:
             self.assertTrue((out / f"predictions.{fmt}").is_file(), fmt)
         self.assertTrue((out / "report.html").is_file())
@@ -63,7 +64,19 @@ class TestPredictNoCalls(unittest.TestCase):
         self._check(self._predict(""))
 
     def test_partial_genes_columns(self):
-        self._check(self._predict(">c1\nACGTACGTAC\n", "--partial-genes"), partial=True)
+        fasta = ">c1\nACGTACGTAC\n"
+        self._check(self._predict(fasta, "--partial-genes"))
+        self._check(self._predict(fasta, "--no-partial-genes"), partial=False)
+
+    def test_settings_partial_genes_do_not_support(self):
+        fasta = ">c1\nACGTACGTAC\n"
+        with self.assertLogs("gene_finder.inference.pipeline", "WARNING") as log:  # on by default: off with a warning
+            out = self._predict(fasta, "--orf-min", "60")
+        self._check(out, partial=False)
+        self.assertIn("Partial genes are off", "".join(log.output))
+        self.assertIs(json.loads((out / "inference_config.json").read_text())["partial_genes"], False)
+        with self.assertRaisesRegex(SystemExit, "orf_valid_length"):  # asked for: an error
+            self._predict(fasta, "--orf-min", "60", "--partial-genes")
 
 
 if __name__ == "__main__":

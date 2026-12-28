@@ -8,7 +8,7 @@
 * :mod:`.predict` -- the ``predict --partial-genes`` glue: config checks, bundle lookup, :class:`PartialGenesOutput`.
 * :mod:`.tune` -- ``gene-finder tune-partial``: fits a checkpoint's assets (sklearn; not used at inference).
 
-Opt-in (``predict --partial-genes`` / ``InferenceConfig.partial_genes``); the C++ engine mirrors it
+On by default in ``predict`` (``InferenceConfig.partial_genes``: opt-in); the C++ engine mirrors it
 (user guide ``wiki/Partial-Genes.md``).
 Submodules load lazily (numpy only; torch only inside :func:`candidates.score_rows`).
 """

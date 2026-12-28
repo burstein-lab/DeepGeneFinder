@@ -51,6 +51,7 @@ enum LongOnly {
   OPT_SHARD,
   OPT_SERVE,
   OPT_PARTIAL_GENES,
+  OPT_NO_PARTIAL_GENES,
   OPT_PARTIAL_ASSETS,
   OPT_PARTIAL_PARAM,
   OPT_PARTIAL_BACKEND,
@@ -313,7 +314,9 @@ void print_usage(const char *program_name, std::ostream &os) {
      << "  -q, --quiet             Suppress progress output\n"
      << "  -v, --verbose           Verbose output\n"
      << "\n"
-     << "Partial genes (off by default; outputs are unchanged without it):\n"
+     << "Partial genes (on by default):\n"
+     << "      --no-partial-genes  Complete genes only, without the 'partial' "
+        "column\n"
      << "      --partial-genes     Also call genes cut by a contig edge: "
         "5'-open,\n"
      << "                          3'-open and both-open. GFF3 "
@@ -330,6 +333,11 @@ void print_usage(const char *program_name, std::ostream &os) {
         "defaults, the per-stop\n"
      << "                          argmax, no --all-orfs / "
         "--top-k-per-stop-frame.\n"
+     << "                          Without the option, partial genes are off, "
+        "with a\n"
+     << "                          warning, where these do not hold; with it "
+        "that is an\n"
+     << "                          error.\n"
      << "      --partial-assets DIR  Partial-gene assets (v3_bundle.json + "
         "v3_hexamer.bin).\n"
      << "                          Default: the dir recorded in the sidecar "
@@ -364,7 +372,7 @@ void print_usage(const char *program_name, std::ostream &os) {
      << "  " << prog
      << " --pipelines auto contigs.fa <stem>.singlepass.json out.gff3\n"
      << "  " << prog
-     << " --partial-genes contigs.fa <stem>.singlepass.json out.gff3\n"
+     << " --no-partial-genes contigs.fa <stem>.singlepass.json out.gff3\n"
      << "  " << prog << " --serve <stem>.singlepass.json < jobs.tsv\n";
 }
 
@@ -441,6 +449,7 @@ int parse_args(int argc, char *argv[], dgf::PipelineConfig &config,
       {"two-table-scoring", no_argument, nullptr, OPT_TWO_TABLE},
       {"coords", required_argument, nullptr, OPT_COORDS},
       {"partial-genes", no_argument, nullptr, OPT_PARTIAL_GENES},
+      {"no-partial-genes", no_argument, nullptr, OPT_NO_PARTIAL_GENES},
       {"partial-assets", required_argument, nullptr, OPT_PARTIAL_ASSETS},
       // developer options
       {"partial-param", required_argument, nullptr, OPT_PARTIAL_PARAM},
@@ -617,6 +626,11 @@ int parse_args(int argc, char *argv[], dgf::PipelineConfig &config,
         break;
       case OPT_PARTIAL_GENES:
         cli.partial_method = dgf::PartialGenesMethod::On;
+        cli.partial_by_default = false;
+        break;
+      case OPT_NO_PARTIAL_GENES:
+        cli.partial_method = dgf::PartialGenesMethod::None;
+        cli.partial_by_default = false;
         break;
       case OPT_PARTIAL_ASSETS:
         cli.partial_assets = optarg;
@@ -662,13 +676,15 @@ int parse_args(int argc, char *argv[], dgf::PipelineConfig &config,
     std::cerr << "Error: --two-table-scoring needs --genetic-code contig\n";
     return 1;
   }
-  if (cli.partial_method != dgf::PartialGenesMethod::On &&
-      (!cli.dump_raw_path.empty() || !cli.partial_params.empty() ||
-       !cli.partial_assets.empty() || cli.dump_level_set)) {
-    std::cerr << "Error: --partial-assets / --partial-dump / "
-                 "--partial-dump-level / --partial-param / --partial-backend "
-                 "need --partial-genes\n";
-    return 1;
+  if (!cli.dump_raw_path.empty() || !cli.partial_params.empty() ||
+      !cli.partial_assets.empty() || cli.dump_level_set) {
+    if (cli.partial_method != dgf::PartialGenesMethod::On) {
+      std::cerr << "Error: --partial-assets / --partial-dump / "
+                   "--partial-dump-level / --partial-param / --partial-backend "
+                   "cannot be combined with --no-partial-genes\n";
+      return 1;
+    }
+    cli.partial_by_default = false; // these options ask for partial genes
   }
   return -1;
 }

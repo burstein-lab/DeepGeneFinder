@@ -12,6 +12,12 @@ Behavior changes:
   file's. Files whose contigs all use one table give the same calls as before. `--genetic-code file` keeps one table per
   file, the previous default; its old name, `auto`, still works. See
   [Genetic codes](wiki/Genetic-Codes.md#one-table-per-contig).
+- Partial genes are on by default in `predict` and `dgf_infer`: genes cut by a contig end are called too, because on
+  assemblies most genes on short contigs are cut and were missing. The output gains the `partial` column / attribute;
+  on contigs under 20 kb a partial call can also replace a complete one. On finished genomes only a few calls at contig
+  ends are added. `--no-partial-genes` gives the previous output. Where the model has no partial-gene assets or a
+  setting does not support them, they are off with a warning; `--partial-genes` makes that an error, as before.
+  `InferenceConfig.partial_genes` in Python stays off by default. See [Partial genes](wiki/Partial-Genes.md).
 
 Other changes:
 

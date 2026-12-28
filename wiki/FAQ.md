@@ -23,8 +23,8 @@ numbers and the protocols: [Model card](Model-Card.md#evaluation).
 
 ## Is there a metagenome mode?
 
-No. Use the defaults and add `--partial-genes` for assemblies, MAGs and short contigs; `--no-gbm` is not a
-metagenome mode ([Partial genes](Partial-Genes.md) explains why).
+No. Use the defaults, also for assemblies, MAGs and short contigs; `--no-gbm` is not a metagenome mode ([Partial
+genes](Partial-Genes.md) explains why).
 
 ## Does it work on archaea, eukaryotes, phages or plasmids?
 
@@ -51,7 +51,8 @@ re-ranker off (`predict --no-gbm`, `dgf_infer --no-gbm`), lower `--orf-min` if n
 Common reasons, roughly in order:
 
 1. The genome uses a different genetic code and the gene is cut at TGA: check with `gene-finder identify-table`.
-2. The gene is cut by a contig end: add `--partial-genes`.
+2. The gene is cut by a contig end and partial genes are off: by `--no-partial-genes`, or by a setting they do not
+   support (`predict` warns then).
 3. It overlaps a higher-weighted call (score x length) by more than 60 bp and lost the overlap resolution
    (`--overlap-budget`).
 4. It scored below the threshold of its length bin: the call set is tuned for F1 against RefSeq, not for recall.
@@ -66,13 +67,13 @@ Scores from different sources are not on one scale. See [Output formats -> Score
 
 ## Do Python and C++ give the same output?
 
-The same calls, up to about 0.1 % of calls whose score sits on a threshold: the backends share the token encoding,
-the model weights, every post-processing rule and the writers, but their scores differ in the last bits (PyTorch vs
+The same calls, up to about 0.1 % of calls whose score sits on a threshold: the backends share the token encoding, the
+model weights, every post-processing rule and the writers, but their scores differ in the last bits (PyTorch vs
 TensorRT fp16). `gene-finder deploy` checks every engine against the PyTorch model, and the regression suite's
 `parity` check compares the calls. `predict` runs on the engine once it is deployed (`--backend python` keeps it on
-PyTorch). With `--partial-genes` both backends write rows in the same order, so the same calls give byte-identical
-files; without it the row order and the run-wide `gene_N` ids differ, while the `{contig}_{N}` record ids match
-([Output formats](Output-Formats.md#gene-table-parquet-csv-tsv)).
+PyTorch). With partial genes on (the default) both backends write rows in the same order, so the same calls give
+byte-identical files; without it the row order and the run-wide `gene_N` ids differ, while the `{contig}_{N}` record
+ids match ([Output formats](Output-Formats.md#gene-table-parquet-csv-tsv)).
 
 ## Are the outputs 0-based or 1-based?
 
@@ -145,6 +146,10 @@ shows which table the detection picks for the file and why. See [Genetic codes](
 
 **A phage or other small genome gets table 4 or 25.** If you know it uses table 11, pin `--genetic-code 11` (and
 please report the genome).
+
+**`Partial genes are off, complete genes only`** (a warning). The model has no partial-gene assets, or a setting of the
+run is one they do not support; the warning names it. The run goes on without genes cut by a contig end. With
+`--partial-genes` given it is one of the next two errors instead; `--no-partial-genes` runs without the warning.
 
 **`partial genes need the model's partial-gene assets`.** `--partial-genes` needs `<stem>.partial/` next to the
 checkpoint (every shipped model has one) or `--partial-genes-bundle`. Build assets for your own checkpoint with

@@ -257,11 +257,13 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument(
         "--partial-genes",
         dest="partial_genes",
-        action="store_true",
+        action=argparse.BooleanOptionalAction,
         default=argparse.SUPPRESS,
         help=(
             "Also call genes cut by a contig end (5'-open, 3'-open, both open) with the model's partial-gene "
-            "assets (<ckpt stem>.partial/). Adds a 'partial' column and GFF3 partial=XY. Off by default."
+            "assets (<ckpt stem>.partial/): a 'partial' column and GFF3 partial=XY. On by default; off, with a "
+            "warning, for a model without these assets or settings they were not fitted under (with --partial-genes "
+            "given: an error). --no-partial-genes calls complete genes only."
         ),
     )
     p.add_argument(
@@ -452,6 +454,11 @@ def resolve_cfg_kwargs(p: argparse.ArgumentParser, args: argparse.Namespace) -> 
     set_if_present("two_table_scoring", "two_table_scoring")
     set_if_present("partial_genes", "partial_genes")
     set_if_present("partial_genes_bundle", "partial_genes_bundle")
+    if "partial_genes" not in args_dict:  # naming the assets asks for partial genes; else on where the run allows it
+        if "partial_genes_bundle" in args_dict:
+            cfg_kwargs["partial_genes"] = True
+        else:
+            cfg_kwargs.setdefault("partial_genes", True if cfg_kwargs.get("partial_genes_bundle") else None)
 
     # Post-processing flags
     set_if_present("length_threshold_enabled", "length_threshold_enabled")
@@ -774,6 +781,8 @@ def main(argv=None):
     choice = choose(args.backend, cfg_kwargs, fasta_files, stems if pooled_fasta else None, args.output_dir)
     if choice.backend == "python":
         check_device(cfg_kwargs.get("device"))
+    elif cfg_kwargs.get("partial_genes") is None:
+        cfg_kwargs["partial_genes"] = "--partial-genes" in choice.flags
     check_settings(cfg_kwargs)
 
     # tqdm_bar=false in a JSON config keeps its meaning: no progress display. The pipeline's own

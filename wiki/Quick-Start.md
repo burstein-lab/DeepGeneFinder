@@ -54,14 +54,15 @@ flag. Without a GPU it runs on the CPU (`--device cpu` runs the model on the CPU
 - **Ambiguous bases:** a codon touching N or another IUPAC code is never a start or stop, and ORFs with more than
   10% N are skipped (`max_n_fraction`, [CLI reference](CLI-Reference.md#settings-file--c-and-inferenceconfig)).
 - **Length:** a complete gene must be at least 90 bp (`--orf-min`). On short contigs most genes are cut by a contig
-  end; they are called only with `--partial-genes` (section 2).
+  end; they are called too (section 2).
 
 ## 2. Metagenome assemblies, MAGs and short contigs
 
-Add `--partial-genes` to also call genes cut by a contig end (marked `partial=10` / `01` / `11`):
+The same command. Genes cut by a contig end are called as well, marked `partial=10` / `01` / `11`;
+`--no-partial-genes` leaves them out:
 
 ```bash
-gene-finder predict contigs.fasta --partial-genes --out-format gff3 -o results/
+gene-finder predict contigs.fasta --out-format gff3 -o results/
 ```
 
 There is no separate metagenome mode, and none is needed ([Partial genes](Partial-Genes.md) explains why).
@@ -85,7 +86,6 @@ On an NVIDIA GPU, the C++ / TensorRT engine is the fast backend, with practicall
 pip install "deepgenefinder[cuda13]"         # driver 580+; for 525+ see Installation
 gene-finder deploy                           # builds, tunes and checks the engine for this GPU
 gene-finder predict genomes/ -o results/     # Backend: C++ engine (...) on <GPU>
-gene-finder predict contigs.fasta --partial-genes -o contigs/
 ```
 
 How `predict` picks the engine, and why a run may say it is on Python:
@@ -114,7 +114,7 @@ write_tsv(df, "predictions.tsv", coords="closed")  # the CLI's 1-based TSV, as p
 ```
 
 Keyword arguments are [`InferenceConfig`](CLI-Reference.md#settings-file--c-and-inferenceconfig) fields
-(`partial_genes=True`, `genetic_code="11"`, ...); one pipeline can predict many FASTA files.
+(`partial_genes=True`, off by default here, `genetic_code="11"`, ...); one pipeline can predict many FASTA files.
 
 ## What next
 

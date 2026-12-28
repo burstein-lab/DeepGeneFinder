@@ -53,6 +53,8 @@ class Checks:
     def run(self, name: str, fasta: str, extra=(), env=None, binary=None, fmt="gff3") -> Path:
         """dgf_infer -q --faa [extra] fasta sidecar <work>/<name>.<fmt>; returns the output path."""
         out = self.work / f"{name}.{fmt}"
+        if binary is None and not any(x.endswith("partial-genes") for x in extra):  # (a baseline build may not know it)
+            extra = ["--no-partial-genes", *extra]
         cmd = [binary or self.dgf_infer, "-q", "--faa", *extra, fasta, self.sidecar, str(out)]
         r = subprocess.run(cmd, env={**os.environ, **(env or {})}, capture_output=True, text=True, timeout=3600)
         if r.returncode != 0:
@@ -184,6 +186,19 @@ def main() -> int:
             "meta --partial-genes: --pipelines 2", mp, c.run("m_partial_p2", m, ["--partial-genes", "--pipelines", "2"])
         )
 
+        out = work / "m_default.gff3"
+        subprocess.run([a.dgf_infer, "-q", "--faa", m, sidecar, str(out)], check=True, capture_output=True)
+        c.same("meta: partial genes on by default", mp, out)
+        r = subprocess.run(
+            [a.dgf_infer, "-q", "--faa", "-m", "60", m, sidecar, str(out)], capture_output=True, text=True
+        )
+        c.expect("meta: -m 60 turns them off with a warning", r.returncode == 0 and "partial genes are off" in r.stderr)
+        c.same("meta: -m 60 == --no-partial-genes", c.run("m_60", m, ["-m", "60"]), out)
+        r = subprocess.run(
+            [a.dgf_infer, "-q", "--partial-genes", "-m", "60", m, sidecar, str(out)], capture_output=True
+        )
+        c.expect("meta: --partial-genes -m 60 is an error", r.returncode == 1)
+
         # ---- manifest over several genomes ----------------------------------------------------------------
         def manifest(tag: str, pipelines: str):
             tsv = work / f"jobs_{tag}.tsv"
@@ -231,7 +246,13 @@ def main() -> int:
         # ---- --serve ------------------------------------------------------------------------------------
         s1, s2 = work / "serve1.gff3", work / "serve2.gff3"
         jobs = f"{g}\t{s1}\n{work / 'missing.fa'}\t{work / 'never.gff3'}\n# comment\n{g}\t{s2}\n"
-        r = subprocess.run([a.dgf_infer, "--serve", sidecar], input=jobs, capture_output=True, text=True, timeout=3600)
+        r = subprocess.run(
+            [a.dgf_infer, "--serve", "--no-partial-genes", sidecar],
+            input=jobs,
+            capture_output=True,
+            text=True,
+            timeout=3600,
+        )
         lines = r.stdout.splitlines()
         c.expect("--serve: exit 0 at EOF", r.returncode == 0, f"exit {r.returncode}: {r.stderr[-500:]}")
         c.expect(
