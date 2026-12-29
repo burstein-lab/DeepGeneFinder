@@ -123,8 +123,14 @@ def contig_logits(pipeline: GenePredictionPipeline, seq: str, table: int = 11):
     The candidates go to :meth:`GenePredictionPipeline.score_candidates` as precomputed ``orf_data``, so scoring
     takes the **exact same path as ``predict``**: the memory-bounded single-pass scorer (``_score_single_pass`` ->
     ``score_orfs_single_pass_streamed``), which encodes the upstream map in budget-bounded segments (multi-Mb
-    chromosomes are amortized without materializing a whole-contig ``(L, C)`` map)."""
-    cands = contig_candidates(seq, table)
+    chromosomes are amortized without materializing a whole-contig ``(L, C)`` map).
+
+    The enumeration floor follows the pipeline's own ORF window (``cfg.orf_valid_length``), so a pipeline
+    built with a lowered ``orf_min`` really does score the shorter ORFs rather than silently keeping 90 bp."""
+    window = pipeline.cfg.orf_valid_length
+    cands = contig_candidates(seq, table, min_len=window[0] if window else MINLEN)
+    if window:
+        cands = [c for c in cands if abs(c[1] - c[0]) + 1 <= window[1]]
     if not cands:
         return None
     orf_data = np.array([[0, a, b, strand] for (a, b, strand) in cands], dtype=np.int64)
