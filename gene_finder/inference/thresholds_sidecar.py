@@ -138,24 +138,40 @@ def load_gbm_tuning_rule(path: str):
     return rule if isinstance(rule, dict) else None
 
 
-def gbm_tuning_mismatch(rule, auto_gbm: bool, auto_gbm_min_len: int):
-    """Compare a stored ``gbm_tuning`` rule with the runtime re-ranking rule. Returns a human-readable
-    description of the difference ('' when they agree or ``rule`` is None). The runtime rule re-ranks contigs
-    >= ``auto_gbm_min_len`` when ``auto_gbm`` is on, else every contig (stored as 0)."""
+def gbm_tuning_mismatch(rule, auto_gbm: bool, auto_gbm_min_len: int, orf_min=None, orf_max=None):
+    """Compare a stored ``gbm_tuning`` rule with the runtime one. Returns a human-readable description of
+    every difference ('' when they agree or ``rule`` is None).
+
+    Two things have to match for the stored bins to mean what they did when they were tuned: which contigs
+    are re-ranked (every contig, or those >= ``auto_gbm_min_len`` when ``auto_gbm`` is on), and the ORF
+    length window scored, ``orf_min`` / ``orf_max`` - bins tuned over 90 bp ORFs say nothing about a 60 bp
+    one, and either end of the window changes the candidates the bins were fitted on.
+    """
     if not rule:
         return ""
+    problems = []
     runtime_min = int(auto_gbm_min_len or 0) if auto_gbm else 0
     tuned_min = rule.get("auto_gbm_min_len")
-    if tuned_min is None or int(tuned_min) == runtime_min:
-        return ""
 
     def _desc(v):
         return "every contig" if v <= 0 else f"contigs >= {v:,} bp"
 
-    return (
-        f"GBM length bins were tuned with {_desc(int(tuned_min))} re-ranked, but inference re-ranks "
-        f"{_desc(runtime_min)} (auto_gbm={bool(auto_gbm)}, auto_gbm_min_len={auto_gbm_min_len})"
-    )
+    if tuned_min is not None and int(tuned_min) != runtime_min:
+        problems.append(
+            f"GBM length bins were tuned with {_desc(int(tuned_min))} re-ranked, but inference re-ranks "
+            f"{_desc(runtime_min)} (auto_gbm={bool(auto_gbm)}, auto_gbm_min_len={auto_gbm_min_len:,})"
+        )
+    for end, runtime, key, flag, word in (
+        ("shortest", orf_min, "orf_min", "--orf-min", ">="),
+        ("longest", orf_max, "orf_max", "--orf-max", "<="),
+    ):
+        tuned = rule.get(key)
+        if runtime is not None and tuned is not None and int(tuned) != int(runtime):
+            problems.append(
+                f"the thresholds were tuned over ORFs {word} {int(tuned):,} bp, but inference scores ORFs "
+                f"{word} {int(runtime):,} bp ({flag}), so the {end}-ORF bin was not fitted on this range"
+            )
+    return "; ".join(problems)
 
 
 def has_gbm_bins(path: str) -> bool:

@@ -33,6 +33,9 @@ from gene_finder.inference.post_processing.wis import DEFAULT_WIS_OVERLAP_BUDGET
 from gene_finder.preprocess.candidate_windows import MIN_CONTIG, MINLEN, enumerate_candidates
 from gene_finder.preprocess.fasta import list_genomes, read_fasta
 
+# The longest ORF the shipped configuration scores, so a pipeline built with ``orf_min`` keeps the same ceiling.
+ORF_MAX = InferenceConfig.__dataclass_fields__["orf_valid_length"].default[1]
+
 __all__ = [
     "build_pipeline",
     "contig_candidates",
@@ -70,7 +73,9 @@ def gt_by_record(fasta_path: str, gff_path: str, gt_opts: Optional[Dict] = None)
     return {rid: ground_truth_for_record(by_seq, rid, ids) for rid in ids}
 
 
-def build_pipeline(model, dev, precision: str = "fp16") -> GenePredictionPipeline:
+def build_pipeline(
+    model, dev, precision: str = "fp16", orf_min: int | None = None, orf_max: int | None = None
+) -> GenePredictionPipeline:
     """Wrap an in-memory ``GeneModel`` for benchmark scoring (provides the loaded model +
     device to :func:`score_contig`).
 
@@ -78,13 +83,19 @@ def build_pipeline(model, dev, precision: str = "fp16") -> GenePredictionPipelin
     pipeline is configured as a bare scorer (no thresholding / NMS / pre-scoring filter).
     ``precision`` is the autocast dtype on GPU (fp16 by default); pass ``"fp32"`` for a deterministic parity check
     (true fp32: TF32 tensor-core math is off, so it is a valid reference for the C++ fidelity check).
+
+    ``orf_min`` / ``orf_max`` set the ORF length window enumerated and scored (defaults: the enumeration
+    floor, 90 bp, and 100,000 bp), so a tuning run can reach ORFs the shipped bins never saw. Giving neither
+    keeps the bare scorer, with no length window at all.
     """
     cfg = InferenceConfig(
         device=str(dev),
         precision=precision,
         use_tensor_cores=precision != "fp32",
         tqdm_bar=False,
-        orf_valid_length=None,
+        orf_valid_length=(
+            None if orf_min is None and orf_max is None else (int(orf_min or MINLEN), int(orf_max or ORF_MAX))
+        ),
         max_score_per_stop_frame=False,
         top_k_per_stop_frame=0,
         genetic_code=11,

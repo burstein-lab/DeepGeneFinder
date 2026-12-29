@@ -175,7 +175,14 @@ class GenePredictionPipeline:
             return
         from gene_finder.inference.thresholds_sidecar import gbm_tuning_mismatch
 
-        msg = gbm_tuning_mismatch(cfg.gbm_tuning, cfg.auto_gbm, cfg.auto_gbm_min_len)
+        window = cfg.orf_valid_length
+        msg = gbm_tuning_mismatch(
+            cfg.gbm_tuning,
+            cfg.auto_gbm,
+            cfg.auto_gbm_min_len,
+            orf_min=window[0] if window else MINLEN,
+            orf_max=window[1] if window else None,
+        )
         if msg:
             logger.warning(f"GBM tuning rule mismatch: {msg}. Re-tune (gene-finder tune-reranker) or match it.")
 
