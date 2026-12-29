@@ -109,8 +109,13 @@ class TuneRerankerOverlapTests(unittest.TestCase):
         from unittest import mock
 
         with tempfile.TemporaryDirectory() as tmp:
+            from gene_finder.preprocess.candidate_windows import MIN_CONTIG
+
             for i in range(100):
-                open(os.path.join(tmp, f"g{i:03d}.fasta"), "w").close()
+                # real enough to be tunable: tune-reranker skips genomes with no .gff or no scorable contig
+                with open(os.path.join(tmp, f"g{i:03d}.fasta"), "w") as fh:
+                    fh.write(f">g{i:03d}\n" + "A" * (MIN_CONTIG + 10) + "\n")
+                open(os.path.join(tmp, f"g{i:03d}.gff"), "w").close()
             saved = {}
 
             class _RK:

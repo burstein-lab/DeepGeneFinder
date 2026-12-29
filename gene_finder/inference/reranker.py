@@ -30,6 +30,45 @@ FEAT_NAMES = ["cl1", "coding_adapt", "gc1", "gc2", "gc3", "loglen"]
 ENUM_MINLEN = MINLEN  # candidate enumeration floor for the coding table (must include ORFs >= 900 bp)
 
 
+def longest_contig(path: str, stop_at: int) -> int:
+    """Longest record of a FASTA, giving up as soon as one reaches ``stop_at``.
+
+    The caller only needs to know whether a genome holds a contig the scorer will keep, and a bacterial
+    genome answers that within its first lines, so this does not read whole genomes."""
+    best = cur = 0
+    with open(path) as fh:
+        for line in fh:
+            if line.startswith(">"):
+                best = max(best, cur)
+                cur = 0
+            else:
+                cur += len(line.strip())
+                if cur >= stop_at:
+                    return cur
+    return max(best, cur)
+
+
+def usable_genomes(paths, min_contig: int):
+    """Split ``paths`` into the genomes the tuner can learn from and the ones it cannot: ``(usable, no_gff,
+    too_short)``. A genome is usable with a ``<stem>.gff`` beside it and a contig of at least ``min_contig``
+    bp, the floor :func:`~gene_finder.evaluation.protocol.iter_scored_contigs` scores.
+
+    The tuning and GBM sets are slices of the end of this list, so without the split they are taken from
+    whatever sorts last: a directory whose tail is tiny genomes (RefSeq's newest phage accessions are 4 kbp
+    microviruses) would train on a handful of candidates and say nothing about it."""
+    from gene_finder.data.ground_truth import gff_for
+
+    usable, no_gff, too_short = [], [], []
+    for p in paths:
+        if not os.path.exists(gff_for(p)):
+            no_gff.append(p)
+        elif longest_contig(p, min_contig) < min_contig:
+            too_short.append(p)
+        else:
+            usable.append(p)
+    return usable, no_gff, too_short
+
+
 def reranker_sidecar_path(ckpt_path: str) -> str:
     """Per-checkpoint GBM sidecar path, ``<ckpt stem>.reranker.bin`` - mirrors thresholds_sidecar_path."""
     return os.path.splitext(ckpt_path)[0] + ".reranker.bin"
@@ -219,7 +258,7 @@ def train_gbm(
             Xs.append(assemble_features(coords, nn_score, seq, device))
             ys.append(np.array([1 if (r["start"], r["stop"], r["strand"]) in gt else 0 for r in rows], np.int8))
         if log and (k + 1) % 10 == 0:
-            log(f"  [reranker-train] {k+1}/{len(fasta_files)} genomes")
+            log(f"  [reranker-train] {k + 1}/{len(fasta_files)} genomes")
     if not Xs:
         raise ValueError(
             f"no re-ranker training data: none of the {len(fasta_files)} genomes has a ground-truth GFF (<stem>.gff) "
@@ -269,6 +308,9 @@ def build_parser():
 
     from gene_finder.inference.inference_config import InferenceConfig
 
+    # the inference ceiling, read from the config rather than protocol (which pulls in torch for --help)
+    P_ORF_MAX = InferenceConfig.__dataclass_fields__["orf_valid_length"].default[1]
+
     ap = argparse.ArgumentParser(prog="gene-finder tune-reranker", description=main.__doc__)
     ap.add_argument(
         "--ckpt",
@@ -285,6 +327,22 @@ def build_parser():
     ap.add_argument("--n-tune", type=int, default=32, help="genomes for threshold tuning (last N of tune-dir)")
     ap.add_argument("--n-gbm", type=int, default=50, help="genomes for GBM training (N before the tune set)")
     ap.add_argument("--device", default="cuda")
+    ap.add_argument(
+        "--orf-min",
+        type=int,
+        default=MINLEN,
+        help=f"shortest ORF the thresholds are tuned over, in bp (default: {MINLEN}, the candidate "
+        "enumeration floor). Lower it to calibrate a bin for short ORFs; inference must then run with the "
+        "same --orf-min, which the pipeline warns about when it does not",
+    )
+    ap.add_argument(
+        "--orf-max",
+        type=int,
+        default=None,
+        help="longest ORF the thresholds are tuned over, in bp (default: the inference ceiling, "
+        f"{P_ORF_MAX:,}). Inference must run with the same window, which the pipeline warns about when "
+        "it does not",
+    )
     ap.add_argument(
         "--auto-gbm-min-len",
         type=int,
@@ -322,7 +380,29 @@ def main(argv=None):
     for pat in args.checkpoints:
         ckpts.extend(sorted(glob.glob(pat)) or [pat])
     dev = torch_device(args.device)
-    allg = P.genome_files(args.tune_dir)
+    from gene_finder.preprocess.candidate_windows import MIN_CONTIG
+
+    found = P.genome_files(args.tune_dir)
+    allg, no_gff, too_short = usable_genomes(found, MIN_CONTIG)
+    if no_gff or too_short:
+        logger.info(
+            f"{len(allg)} of {len(found)} genomes in {args.tune_dir} can be tuned on: "
+            f"{len(no_gff)} have no .gff, {len(too_short)} have no contig >= {MIN_CONTIG:,} bp"
+        )
+    if not allg:
+        raise SystemExit(
+            f"Error: --tune-dir {args.tune_dir}: none of its {len(found)} genomes has both a .gff and a "
+            f"contig of at least {MIN_CONTIG:,} bp, so there is nothing to tune on"
+        )
+    # None for an untouched end keeps the bare scorer build_pipeline has always made
+    orf_min = None if int(args.orf_min) == MINLEN else int(args.orf_min)
+    orf_max = None if args.orf_max is None or int(args.orf_max) == P.ORF_MAX else int(args.orf_max)
+    want = args.n_tune + args.n_gbm
+    if len(allg) < want:
+        logger.warning(
+            f"--n-tune {args.n_tune} + --n-gbm {args.n_gbm} asks for {want} genomes but only {len(allg)} "
+            f"are usable: the two sets are smaller than requested, and the GBM sees less data"
+        )
     tune_paths, gbm_paths = allg[-args.n_tune :], allg[-(args.n_tune + args.n_gbm) : -args.n_tune]
     tune_files = list(enumerate(tune_paths, start=10_000))
     logger.info(f"{len(gbm_paths)} GBM-train genomes, {len(tune_paths)} threshold-tune genomes (disjoint)")
@@ -344,7 +424,7 @@ def main(argv=None):
         name = os.path.splitext(os.path.basename(ck))[0]
         try:
             model = load_model(ck, device=dev)
-            pipe = P.build_pipeline(model, dev, precision="fp16")
+            pipe = P.build_pipeline(model, dev, precision="fp16", orf_min=orf_min, orf_max=orf_max)
             logger.info(f"[{name}] training GBM ...")
             rk = train_gbm(pipe, gbm_paths, device=dev)
             sv_nn, sv_gbm, sv_skip, gt = _dual_survivors(
@@ -361,6 +441,8 @@ def main(argv=None):
                 n_tune=args.n_tune,
                 n_gbm=args.n_gbm,
                 tune_dir=os.path.basename(os.path.normpath(args.tune_dir)),
+                orf_min=args.orf_min,
+                orf_max=int(args.orf_max) if args.orf_max is not None else P.ORF_MAX,
                 overlaps_training=overlaps,
             )
             TS.save_length_thresholds(
