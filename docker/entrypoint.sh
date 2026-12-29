@@ -58,7 +58,7 @@ fi
 
 for arg in "$@"; do
   case "$arg" in
-    --out-root* | --device* | --ckpt* | --model*)
+    -o | -o* | --output-dir* | --out-root* | --device* | --ckpt* | --model*)
       echo "[entrypoint] ERROR: set DGF_ENGINE_ROOT / DGF_DEVICE / DGF_CKPT / DGF_MODEL instead of passing $arg to deploy-engine." >&2
       exit 1
       ;;
@@ -79,7 +79,7 @@ if [ -f "$SIDECAR" ] && [ "$(cat "$STAMP" 2>/dev/null)" = "$WANT" ] && [ -z "${D
   echo "[entrypoint] Engine already deployed: $SIDECAR"
 else
   echo "[entrypoint] Deploying the TensorRT engine for this GPU -> $SIDECAR"
-  gene-finder deploy --ckpt "$CKPT" --out-root "$ENGINE_ROOT" --precision "${DGF_PRECISION:-fp16}" "$@"
+  gene-finder deploy --ckpt "$CKPT" -o "$ENGINE_ROOT" --precision "${DGF_PRECISION:-fp16}" "$@"
   echo "$WANT" > "$STAMP"
 fi
 echo "$SIDECAR"

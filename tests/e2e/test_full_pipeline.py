@@ -38,6 +38,7 @@ class TestFullPipeline(unittest.TestCase):
                         "batch_size": 64,
                         "use_tensor_cores": False,
                         "tqdm_bar": False,
+                        "wis_enabled": False,  # every per-stop argmax survives, as this test wants
                     },
                     f,
                 )
@@ -57,7 +58,6 @@ class TestFullPipeline(unittest.TestCase):
                     "gff3",
                     "--threshold",
                     "0.0",
-                    "--no-wis",
                     "-o",
                     pred_dir,
                 ],

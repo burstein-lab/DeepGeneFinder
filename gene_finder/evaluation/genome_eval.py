@@ -26,6 +26,7 @@ from typing import Dict, List
 
 import numpy as np
 
+from gene_finder.cli_common import add_model_or_ckpt, device_name, finish, output_file, resolved_ckpt
 from gene_finder.data.ground_truth import gff_or_warn
 from gene_finder.evaluation.metrics import LEN_EDGES, len_bin, prf
 from gene_finder.evaluation.protocol import (
@@ -288,22 +289,27 @@ def evaluate_cpp(sidecar, dgf_infer, eval_dir, n_eval=98, pipelines="auto", out_
 def build_parser() -> argparse.ArgumentParser:
     """The ``gene-finder benchmark-genome`` argument parser."""
     ap = argparse.ArgumentParser(description="Genome-level exact-match F1 benchmark (shared inference core).")
-    ap.add_argument("--ckpt", default=None, help="GeneModel checkpoint (.pt); required unless --cpp-sidecar")
+    add_model_or_ckpt(ap, ckpt_help="Path to a model checkpoint (.pt). Required unless --model or --cpp-sidecar "
+                      "is given.")  # fmt: skip
     ap.add_argument(
         "--eval-dir",
         default=default_paths.EVAL_DIR,
-        help="held-out genomes (default $DGF_EVAL_DIR, see utils.default_paths)",
+        help="held-out genomes (default: $DGF_EVAL_DIR, see utils.default_paths)",
     )
     ap.add_argument(
         "--tune-dir",
         default=default_paths.TUNE_DIR,
-        help="threshold-tuning genomes (default $DGF_TUNE_DIR, see utils.default_paths)",
+        help="threshold-tuning genomes (default: $DGF_TUNE_DIR, see utils.default_paths)",
     )
-    ap.add_argument("--n-eval", type=int, default=98)
-    ap.add_argument("--n-tune", type=int, default=32)
+    ap.add_argument("--n-eval", type=int, default=98, help="genomes of --eval-dir to score (the first N)")
+    ap.add_argument(
+        "--n-tune", type=int, default=32, help="genomes the thresholds are tuned on (the last N of --tune-dir)"
+    )
     ap.add_argument("--overlap-budget", type=int, default=DEFAULT_WIS_OVERLAP_BUDGET, help="WIS budget")
-    ap.add_argument("--precision", default="fp16", choices=["fp32", "fp16", "bf16"])
-    ap.add_argument("--device", default="cuda")
+    ap.add_argument(
+        "--precision", default="fp16", choices=["fp32", "fp16", "bf16"], help="autocast precision for scoring"
+    )
+    ap.add_argument("--device", type=device_name, default="cuda", help="torch device to score on")
     ap.add_argument(
         "--save-thresholds",
         default=None,
@@ -334,7 +340,7 @@ def build_parser() -> argparse.ArgumentParser:
         "--rerank",
         action="store_true",
         help="run the GBM re-ranker (predict's and dgf_infer's default). With --cpp-sidecar: the sidecar's re-ranker "
-        "instead of --no-gbm. With --ckpt: <ckpt stem>.reranker.bin, at the deployed thresholds (--load-thresholds, default "
+        "instead of dgf_infer --no-gbm. With --ckpt: <ckpt stem>.reranker.bin, at the deployed thresholds (--load-thresholds, default "
         "<ckpt stem>.thresholds.json; its GBM bins for re-ranked contigs) and its auto_gbm contig-length rule",
     )
     ap.add_argument(
@@ -349,7 +355,7 @@ def build_parser() -> argparse.ArgumentParser:
         help="analysis only (changes F1): merge the segments of a multi-segment CDS (one ID on several lines: "
         "ribosomal slippage, joins) into one gene spanning them. Default: each segment is a gene",
     )
-    return ap
+    return finish(ap)
 
 
 def print_result(title: str, res: Dict) -> None:
@@ -363,6 +369,7 @@ def print_result(title: str, res: Dict) -> None:
 def main(argv=None):
     ap = build_parser()
     args = ap.parse_args(argv)
+    args.ckpt = resolved_ckpt(args, args.ckpt)
     gt_opts = {"exclude_pseudo": args.gt_exclude_pseudo, "merge_segments": args.gt_merge_segments}
     eval_list = genome_files(args.eval_dir)[: args.n_eval]
     if not eval_list:
@@ -405,6 +412,8 @@ def main(argv=None):
                 " / gbm_tuning) which a plain re-tune would drop; write to another path, or re-tune both with "
                 "gene-finder tune-reranker"
             )
+    if args.save_thresholds:
+        output_file(args.save_thresholds, "--save-thresholds")  # before the run: it is written when scoring is over
     dev = torch_device(args.device)
 
     model = load_model(args.ckpt, device=dev)

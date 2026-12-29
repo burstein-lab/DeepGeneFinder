@@ -170,16 +170,26 @@ def print_gpu_report(results: dict) -> None:
     print("=" * 60)
 
 
-def main(argv=None):
-    """CLI entry point for GPU diagnostics."""
+def build_parser():
+    """The ``gene-finder check-gpu`` argument parser; built here so the CLI conventions can be tested."""
     import argparse
 
+    from gene_finder.cli_common import finish
+
+    return finish(
+        argparse.ArgumentParser(
+            prog="gene-finder check-gpu",
+            description="Check GPU, CUDA, CuPy and TensorRT availability; exit 0 when the GPU path is ready, "
+            "1 otherwise.",
+        )
+    )
+
+
+def main(argv=None):
+    """CLI entry point for GPU diagnostics."""
     from gene_finder.utils.runtime import configure_logging
 
-    argparse.ArgumentParser(
-        prog="gene-finder check-gpu",
-        description="Check GPU, CUDA, CuPy and TensorRT availability; exit 0 when the GPU path is ready, 1 otherwise.",
-    ).parse_args(argv)
+    build_parser().parse_args(argv)
     configure_logging(logging.WARNING)
     results = check_gpu()
     print_gpu_report(results)

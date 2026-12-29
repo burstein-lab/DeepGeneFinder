@@ -1,7 +1,9 @@
 """Inference configuration dataclass with device, batching, and ORF parameters."""
 
 import logging
-from dataclasses import dataclass, field
+import typing
+from dataclasses import dataclass, field, fields
+from numbers import Integral, Real
 
 from gene_finder.inference.post_processing.constants import DEFAULT_WIS_OVERLAP_BUDGET
 from gene_finder.utils.runtime import resolve_device
@@ -17,6 +19,10 @@ DETECT_GENETIC_CODE = ("contig", "file")
 # canonical default used by both the inference config below and the benchmark suite; the C++
 # ``PostProcessConfig`` mirrors it.
 DEFAULT_LENGTH_THRESHOLD_BINS = [(150, 0.7415), (240, 0.6938), (360, 0.6223), (600, 0.5269), (None, 0.3362)]
+
+
+# What a setting annotated with each type takes, and how an error names it.
+_KINDS = {bool: (bool, "true or false"), int: (Integral, "a whole number"), float: (Real, "a number")}
 
 
 # -------------------------------------------------------------------------------------
@@ -57,8 +63,8 @@ class InferenceConfig:
     #            (as the C++ engine does; not a split of the set-B ORFs at
     #            TGAs). A contig with strong evidence of its own gets its own
     #            table (codon_table.classify_contigs), also 15.
-    #   "file" - the same with the file's table for every contig ("auto", its
-    #            name before 0.3.0, is read as "file").
+    #   "file" - the same with the file's table for every contig (called
+    #            "auto" before 0.3.0; dgf_infer still takes that name).
     #   11     - bacterial / archaeal (TGA = stop). ORFFinder runs with
     #            {TAA, TAG, TGA}.
     #   15     - some phages (TAG = Gln). ORFFinder runs with {TAA, TGA}.
@@ -141,11 +147,23 @@ class InferenceConfig:
 
     def __post_init__(self) -> None:
         """Validate configuration after initialization (each check raises ``ValueError``)."""
+        self._validate_types()
         self._resolve_argmax_with_wis()
         self._validate_runtime()
         self._validate_thresholds()
         self._validate_genetic_code()
         self._validate_orf_lengths()
+
+    def _validate_types(self) -> None:
+        """A ``-c`` JSON can hold anything: ``"false"`` in quotes would count as true, and a word where a number goes
+        would fail later without the setting's name. A null keeps its meaning, unset."""
+        for f in fields(self):
+            value, kind = getattr(self, f.name), (typing.get_args(f.type) or (f.type,))[0]
+            if value is None or kind not in _KINDS:
+                continue
+            types, what = _KINDS[kind]
+            if not isinstance(value, types) or (kind is not bool and isinstance(value, bool)):
+                raise ValueError(f"{f.name} must be {what}, got {value!r}")
 
     def _resolve_argmax_with_wis(self) -> None:
         # keep_argmax_with_wis=False with WIS on drops the per-stop argmax: WIS sees every start (ablation). The
@@ -165,6 +183,17 @@ class InferenceConfig:
             raise ValueError(f"gpu_memory_fraction must be in (0, 1], got {self.gpu_memory_fraction}")
         if not (0.0 <= self.max_n_fraction <= 1.0):
             raise ValueError(f"max_n_fraction must be in [0, 1], got {self.max_n_fraction}")
+        for key, least in (
+            ("batch_size", 1),
+            ("wis_overlap_budget", 0),
+            ("top_k_per_stop_frame", 0),
+            ("auto_gbm_min_len", 0),
+        ):
+            if getattr(self, key) < least:
+                raise ValueError(f"{key} must be {least} or more, got {getattr(self, key)}")
+        weights = ("score_x_length", "score", "length")
+        if self.wis_weight_fn not in weights:
+            raise ValueError(f"wis_weight_fn must be one of {weights}, got {self.wis_weight_fn!r}")
 
     def _validate_thresholds(self) -> None:
         if self.length_threshold_enabled and not self.length_threshold_bins:
@@ -187,8 +216,8 @@ class InferenceConfig:
 
     def _validate_genetic_code(self) -> None:
         message = f"genetic_code must be 'contig', 'file' or one of {{11, 4, 15, 25}}, got {self.genetic_code!r}"
-        if self.genetic_code == "auto":
-            self.genetic_code = "file"
+        if self.genetic_code == "auto":  # an inference_config.json from before 0.3.0
+            raise ValueError("genetic_code 'auto' was renamed in 0.3.0; use 'file' (one table for the whole file)")
         if isinstance(self.genetic_code, str) and self.genetic_code not in DETECT_GENETIC_CODE:
             try:
                 self.genetic_code = int(self.genetic_code)

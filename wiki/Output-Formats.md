@@ -12,8 +12,8 @@ This page specifies every file DeepGeneFinder writes. The Python CLI (`gene-find
 | Parquet | `--out-format parquet` (needs the `[parquet]` extra: pyarrow) -> `predictions.parquet` | `-f parquet` or a `.parquet` output (needs a build with Arrow) | 1-based closed (default, `--coords`) | gene table |
 | CSV / TSV | `--out-format csv` / `tsv` | `.csv` / `.tsv` output | 1-based closed (default, `--coords`) | gene table |
 | BED | `--out-format bed` | `.bed` output | always 0-based half-open | BED6 (BED6+1 with partial genes) |
-| FAA | `--faa` or `--out-format faa` | `--faa` or a `.faa` output | headers 1-based closed | protein per gene |
-| FFN | `--ffn` or `--out-format ffn` | `--ffn` or a `.ffn` output | headers 1-based closed | CDS nucleotides per gene |
+| FAA | `--out-format faa` (or in a list: `gff3,faa`) | a `.faa` output, or `--faa` | headers 1-based closed | protein per gene |
+| FFN | `--out-format ffn` (or in a list) | a `.ffn` output, or `--ffn` | headers 1-based closed | CDS nucleotides per gene |
 | HTML report | `report.html` (with `--report`) | - | - | summary plots of the run |
 | run settings | `inference_config.json` | - | - | every setting the run used |
 | run summary | `run_summary.json` / `.tsv` (with `--run-summary`) | - | - | per input file: contigs, bp, genes, table, seconds |
@@ -79,7 +79,7 @@ the same strand and frame share a reading frame.
 
 | call | `score` is |
 |---|---|
-| complete gene on a contig shorter than 100 kb (`--auto-gbm-min-len`), or any contig with the re-ranker off (`--no-gbm`) | the neural network's probability |
+| complete gene on a contig shorter than 100 kb (`--reranker-min-len`), or any contig with the re-ranker off (`--reranker off`) | the neural network's probability |
 | complete gene on a contig of 100 kb or more (re-ranker on, the default) | the re-ranker's probability |
 | partial gene (`partial` != `00`) | the partial-gene classifier's probability |
 

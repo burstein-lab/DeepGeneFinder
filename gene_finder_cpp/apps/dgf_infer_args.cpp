@@ -267,8 +267,9 @@ void print_usage(const char *program_name, std::ostream &os) {
         "contig\n"
      << "                          (default: it runs on contigs >= 100 kb; "
         "= Python\n"
-     << "                          predict --no-gbm); uses the base length "
-        "thresholds\n"
+     << "                          predict --reranker off); uses the base "
+        "length\n"
+     << "                          thresholds\n"
      << "      --length-threshold  Enable length-conditional thresholds "
         "(default)\n"
      << "      --no-length-threshold  Disable length-conditional thresholds\n"
@@ -597,10 +598,9 @@ int parse_args(int argc, char *argv[], dgf::PipelineConfig &config,
         break;
       case OPT_GENETIC_CODE: {
         const std::string text = optarg;
-        const int code = text == "contig" ? dgf::kGeneticCodeContig
-                         : text == "file" || text == "auto"
-                             ? dgf::kGeneticCodeFile
-                             : parse_int_arg(text);
+        const int code = text == "contig"  ? dgf::kGeneticCodeContig
+                         : text == "file" ? dgf::kGeneticCodeFile
+                                          : parse_int_arg(text);
         if (code != dgf::kGeneticCodeFile && text != "contig" &&
             !dgf::is_genetic_table(code)) {
           std::cerr << "Error: --genetic-code must be contig, file (or 0), 4, "

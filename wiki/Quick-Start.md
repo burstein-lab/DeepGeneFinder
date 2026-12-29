@@ -14,7 +14,7 @@ unzip -p genome.zip '*_genomic.fna' > genome.fasta
 ```
 
 ```bash
-gene-finder predict genome.fasta --out-format gff3,tsv --faa -o results/
+gene-finder predict genome.fasta --out-format gff3,tsv,faa -o results/
 ```
 
 This writes:

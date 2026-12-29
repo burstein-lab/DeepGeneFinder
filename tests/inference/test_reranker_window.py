@@ -120,6 +120,7 @@ class TuneRerankerOverlapTests(unittest.TestCase):
             def save_thr(path, thr, **kw):
                 saved.update(kw)
 
+            open(os.path.join(tmp, "m.pt"), "w").close()  # tune-reranker checks it before it scores anything
             with (
                 mock.patch.object(checkpoint_loader, "load_model", return_value=None),
                 mock.patch.object(P, "build_pipeline", return_value=None),

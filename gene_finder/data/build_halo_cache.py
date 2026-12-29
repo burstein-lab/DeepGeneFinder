@@ -32,6 +32,7 @@ import os
 
 import numpy as np
 
+from gene_finder.cli_common import finish, output_file
 from gene_finder.data.ground_truth import gff_or_warn, ground_truth_for_record, load_ground_truth_by_seqid
 from gene_finder.evaluation.metrics import bio_stop
 from gene_finder.model import required_halo
@@ -246,7 +247,8 @@ def build_group(fastas, up_w, head_w, neg_mult, max_total, seed, genetic_code=DE
     return up[order], st[order], fv[order], y[order], g[order]
 
 
-def main(argv=None):
+def build_parser() -> argparse.ArgumentParser:
+    """The ``gene-finder build-halo-cache`` argument parser; built here so the CLI conventions can be tested."""
     ap = argparse.ArgumentParser(description="Build single-pass up+start halo caches.")
     ap.add_argument(
         "--train-dir",
@@ -258,12 +260,22 @@ def main(argv=None):
         "--n-genomes",
         type=int,
         default=N_TRAIN_GENOMES,
-        help=f"use the first N genomes (default {N_TRAIN_GENOMES}: ncbi_train_v3's training split). Applied AFTER joining "
+        help=f"use the first N genomes (default: {N_TRAIN_GENOMES}, ncbi_train_v3's training split). Applied AFTER joining "
         "comma-separated --train-dir lists (each dir sorted, dirs in the given order), so a cap below the total "
         "drops the LAST dirs' genomes -- a warning lists them; raise it to keep every dir",
     )
-    ap.add_argument("--up", type=int, default=DEFAULT_UP)
-    ap.add_argument("--head", type=int, default=DEFAULT_HEAD)
+    ap.add_argument(
+        "--up",
+        type=int,
+        default=DEFAULT_UP,
+        help="bases of upstream sequence kept per candidate (the model's upstream window)",
+    )
+    ap.add_argument(
+        "--head",
+        type=int,
+        default=DEFAULT_HEAD,
+        help="bases of the ORF head kept per candidate (the model's start window)",
+    )
     ap.add_argument(
         "--neg-per-pos",
         type=int,
@@ -271,11 +283,24 @@ def main(argv=None):
         help="detection cache: unannotated candidates kept per annotated one (per record); group cache: singleton "
         "negatives per real stop group (per record). Default 8",
     )
-    ap.add_argument("--max-det", type=int, default=22_000_000)
-    ap.add_argument("--max-group", type=int, default=7_000_000)
-    ap.add_argument("--out-det", default="cache/sp_up90st60_det.npz")
-    ap.add_argument("--out-group", default="cache/sp_up90st60_group.npz")
-    ap.add_argument("--seed", type=int, default=0)
+    ap.add_argument(
+        "--max-det", type=int, default=22_000_000, help="cap on detection-cache rows, to bound the file's size"
+    )
+    ap.add_argument(
+        "--max-group", type=int, default=7_000_000, help="cap on group-cache rows, to bound the file's size"
+    )
+    ap.add_argument(
+        "--out-det", metavar="PATH", default="cache/sp_up90st60_det.npz", help="where the detection cache is written"
+    )
+    ap.add_argument(
+        "--out-group",
+        metavar="PATH",
+        default="cache/sp_up90st60_group.npz",
+        help="where the group (same-stop competitors) cache is written",
+    )
+    ap.add_argument(
+        "--seed", type=int, default=0, help="seed for the negative sampling, so a cache can be rebuilt as it was"
+    )
     only = ap.add_mutually_exclusive_group()
     only.add_argument(
         "--group-only",
@@ -288,7 +313,7 @@ def main(argv=None):
         type=int,
         default=DEFAULT_GENETIC_CODE,
         choices=SUPPORTED_GENETIC_CODES,
-        help="NCBI table used to enumerate candidates for every genome (default 11; 4/25 = TGA read-through, "
+        help="NCBI table used to enumerate candidates for every genome (default: 11; 4/25 = TGA read-through, "
         "stops TAA/TAG). Overridden per genome by --genetic-code-map.",
     )
     ap.add_argument(
@@ -299,9 +324,16 @@ def main(argv=None):
     )
     ap.add_argument(
         "--fasta-ext",
+        metavar="EXT",
         default=".fasta",
-        help="genome FASTA extension globbed in --train-dir (default .fasta; e.g. .fna). The GFF is <stem>.gff",
+        help="genome FASTA extension globbed in --train-dir (default: .fasta; e.g. .fna). The GFF is <stem>.gff",
     )
+
+    return finish(ap)
+
+
+def main(argv=None):
+    ap = build_parser()
     args = ap.parse_args(argv)
 
     # comma-separated dirs allowed: each dir sorted, dirs concatenated in the order given
@@ -326,16 +358,12 @@ def main(argv=None):
     if args.genetic_code_map:
         code_map = load_genetic_code_map(args.genetic_code_map)
         code = {None: args.genetic_code, **code_map}
-    # Output directories up front, so a long build cannot fail at save time on a missing --out-group directory.
-    outs = ([] if args.group_only else [args.out_det]) + ([] if args.det_only else [args.out_group])
-    for out in outs:
-        out_dir = os.path.dirname(os.path.abspath(out)) or "."
-        try:
-            os.makedirs(out_dir, exist_ok=True)
-        except OSError as e:
-            ap.error(f"cannot create the output directory {out_dir}: {e}")
-        if not os.access(out_dir, os.W_OK):
-            ap.error(f"output directory {out_dir} is not writable")
+    # The outputs up front, so a long build cannot fail at save time on a missing --out-group directory.
+    outs = ([] if args.group_only else [("--out-det", args.out_det)]) + (
+        [] if args.det_only else [("--out-group", args.out_group)]
+    )
+    for flag, out in outs:
+        output_file(out, flag)
     # The training genomes, recorded in both caches so train-two-phase can check that its held-out
     # model-selection / threshold genomes are disjoint from them.
     train_genomes = np.array(sorted(os.path.basename(f) for f in fastas))

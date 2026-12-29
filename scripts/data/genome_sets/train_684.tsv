@@ -1,5 +1,5 @@
 # 684 table-11 genomes of $DGF_TRAIN_DIR / $DGF_TUNE_DIR, in sorted file-name order (the order the tools use).
-# train: first 668 (build-halo-cache --n-genomes 668). gbm: re-ranker training (tune-reranker --n-gbm 50, the 50 before the tune set).
+# train: first 668 (build-halo-cache --n-genomes 668). gbm: re-ranker training (tune-reranker --n-reranker 50, the 50 before the tune set).
 # tune: last 32 (benchmark-genome / tune-reranker --n-tune 32). partial_tune: last 16 (tune-partial --alphabetical-last).
 # A genome can have several roles (comma-separated): 16 of the 32 tune genomes and all 50 gbm genomes are also training genomes.
 index	name	assembly_accession	organism	roles	fasta_md5	gff_md5

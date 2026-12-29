@@ -158,8 +158,8 @@ class TestPredictUserErrors(_Base):
 
         fa = self._write("a.fa", ">a\nACGT\n")
         rr = os.path.join(self.d, "nosuch.reranker.bin")
-        argv = [fa, "--ckpt", str(DEFAULT_CKPT), "--gbm-model", rr, "--device", "cpu", "-o", self.d]
-        self.assertUserError(argv, f"--gbm-model not found: {rr}", pipeline=GenePredictionPipeline)
+        argv = [fa, "--ckpt", str(DEFAULT_CKPT), "--reranker-model", rr, "--device", "cpu", "-o", self.d]
+        self.assertUserError(argv, f"--reranker-model not found: {rr}", pipeline=GenePredictionPipeline)
 
     def test_missing_checkpoint(self):
         from gene_finder.inference.pipeline import GenePredictionPipeline
@@ -187,7 +187,8 @@ class TestPartialGenesUserErrors(_Base):
         self.assertIn("--partial-genes-bundle", msg)
 
     def test_incompatible_config(self):
-        self.assertIn("incompatible inference configuration", self._main("--no-wis"))
+        """A setting the partial-gene assets were not fitted under, named through the option that set it."""
+        self.assertIn("incompatible inference configuration", self._main("--orf-min", "120"))
 
 
 class TestFastaFormatError(_Base):

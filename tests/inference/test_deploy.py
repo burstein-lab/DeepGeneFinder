@@ -368,7 +368,7 @@ class TestGpuKey(unittest.TestCase):
 
         trt = SimpleNamespace(__version__="10.16.1.11")
         with mock.patch.dict(sys.modules, {"tensorrt": trt}), mock.patch.object(deploy.subprocess, "run", run):
-            with self.assertRaisesRegex(RuntimeError, "stop before the build"):
+            with self.assertRaisesRegex(SystemExit, "nvidia-smi"):
                 deploy.main(["--device", "1", "--dgf-infer", sys.executable])
         self.assertEqual((os.environ["CUDA_VISIBLE_DEVICES"], calls[0][:3]), ("1", ["nvidia-smi", "-i", "1"]))
 
@@ -385,7 +385,7 @@ class TestGpuKey(unittest.TestCase):
                 os.environ.pop("CUDA_VISIBLE_DEVICES", None)
                 if visible is not None:
                     os.environ["CUDA_VISIBLE_DEVICES"] = visible
-                with self.subTest(visible), self.assertRaisesRegex(RuntimeError, "stop before the build"):
+                with self.subTest(visible), self.assertRaisesRegex(SystemExit, "nvidia-smi"):
                     deploy.main(["--dgf-infer", sys.executable])
                 self.assertEqual(
                     (os.environ["CUDA_VISIBLE_DEVICES"], calls[-1][:3]), (want, ["nvidia-smi", "-i", want])

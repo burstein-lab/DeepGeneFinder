@@ -47,7 +47,7 @@ and partial-gene assets are unchanged since the deploy, `--device` is a CUDA GPU
 equivalent. Otherwise the run is on Python and says why on its second line, for example
 `C++ engine not used: not deployed for lean_cl1_edge on this GPU and TensorRT 10.16.1.11 (run 'gene-finder deploy'
 once)`. The PyTorch-only options (`--precision`, `--batch-size`, `--no-tensor-cores`) and
-`--gbm-model`, `--no-auto-gbm`, `--auto-gbm-min-len` have none when set to other than their defaults. `--backend cpp`
+`--reranker-model`, `--reranker all`, `--reranker-min-len` have none when set to other than their defaults. `--backend cpp`
 exits with that reason instead of running Python.
 
 `gene-finder` numbers GPUs (`--device cuda:N`, `CUDA_VISIBLE_DEVICES`) as `nvidia-smi` does, in PCI bus order, on
@@ -136,6 +136,10 @@ Parquet output from `dgf_infer` itself is optional (`predict` writes Parquet wit
 TensorRT engines are specific to a GPU model and TensorRT version, and the fastest encoder tile, fusion batch and
 number of concurrent pipelines depend on the GPU. One command per (GPU, checkpoint), several minutes.
 
+Deploy also needs a PyTorch that can use the GPU: it exports the engines from the model and checks them against it
+on the card. That is what `pip install torch` gives on Linux, but a CPU-only build (`2.7.1+cpu`, common in a conda
+environment) cannot deploy, and `deploy` says so before it builds. `predict` still runs on such a build, on the CPU.
+
 `--genomes` is a directory of genome FASTAs used to time the candidate engines (without it: the genomes in
 `$DGF_EVAL_DIR`, else a synthetic random-sequence set); the tuned settings fit your data best when these genomes look
 like it.
@@ -171,7 +175,7 @@ The ones most runs need:
 | `-f, --format FMT` | from the extension | `csv`, `tsv`, `gff3`, `bed`, `parquet` (needs `-DDGF_WITH_PARQUET=ON`), `faa`, `ffn`; a list such as `gff3,tsv,bed` writes the output in the first and the others next to it (`<output-without-extension>.<fmt>`) from one scoring pass |
 | `--faa` / `--ffn` | off | also write `<output-without-extension>.faa` / `.ffn` ([ids](Output-Formats.md)) |
 | `--partial-genes` / `--no-partial-genes` | on | also call genes cut by a contig edge ([partial genes](#partial-genes)) |
-| `--no-gbm` | off | re-ranker off on every contig, base thresholds (= Python `--no-gbm`) |
+| `--no-gbm` | off | re-ranker off on every contig, base thresholds (= Python `--reranker off`) |
 | `--genetic-code C` | `contig` | NCBI table: `contig` = one per file, and its own for a contig with strong evidence; `file` (or 0) = one per file; or 4, 11, 15, 25 |
 | `--two-table-scoring` | off | score unclear contigs under tables 11 and 4, keep the better ([Genetic codes](Genetic-Codes.md#short-recoded-contigs---two-table-scoring)) |
 | `--manifest FILE` / `--serve` | | many genomes per process: a `<fasta>\t<output>` list, or jobs read from stdin with the engines kept loaded |

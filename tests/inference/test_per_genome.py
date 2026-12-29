@@ -28,7 +28,7 @@ class PerGenomeTest(unittest.TestCase):
             (genomes / "alpha.fa").write_text("".join(records[:12]))
             with gzip.open(genomes / "beta.fasta.gz", "wt") as f:  # the folder name drops .fasta.gz
                 f.write("".join(records[12:]))
-            common = ["--device", "cpu", "--out-format", "gff3,tsv", "--faa", "-q"]
+            common = ["--device", "cpu", "--out-format", "gff3,tsv,faa", "-q"]
 
             run.main([str(genomes), "-o", os.path.join(d, "all"), "--per-genome", *common])
             for name, fasta in (("alpha", "alpha.fa"), ("beta", "beta.fasta.gz")):

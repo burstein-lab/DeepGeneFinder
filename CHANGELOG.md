@@ -10,7 +10,8 @@ Behavior changes:
 - One genetic code per contig (`--genetic-code contig`, the new default of `predict` and `dgf_infer`), for metagenomes
   and other files that mix codes: a contig with strong evidence of its own gets its own table, the others keep the
   file's. Files whose contigs all use one of the tables 11, 4 and 25 give the same calls as before.
-  `--genetic-code file` keeps one table per file, the previous default; its old name, `auto`, still works. See
+  `--genetic-code file` keeps one table per file, the previous default; its old name, `auto`, is gone in
+  `dgf_infer` too, which takes the same three words as `predict` (`contig`, `file`, or the table). See
   [Genetic codes](wiki/Genetic-Codes.md#one-table-per-contig).
 - Partial genes are on by default in `predict` and `dgf_infer`: genes cut by a contig end are called too, because on
   assemblies most genes on short contigs are cut and were missing. The output gains the `partial` column / attribute;
@@ -22,13 +23,62 @@ Behavior changes:
 - Every gene states the genetic code it was called under: `transl_table=11` at the end of the GFF3 attributes, and a last
   column `transl_table` in CSV, TSV and Parquet. BED is unchanged.
 
-- `interpret` is no longer a `gene-finder` command: it moved to `scripts/interpret_model.py`. Its data-driven
-  half needs the training candidate cache, and its weight-level half describes the network rather than measuring
-  what a call used. With it goes the `[analysis]` extra: the package no longer depends on matplotlib, however
-  it is installed.
+- `interpret` is removed. It drew the network's weights, which says little about why a gene was called, and its other
+  half needed the training candidate cache. With it goes the `[analysis]` extra: the package
+  no longer depends on matplotlib, however it is installed.
+
+- `gene-finder predict --help` shows what a run usually sets, in groups; `--help-all` adds the options only an ablation
+  moves (`--no-wis`, `--overlap-budget`, `--wis-weight`, `--length-bins`, `--top-k-per-stop-frame`,
+  `--no-tensor-cores`, ...), which work as before and are also keys of the `-c` config.
+- One spelling for what the commands share. `-o` is where the output goes wherever that means something:
+  `--output-dir` when it is a directory, `--output` when it is one file or a base path. The re-ranker's three flags
+  become one family: `--reranker auto|all|off`, `--reranker-model PATH`, `--reranker-min-len BP`. A shipped model
+  is `--model NAME` in the benchmarks and the exporter too, not only in `predict` and `deploy`.
+- Four more names follow the conventions the rest of the CLI already did: `deploy --n-calib` (was `--calib-n`),
+  `train-two-phase --batch-size` (was `--batch`) and `--report-path` (was `--report`, a path where `predict
+  --report` is a switch), and `tune-reranker --n-reranker` (was `--n-gbm`, the last user-visible "gbm").
+- Every spelling these replaced is gone, not deprecated: `--out`, `--out-root`, `--out-dir`, `--output-path`,
+  `--no-gbm`, `--no-auto-gbm`, `--gbm-model`, `--auto-gbm-min-len` and the four above fail with the option to use
+  instead. Command lines written for 0.2.x that use them must be updated. `dgf_infer` keeps its own flag names.
+- A mistake on the command line prints a short usage line and what is wrong, not every option of the command, and a
+  mistyped command or option names the one that was probably meant.
+- A value that means nothing is refused instead of run with: `--overlap-budget -1` used to turn partial genes off and
+  finish as if all was well. So are a `--batch-size` of 0, and a negative `--top-k-per-stop-frame` or
+  `--reranker-min-len`, on the command line and in a `-c` config.
+- An option that another one on the same command line makes void is an error, where it was silently ignored:
+  `--reranker-model` with `--reranker off`, `--reranker-min-len` with `--reranker all` or `off`, and `--length-bins`
+  with `--threshold` or `--no-length-threshold`.
+- `--device 0` works wherever `--device cuda:0` does, as in `deploy`.
+- In a `-c` config, a value of the wrong type is an error that names the setting: `"wis_enabled": "false"`, in quotes,
+  used to leave it on.
+- `regression --only NAME` fails when no check has that name; it ran nothing and exited 0, as if all had passed.
+- A file that is no checkpoint, a missing training cache and a missing TensorRT are one line, not a traceback.
+  `predict` warns about protein input, and `identify-table` says when a sequence is too short to tell the tables apart.
+- More of what a long run needs is checked before it starts, not when it is over: `benchmark-genome
+  --save-thresholds` into a directory that does not exist, `merge-halo-cache` inputs, `train-two-phase --group-cache`
+  (read only after the first training phase), and the checkpoint of `deploy` and `tune-reranker`. `deploy` also says up front
+  when PyTorch has no CUDA, which it needs to check the engines it builds against the model; it used to fail with a
+  traceback after the build, and again at the masked encoder after that.
+- `-o` is checked before the work, and a missing directory is made: `benchmark-altcode` and `regression` found out at
+  the end of the run. An error names the option that was typed, which for an output that is not `-o` is its own
+  (`--save-thresholds`, `--out-det`, `--out-group`), and for a value refused on the command line is the flag rather
+  than the setting it carries (`--batch-size must be 1 or more`, where a `-c` config is told `batch_size`).
+  Ctrl-C ends a command with one line and exit code 130.
 
 Other changes:
 
+- `gene-finder --help` is shorter and says where to start: one line per command that fits a terminal, a quick-start
+  line. `gene-finder help predict` works too. `predict --help` is grouped - the model and the machine, output, the genetic
+  code, which genes are called, what the run prints - instead of 43 options in one list. Every option of every
+  command now has help text, and `identify-table` says it predicts table 4, 11, 15 or 25, which it has done since
+  table 15 was added.
+
+- `--help` says what each option does when it is left out. 51 options across eleven commands stated their default
+  in the wiki and nowhere else; they now state it where it is read. Values are named from one small vocabulary
+  (`N`, `BP`, `PATH`, `DIR`, `NAME`, ...) instead of the option shouted back (`--tune-dir TUNE_DIR`), a checkpoint
+  is `--ckpt PATH` in all eight commands that load one, and every command's `--help` fits an 80-column terminal.
+  Every option's help reads the same way, a sentence with one spelling of a default, whichever command it belongs to.
+  `deploy --help` no longer prints the absolute path of the machine the release was built on.
 - Genetic code 15 (TAG = Gln, some phages): `--genetic-code contig` gives it to contigs with strong evidence, and
   `--genetic-code 15` pins it. Partial genes work with it too.
 - `--two-table-scoring` (off by default): contigs whose own evidence is unclear are scored

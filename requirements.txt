@@ -27,9 +27,6 @@ tqdm==4.67.1
 # onnx==1.21.0
 # pybind11==3.0.4
 
-# Optional: analysis (interpret figures)
-# matplotlib==3.9.4
-
 # Optional: debug (TensorRT engine-fidelity debugging: ONNX-vs-PyTorch / TRT-vs-onnxruntime)
 # onnxruntime==1.27.0
 # polygraphy==0.50.3

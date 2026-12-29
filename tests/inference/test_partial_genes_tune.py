@@ -112,7 +112,7 @@ class SelectionTests(unittest.TestCase):
                     with open(os.path.join(tmp, f"g{i}_sp{ext}"), "w"):
                         pass
             args = T.build_parser().parse_args(
-                ["--ckpt", "m.pt", "--train-dir", tmp, "--out-dir", tmp, "--work-dir", tmp, "--n-train-genomes", "3"]
+                ["--ckpt", "m.pt", "--train-dir", tmp, "-o", tmp, "--work-dir", tmp, "--n-train-genomes", "3"]
             )
             args.tune_genomes, args.n_tune = ["g1_sp", "g3_sp"], 2
 
@@ -310,7 +310,7 @@ class CompareTests(unittest.TestCase):
 
         self.assertEqual(COMMANDS["tune-partial"]["module"], "gene_finder.inference.post_processing.partial_genes.tune")
         ap = T.build_parser()
-        a = ap.parse_args(["--ckpt", "m.pt", "--train-dir", "d", "--out-dir", "o", "--alphabetical-last"])
+        a = ap.parse_args(["--ckpt", "m.pt", "--train-dir", "d", "-o", "o", "--alphabetical-last"])
         self.assertTrue(a.alphabetical_last)
         self.assertEqual((a.n_tune, a.hexamer_genomes, a.lock_min_len), (16, 150, 20000))
         self.assertEqual(a.precision, "fp16")  # as inference

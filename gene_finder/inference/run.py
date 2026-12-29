@@ -10,8 +10,17 @@ from dataclasses import asdict
 from functools import partial
 
 from gene_finder import __version__
+from gene_finder.cli_common import (
+    GENETIC_CODES,
+    add_model_or_ckpt,
+    device_name,
+    expert,
+    finish,
+    genetic_code,
+    output_dir,
+    removed_option,
+)
 from gene_finder.preprocess.fasta import FASTA_EXTS, with_gz
-from gene_finder.utils.default_paths import DEFAULT_MODEL, PRESETS
 
 from .inference_config import InferenceConfig
 from .parquet_schema import TABLE_COLUMN
@@ -105,90 +114,107 @@ def _resolve_fasta_paths(path: str) -> list[str]:
     raise SystemExit(f"Error: path does not exist: {path}")
 
 
+def _length_bins(value: str) -> list:
+    """``--length-bins``: the JSON list of ``[max_length, threshold]`` pairs, checked."""
+    from gene_finder.inference.post_processing.bins import validate_length_bins
+
+    try:
+        bins = [tuple(b) for b in json.loads(value)]
+        validate_length_bins(bins)
+    except (ValueError, TypeError) as e:  # json.JSONDecodeError is a ValueError
+        raise argparse.ArgumentTypeError(f"{e} (expected JSON like '[[300, 0.6], [null, 0.4]]')")
+    return bins
+
+
+class _Reranker(argparse.Action):
+    """``--reranker auto|all|off``: one name for the two settings the run keeps for the coding-potential GBM.
+
+    Every value sets both, so the option says what it says whatever the config file holds, and the last one wins.
+    """
+
+    def __call__(self, parser, namespace, value, option_string=None):
+        setattr(namespace, self.dest, value)
+        namespace.gbm_reranker_enabled = value != "off"
+        if value != "off":  # which contigs: every one, or those at least --reranker-min-len bp
+            namespace.auto_gbm = value == "auto"
+
+
 def build_parser() -> argparse.ArgumentParser:
-    """The ``gene-finder predict`` argument parser."""
+    """The ``gene-finder predict`` argument parser.
+
+    The options are grouped as they are used: the model and the machine, the output, the genetic code, which genes
+    are called, the expert knobs that change how candidates compete, and what the run prints.
+    """
     p = argparse.ArgumentParser(
         prog="gene-finder predict",
         description="Run gene prediction inference on a FASTA file or a directory of FASTA files.",
     )
     p.add_argument("fasta", help="Path to a FASTA file or directory of FASTA files.")
 
-    # Config and overrides
-    p.add_argument(
+    # ---- the model and the machine ----
+    machine = p.add_argument_group("the model and the machine")
+    machine.add_argument(
         "-c",
         "--config",
         dest="config_json",
+        metavar="PATH",
         help="Path to JSON with InferenceConfig overrides (keys match dataclass fields).",
     )
-
-    # The model: a shipped one by name (--model) or any checkpoint (--ckpt, also from the JSON); neither: the default
-    which_model = p.add_mutually_exclusive_group()
-    which_model.add_argument(
-        "--model",
-        metavar="NAME",
-        default=argparse.SUPPRESS,
-        help=f"A shipped model by name: {DEFAULT_MODEL} (the default) or a speed preset, {', '.join(PRESETS)} "
-        f"(fastest last; also as {DEFAULT_MODEL}_fast_<preset>). Which to choose: the model card.",
-    )
-    which_model.add_argument(
-        "--ckpt",
-        help="Path to the model checkpoint (.pt); default: the bundled default model (lean_cl1_edge). The re-ranker "
-        "next to it is auto-loaded (<ckpt stem>.reranker.bin). The checkpoint is read with "
+    add_model_or_ckpt(
+        machine,
+        suppress_defaults=True,
+        ckpt_help="Path to the model checkpoint (.pt); default: the bundled default model (lean_cl1_edge). The "
+        "re-ranker next to it is auto-loaded (<ckpt stem>.reranker.bin). The checkpoint is read with "
         "torch.load(weights_only=True) (tensors and plain containers only).",
-        default=argparse.SUPPRESS,
     )
-
-    p.add_argument("--device", default=argparse.SUPPRESS, help="e.g., cuda:0 or cpu")
-    p.add_argument(
+    machine.add_argument(
+        "--device",
+        type=device_name,
+        default=argparse.SUPPRESS,
+        help="Where to score: cpu, or a GPU as cuda:0 or 0. Default: a GPU when there is one, else the CPU.",
+    )
+    machine.add_argument(
         "--backend",
         choices=["auto", "cpp", "python"],
         default="auto",
-        help="What scores the genomes: 'auto' (default) the C++ engine when it is installed (pip install "
-        '"deepgenefinder[cuda13]", or [cuda12]) and deployed for this GPU and model (gene-finder deploy), else Python '
-        "(PyTorch) on the GPU, else on the CPU; the run says which, and why not the C++ engine. 'cpp' or 'python' "
-        "forces one ('cpp' exits with the reason when the engine cannot run). Same options and output files either "
-        "way; options the engine has no equivalent for (--precision, --batch-size, ...) select Python.",
+        help="What scores the genomes: 'auto' (default) the deployed C++ engine, else PyTorch on the GPU, else "
+        "the CPU; 'cpp' or 'python' forces one ('cpp' exits with the reason when the engine cannot run). The same "
+        "calls and the same files either way. The run's first line says which it used, and why not the engine.",
+    )
+    machine.add_argument(
+        "--precision",
+        choices=["fp32", "fp16", "bf16"],
+        default=argparse.SUPPRESS,
+        help="Autocast precision for inference (default: fp16).",
+    )
+    machine.add_argument(
+        "--batch-size",
+        type=int,
+        metavar="N",
+        default=argparse.SUPPRESS,
+        help="ORFs per start-tower forward pass (default: 2048).",
     )
 
-    # Output
-    p.add_argument(
-        "-o", "--output-dir", default="predictions", help="Directory to write outputs (default: predictions)."
+    # ---- output ----
+    out = p.add_argument_group("output")
+    out.add_argument(
+        "-o",
+        "--output-dir",
+        metavar="DIR",
+        default="predictions",
+        help="Directory to write outputs (default: predictions).",
     )
-    p.add_argument(
-        "--run-summary",
-        action="store_true",
-        help="Also write run_summary.json and run_summary.tsv to the output directory: one row per input file "
-        "(contigs, bp, genes, partial genes, genetic code, seconds, contigs per table) and the run's totals.",
-    )
-    p.add_argument(
-        "--per-genome",
-        action="store_true",
-        help="Write each input FASTA's results to <output-dir>/<file name without extension>/: the files a run on "
-        "that FASTA alone writes (predictions, inference_config.json, report.html with --report), with the model "
-        "loaded once. Default: one set of files for all inputs.",
-    )
-    p.add_argument(
+    out.add_argument(
         "--out-format",
+        metavar="FMT",
         default="gff3",
-        help="Output format(s) for predictions (default: gff3). One of "
-        f"{', '.join(OUT_FORMATS)}, or a comma-separated list, or 'all' for every format. "
-        "'faa' writes the translated proteins and 'ffn' the nucleotide CDSs instead of a "
-        "coordinate table. Listing several writes them all from a single scoring pass, so the "
-        "files are guaranteed to describe the same call set. 'parquet' needs pyarrow "
-        '(pip install "deepgenefinder[parquet]").',
+        help=f"Output format(s) (default: gff3): {', '.join(OUT_FORMATS)}, comma-separated, or 'all'. 'faa' is "
+        "the translated proteins and 'ffn' the nucleotide CDSs. Several formats are written from one scoring "
+        "pass, so they describe the same calls. 'parquet' needs pyarrow (the [parquet] extra).",
     )
-    p.add_argument(
-        "--faa",
-        action="store_true",
-        help="Also write predictions.faa (protein FASTA of the predicted CDSs) next to the "
-        "chosen --out-format. Implied by --out-format faa.",
-    )
-    p.add_argument(
-        "--ffn",
-        action="store_true",
-        help="Also write predictions.ffn (nucleotide FASTA of the predicted CDSs). " "Implied by --out-format ffn.",
-    )
-    p.add_argument(
+    out.add_argument("--faa", action="store_true", help="Also write the proteins, predictions.faa.")
+    out.add_argument("--ffn", action="store_true", help="Also write the nucleotide CDSs, predictions.ffn.")
+    out.add_argument(
         "--coords",
         choices=["closed", "half-open"],
         default="closed",
@@ -196,48 +222,31 @@ def build_parser() -> argparse.ArgumentParser:
         "(default, matches GFF3), 'half-open' = 0-based [start, stop). GFF3 is always 1-based "
         "closed and BED always 0-based half-open regardless of this flag.",
     )
-    p.add_argument(
-        "--threshold",
-        type=float,
-        default=None,
-        help="Single score threshold for calling a gene (0-1). Replaces the default per-length-bin thresholds "
-        "(the model's tuned <ckpt stem>.thresholds.json), so it changes the call set; incompatible with "
-        "--length-threshold. Default: the length-bin thresholds.",
+    out.add_argument(
+        "--per-genome",
+        action="store_true",
+        help="One result directory per input FASTA, named after the file, instead of one set of files for all of "
+        "them. The model is still loaded once.",
     )
-    p.add_argument("--report", action="store_true", help="Also write report.html (summary plots of the run).")
-    p.add_argument(
+    out.add_argument(
+        "--run-summary",
+        action="store_true",
+        help="Also write run_summary.json and run_summary.tsv to the output directory: one row per input file "
+        "(contigs, bp, genes, partial genes, genetic code, seconds, contigs per table) and the run's totals.",
+    )
+    out.add_argument("--report", action="store_true", help="Also write report.html (summary plots of the run).")
+    out.add_argument(
         "--export-graphs",
         action="store_true",
         help="Also write report.html and save each of its figures as a separate PNG under figures/.",
     )
-    # Common performance/config toggles (SUPPRESS defaults so we can detect presence)
-    p.add_argument(
-        "--precision",
-        choices=["fp32", "fp16", "bf16"],
-        default=argparse.SUPPRESS,
-        help="Autocast precision for inference (default: fp16).",
-    )
-    p.add_argument(
-        "--no-tensor-cores",
-        dest="use_tensor_cores",
-        action="store_false",
-        default=argparse.SUPPRESS,
-        help="Disable TF32 tensor-core matmuls on the GPU (on by default).",
-    )
 
-    # Batch sizing
-    p.add_argument(
-        "--batch-size", type=int, default=argparse.SUPPRESS, help="ORFs per start-tower forward pass (default 2048)."
-    )
-
-    # ORF filters
-    _lo, _hi = InferenceConfig.orf_valid_length
-    p.add_argument("--orf-min", type=int, default=argparse.SUPPRESS, help=f"Minimum ORF length in bp (default {_lo}).")
-    p.add_argument("--orf-max", type=int, default=argparse.SUPPRESS, help=f"Maximum ORF length in bp (default {_hi}).")
-    p.add_argument(
+    # ---- the genetic code ----
+    code = p.add_argument_group("the genetic code")
+    code.add_argument(
         "--genetic-code",
-        type=lambda value: "file" if value == "auto" else value,  # its name before 0.3.0
-        choices=["contig", "file", "11", "4", "15", "25"],
+        type=genetic_code,
+        choices=GENETIC_CODES,
         default=argparse.SUPPRESS,
         help=(
             "NCBI translation table to use for ORF extraction. "
@@ -245,7 +254,7 @@ def build_parser() -> argparse.ArgumentParser:
             "contig its own where its evidence is strong; 'file' keeps the file's table for every contig; pin to 11/4/15/25 to skip classification."
         ),
     )
-    p.add_argument(
+    code.add_argument(
         "--two-table-scoring",
         dest="two_table_scoring",
         action="store_true",
@@ -255,145 +264,119 @@ def build_parser() -> argparse.ArgumentParser:
             "better one (finds more short recoded contigs, with some false ones; default off)."
         ),
     )
-    p.add_argument(
+
+    # ---- which genes are called ----
+    calls = p.add_argument_group("which genes are called")
+    calls.add_argument(
+        "--threshold",
+        type=float,
+        default=None,
+        help="Single score threshold for calling a gene (0-1). Replaces the default per-length-bin thresholds "
+        "(the model's tuned <ckpt stem>.thresholds.json), so it changes the call set. Default: the length-bin "
+        "thresholds.",
+    )
+    _lo, _hi = InferenceConfig.orf_valid_length
+    calls.add_argument(
+        "--orf-min",
+        type=int,
+        metavar="BP",
+        default=argparse.SUPPRESS,
+        help=f"Minimum ORF length in bp (default: {_lo}).",
+    )
+    calls.add_argument(
+        "--orf-max",
+        type=int,
+        metavar="BP",
+        default=argparse.SUPPRESS,
+        help=f"Maximum ORF length in bp (default: {_hi}).",
+    )
+    calls.add_argument(
         "--partial-genes",
         dest="partial_genes",
         action=argparse.BooleanOptionalAction,
         default=argparse.SUPPRESS,
         help=(
             "Also call genes cut by a contig end (5'-open, 3'-open, both open) with the model's partial-gene "
-            "assets (<ckpt stem>.partial/): a 'partial' column and GFF3 partial=XY. On by default; off, with a "
-            "warning, for a model without these assets or settings they were not fitted under: --orf-min, a smaller "
-            "--orf-max, --threshold, --length-bins, the WIS options (with --partial-genes given: an error). --no-partial-genes calls complete genes only."
+            "assets (<ckpt stem>.partial/): a 'partial' column and GFF3 partial=XY. On by default, and off with "
+            "a warning naming the reason when the model has no assets, or the run moves a setting they were not "
+            "fitted under (an error when --partial-genes was asked for). --no-partial-genes calls complete genes "
+            "only."
         ),
     )
-    p.add_argument(
+    calls.add_argument(
         "--partial-genes-bundle",
         dest="partial_genes_bundle",
+        metavar="PATH",
         default=argparse.SUPPRESS,
         help="Partial-gene assets: a v3_bundle.json or its directory (default: <ckpt stem>.partial/). Turns "
         "--partial-genes on.",
     )
-    p.add_argument(
-        "--top-k-per-stop-frame",
-        type=int,
-        default=argparse.SUPPRESS,
-        help=(
-            "Pre-scoring: keep only the K longest ORFs per "
-            "(seq, strand, frame, biological_stop) group before neural scoring. "
-            "0 = disabled (default)."
-        ),
-    )
 
-    # Post-processing: length-conditional thresholds
-    p.add_argument(
-        "--length-threshold",
-        dest="length_threshold_enabled",
-        action="store_true",
+    calls.add_argument(
+        "--reranker",
+        choices=["auto", "all", "off"],
+        action=_Reranker,
         default=argparse.SUPPRESS,
-        help="Apply per-length-bucket score thresholds (on by default; the bins tuned for the checkpoint, from "
-        "<ckpt stem>.thresholds.json).",
+        help="Where the coding-potential re-ranker runs: 'auto' (default) on contigs at least --reranker-min-len "
+        "bp, where it helps and short fragments do not suffer; 'all' on every contig; 'off' nowhere. It needs a "
+        "<ckpt stem>.reranker.bin sidecar, so 'auto' without one is already 'off'.",
     )
-    p.add_argument(
-        "--no-length-threshold",
-        dest="length_threshold_enabled",
-        action="store_false",
-        default=argparse.SUPPRESS,
-        help="Disable length-conditional thresholds.",
-    )
-    p.add_argument(
-        "--length-bins",
-        default=argparse.SUPPRESS,
-        help=(
-            "JSON list of [max_length, threshold] pairs, e.g. "
-            "'[[150, 0.80], [300, 0.60], [null, 0.20]]'. "
-            "Final bin's max_length should be null (catch-all)."
-        ),
-    )
-
-    # Post-processing: genome-wide WIS
-    p.add_argument(
-        "--wis",
-        dest="wis_enabled",
-        action="store_true",
-        default=argparse.SUPPRESS,
-        help="Genome-wide weighted interval scheduling de-overlap (on by default).",
-    )
-    p.add_argument(
-        "--no-wis",
-        dest="wis_enabled",
-        action="store_false",
-        default=argparse.SUPPRESS,
-        help="Disable genome-wide WIS de-overlap.",
-    )
-    p.add_argument(
-        "--overlap-budget",
-        type=int,
-        default=argparse.SUPPRESS,
-        help="Max permitted overlap (bp) between two kept WIS predictions (default 60).",
-    )
-    p.add_argument(
-        "--wis-weight",
-        choices=["score_x_length", "score", "length"],
-        default=argparse.SUPPRESS,
-        help="WIS weight function (default score_x_length).",
-    )
-    p.add_argument(
-        "--wis-per-strand",
-        dest="wis_cross_strand",
-        action="store_false",
-        default=argparse.SUPPRESS,
-        help="Run WIS per strand instead of cross-strand (the default; per-strand is kept for ablations).",
-    )
-    p.add_argument(
-        "--keep-argmax-with-wis",
-        dest="keep_argmax_with_wis",
-        action="store_true",
-        default=argparse.SUPPRESS,
-        help="Keep the per-stop argmax active even with WIS on (argmax -> WIS -> length-threshold; " "on by default).",
-    )
-    p.add_argument(
-        "--no-keep-argmax-with-wis",
-        dest="keep_argmax_with_wis",
-        action="store_false",
-        default=argparse.SUPPRESS,
-        help="Let WIS see every start of a stop instead of only the per-stop argmax. Ignored when a GBM "
-        "re-ranker is loaded (it needs one row per stop).",
-    )
-    p.add_argument(
-        "--no-gbm",
-        dest="gbm_reranker_enabled",
-        action="store_false",
-        default=argparse.SUPPRESS,
-        help="Turn the re-ranker off on every contig (= dgf_infer --no-gbm). By default it runs on contigs >= "
-        "--auto-gbm-min-len when a <ckpt stem>.reranker.bin sidecar exists.",
-    )
-    p.add_argument(
-        "--gbm-model",
+    calls.add_argument(
+        "--reranker-model",
         dest="gbm_reranker_path",
+        metavar="PATH",
         default=argparse.SUPPRESS,
-        help="Explicit path to a GBM re-ranker sidecar, a .reranker.bin file (else the one next to --ckpt).",
+        help="Path to a re-ranker sidecar, a .reranker.bin file (else the one next to --ckpt).",
     )
-    p.add_argument(
-        "--no-auto-gbm",
-        dest="auto_gbm",
-        action="store_false",
-        default=argparse.SUPPRESS,
-        help="Disable adaptive GBM (on by default): apply the coding-potential re-ranker to EVERY contig "
-        "instead of only contigs >= --auto-gbm-min-len bp. Adaptive GBM skips short/fragmented contigs "
-        "(where the re-ranker hurts) while keeping it for chromosome-scale contigs.",
-    )
-    p.add_argument(
-        "--auto-gbm-min-len",
+    calls.add_argument(
+        "--reranker-min-len",
         dest="auto_gbm_min_len",
         type=int,
+        metavar="BP",
         default=argparse.SUPPRESS,
-        help="Contig-length cutoff in bp for adaptive GBM (default 100000): shorter contigs skip "
-        "the re-ranker, longer ones get it.",
+        help="Contig length from which --reranker auto runs it (default: 100000).",
     )
 
-    # Progress display and verbosity
-    p.add_argument(
+    # Gone in 0.3.0. Each says what to use instead, so a command line from an older release is not a guessing game.
+    removed_option(p, "--no-gbm", instead="--reranker off")
+    removed_option(p, "--no-auto-gbm", instead="--reranker all")
+    removed_option(p, "--gbm-model", instead="--reranker-model")
+    removed_option(p, "--auto-gbm-min-len", instead="--reranker-min-len")
+
+    # ---- the knobs an ablation moves: listed by --help-all, and keys of the -c config ----
+    knobs = p.add_argument_group("expert: how candidates compete (also keys of -c)")
+
+    def knob(*flags, **kw):
+        expert(knobs.add_argument(*flags, default=argparse.SUPPRESS, **kw))
+
+    knob("--wis", dest="wis_enabled", action="store_true",
+         help="Resolve overlapping calls over the whole contig, by weighted interval scheduling (on by default).")  # fmt: skip
+    knob("--no-wis", dest="wis_enabled", action="store_false", help="Keep overlapping calls.")
+    knob("--overlap-budget", dest="wis_overlap_budget", type=int, metavar="BP",
+         help="Overlap allowed between two kept calls (default: 60).")  # fmt: skip
+    knob("--wis-weight", dest="wis_weight_fn", choices=["score_x_length", "score", "length"],
+         help="What a call weighs when overlaps are resolved (default: score_x_length).")  # fmt: skip
+    knob("--wis-per-strand", dest="wis_cross_strand", action="store_false",
+         help="Resolve overlaps within each strand instead of across both.")  # fmt: skip
+    knob("--keep-argmax-with-wis", dest="keep_argmax_with_wis", action="store_true",
+         help="Keep only the best start of each stop before overlaps are resolved (on by default).")  # fmt: skip
+    knob("--no-keep-argmax-with-wis", dest="keep_argmax_with_wis", action="store_false",
+         help="Resolve overlaps over every start of a stop. Ignored when a re-ranker is loaded.")  # fmt: skip
+    knob("--length-threshold", dest="length_threshold_enabled", action="store_true",
+         help="Score thresholds per ORF-length bin (on by default). An error together with --threshold.")  # fmt: skip
+    knob("--no-length-threshold", dest="length_threshold_enabled", action="store_false",
+         help="One threshold for every length instead of the length bins.")  # fmt: skip
+    knob("--length-bins", dest="length_threshold_bins", type=_length_bins, metavar="JSON",
+         help="The length bins as [max_length, threshold] pairs, the last max_length null: "
+         "'[[300, 0.6], [null, 0.4]]' (default: the model's <ckpt stem>.thresholds.json).")  # fmt: skip
+    knob("--top-k-per-stop-frame", dest="top_k_per_stop_frame", type=int, metavar="K",
+         help="Score only the K longest ORFs of each stop (default: 0, all of them).")  # fmt: skip
+    knob("--no-tensor-cores", dest="use_tensor_cores", action="store_false",
+         help="Turn TF32 tensor-core matmuls off on the GPU (on by default).")  # fmt: skip
+
+    # ---- what the run prints ----
+    say = p.add_argument_group("what the run prints")
+    say.add_argument(
         "--progress",
         choices=PROGRESS_MODES,
         default="fudge",
@@ -401,7 +384,7 @@ def build_parser() -> argparse.ArgumentParser:
         "bar alone; 'blank' no bar (the start and end lines only). Not on a terminal (a log file, a pipe, a cluster "
         "job) it is 'blank'.",
     )
-    loudness = p.add_mutually_exclusive_group()
+    loudness = say.add_mutually_exclusive_group()
     loudness.add_argument(
         "-q", "--quiet", action="store_true", help="Print only warnings and errors: no progress, no summary."
     )
@@ -409,15 +392,46 @@ def build_parser() -> argparse.ArgumentParser:
         "-v", "--verbose", action="store_true", help="Also print the detailed log (each file, each stage, each output)."
     )
 
-    return p
+    return finish(p)
 
 
-def check_settings(cfg_kwargs: dict) -> None:
+def _as_typed(message: str, parser: argparse.ArgumentParser | None, args: argparse.Namespace | None) -> str:
+    """Name a bad setting as the reader wrote it: the flag when the command line set it, else the ``-c`` key.
+
+    ``InferenceConfig`` knows only its own field names, and ``batch_size`` is what a config file holds; someone who
+    typed ``--batch-size 0`` should be told about ``--batch-size``.
+    """
+    key = message.split(" ", 1)[0]
+    if parser is None or args is None or key not in vars(args):  # the options default to SUPPRESS: set = given
+        return message
+    flag = next((f for a in parser._actions if a.dest == key for f in a.option_strings if f.startswith("--")), None)
+    return f"{flag}{message[len(key) :]}" if flag else message
+
+
+def check_settings(
+    cfg_kwargs: dict, parser: argparse.ArgumentParser | None = None, args: argparse.Namespace | None = None
+) -> None:
     """Exit with one line when a setting is invalid. A placeholder device keeps the check from loading PyTorch."""
     try:
         InferenceConfig(**{"device": "cpu", **cfg_kwargs})
     except (TypeError, ValueError) as e:
-        raise SystemExit(f"Error: {e}")
+        raise SystemExit(f"Error: {_as_typed(str(e), parser, args)}")
+
+
+def _refuse_void_options(p: argparse.ArgumentParser, given: dict) -> None:
+    """An option that another one on the same command line switches off would be dropped without a word."""
+    reranker = given.get("reranker")
+    for dest, flag, void_with in (
+        ("gbm_reranker_path", "--reranker-model", ("off",)),
+        ("auto_gbm_min_len", "--reranker-min-len", ("off", "all")),
+    ):
+        if dest in given and reranker in void_with:
+            p.error(f"{flag} has no effect with --reranker {reranker}; drop one")
+    if "length_threshold_bins" in given:
+        if given.get("threshold") is not None:
+            p.error("--length-bins has no effect with --threshold, one score for every length; drop one")
+        if given.get("length_threshold_enabled") is False:
+            p.error("--length-bins has no effect with --no-length-threshold; drop one")
 
 
 def resolve_cfg_kwargs(p: argparse.ArgumentParser, args: argparse.Namespace) -> dict:
@@ -425,6 +439,7 @@ def resolve_cfg_kwargs(p: argparse.ArgumentParser, args: argparse.Namespace) -> 
     threshold rule (a scalar ``--threshold`` selects the scalar regime; with ``--length-threshold`` it is an error)
     and lone-ORF-bound rule (the other bound keeps its default). Without a checkpoint, the default model."""
     args_dict = vars(args)
+    _refuse_void_options(p, args_dict)
     # Start with JSON overrides (if any)
     cfg_kwargs = {}
     if "config_json" in args_dict and args.config_json:
@@ -464,25 +479,13 @@ def resolve_cfg_kwargs(p: argparse.ArgumentParser, args: argparse.Namespace) -> 
             if cfg_kwargs.get("partial_genes") is None:
                 cfg_kwargs["partial_genes"] = named
 
-    # Post-processing flags
-    set_if_present("length_threshold_enabled", "length_threshold_enabled")
-    set_if_present("wis_enabled", "wis_enabled")
-    set_if_present("wis_overlap_budget", "overlap_budget")
-    set_if_present("wis_weight_fn", "wis_weight")
-    set_if_present("wis_cross_strand", "wis_cross_strand")
-    set_if_present("keep_argmax_with_wis", "keep_argmax_with_wis")
-    set_if_present("gbm_reranker_enabled", "gbm_reranker_enabled")
-    set_if_present("gbm_reranker_path", "gbm_reranker_path")
-    set_if_present("auto_gbm", "auto_gbm")
-    set_if_present("auto_gbm_min_len", "auto_gbm_min_len")
-    if "length_bins" in args_dict:
-        try:
-            cfg_kwargs["length_threshold_bins"] = [tuple(b) for b in json.loads(args_dict["length_bins"])]
-            from gene_finder.inference.post_processing.bins import validate_length_bins
-
-            validate_length_bins(cfg_kwargs["length_threshold_bins"])
-        except (ValueError, TypeError) as e:  # json.JSONDecodeError is a ValueError
-            p.error(f"--length-bins: {e} (expected JSON like '[[300, 0.6], [null, 0.4]]')")
+    # The re-ranker and the expert options: each option's dest is the setting it is.
+    for key in (
+        *("gbm_reranker_enabled", "gbm_reranker_path", "auto_gbm", "auto_gbm_min_len"),
+        *("wis_enabled", "wis_overlap_budget", "wis_weight_fn", "wis_cross_strand", "keep_argmax_with_wis"),
+        *("length_threshold_enabled", "length_threshold_bins"),
+    ):
+        set_if_present(key, key)
 
     # Threshold resolution: CLI --threshold > --config JSON; unset = pipeline.DEFAULT_SCORE_THRESHOLD.
     # Stored in cfg so the saved inference_config.json captures it.
@@ -492,13 +495,16 @@ def resolve_cfg_kwargs(p: argparse.ArgumentParser, args: argparse.Namespace) -> 
     if cfg_kwargs.get("threshold") is None:
         cfg_kwargs.pop("threshold", None)
     if "threshold" in cfg_kwargs:
-        # A scalar threshold selects the scalar regime (length gate off). An error with an explicit
-        # --length-threshold, or when the JSON alone sets both; a CLI --threshold over a JSON with the length gate
-        # on (e.g. a predict snapshot) selects the scalar regime.
-        if args_dict.get("length_threshold_enabled") is True or (
-            args.threshold is None and cfg_kwargs.get("length_threshold_enabled")
-        ):
-            p.error("--threshold cannot be combined with --length-threshold (mutually exclusive regimes)")
+        # A scalar threshold selects the scalar regime (length gate off). An error when the command line or the JSON
+        # sets both; a CLI --threshold over a JSON with the length gate on (e.g. a predict snapshot) selects the
+        # scalar regime.
+        if args_dict.get("length_threshold_enabled"):
+            p.error("--threshold cannot be combined with --length-threshold, which are two regimes; drop one")
+        if args.threshold is None and cfg_kwargs.get("length_threshold_enabled"):
+            p.error(
+                '-c sets both "threshold" and "length_threshold_enabled": true, which are two regimes; drop one '
+                "(a --threshold on the command line selects the scalar one)"
+            )
         cfg_kwargs["length_threshold_enabled"] = False
 
     # ORF length tuple - allow partial CLI override of JSON (or defaults)
@@ -539,8 +545,8 @@ def check_device(device) -> None:
 
     try:
         dev = torch.device(device)
-    except (RuntimeError, TypeError) as e:
-        raise SystemExit(f"Error: --device {device!r} is not a valid device ({e})")
+    except (RuntimeError, TypeError):  # torch's own text lists eighteen device types
+        raise SystemExit(f"Error: --device {device!r} is not a valid device (use cpu, or a GPU as cuda:0 or 0)")
     if dev.type != "cuda":
         return
     if not torch.cuda.is_available():
@@ -786,12 +792,17 @@ def main(argv=None):
     # Resolve input path to list of FASTA files; their sizes measure the progress
     fasta_files = _resolve_fasta_paths(args.fasta)
     logger.info(f"Processing {len(fasta_files)} FASTA file(s)")
+    from gene_finder.preprocess.fasta import looks_like_protein
+
+    for f in fasta_files:
+        if looks_like_protein(f):
+            logger.warning("%s looks like protein sequences; predict finds genes in DNA (contigs or a genome)", f)
     if args.per_genome:
         genome_dirs = per_genome_dirs(fasta_files)  # before the model loads: two inputs may not share a folder
     sizes = [_file_size(f) for f in fasta_files]
     stems = [_fasta_stem(os.path.basename(f)) for f in fasta_files]
 
-    check_settings(cfg_kwargs)
+    check_settings(cfg_kwargs, p, args)
     # The backend: the C++ engine when it is installed and deployed for this GPU and model, else Python
     pooled_fasta = len(fasta_files) > 1 and not args.per_genome and (want_faa or want_ffn)
     choice = choose(args.backend, cfg_kwargs, fasta_files, stems if pooled_fasta else None, args.output_dir)
@@ -806,7 +817,7 @@ def main(argv=None):
     mode = resolve_mode(args.progress if show_bar else "blank", quiet=args.quiet)
     new_display = partial(ProgressDisplay, mode, sum(sizes), len(fasta_files), quiet=args.quiet)
     stats = [] if args.run_summary else None
-    os.makedirs(args.output_dir, exist_ok=True)
+    output_dir(args.output_dir)
 
     if choice.backend == "cpp":
         from gene_finder.preprocess.fasta import FastaFormatError, check_fasta_start
@@ -938,7 +949,7 @@ def _run_python(
             if e.filename == cfg_kwargs["ckpt_path"]:
                 raise SystemExit(f"Error: checkpoint not found: {e.filename}")
             if e.filename == cfg_kwargs.get("gbm_reranker_path"):
-                raise SystemExit(f"Error: --gbm-model not found: {e.filename}")
+                raise SystemExit(f"Error: --reranker-model not found: {e.filename}")
             raise
         display.print(backend_line(pipeline))
         if choice.reason and not choice.quiet:

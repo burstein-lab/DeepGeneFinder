@@ -9,14 +9,23 @@ and are read with ``torch.load(weights_only=True)``, which refuses arbitrary pic
 
 __all__ = ["load_checkpoint", "load_model", "model_params"]
 
+import pickle
+
 import torch
 
+from gene_finder.utils.errors import CheckpointFormatError
 from gene_finder.utils.model_utils import get_model_class
 
 
 def load_checkpoint(ckpt_path: str) -> dict:
     """``torch.load`` a checkpoint on the CPU (``weights_only=True``: tensors and plain containers only)."""
-    return torch.load(ckpt_path, map_location="cpu", weights_only=True)
+    try:
+        ckpt = torch.load(ckpt_path, map_location="cpu", weights_only=True)
+    except (pickle.UnpicklingError, EOFError, RuntimeError) as e:  # torch's own text suggests weights_only=False
+        raise CheckpointFormatError(f"{ckpt_path}: not a model checkpoint, or a damaged one") from e
+    if not isinstance(ckpt, dict) or "model_state_dict" not in ckpt:
+        raise CheckpointFormatError(f"{ckpt_path}: not a model checkpoint (it holds no model_state_dict)")
+    return ckpt
 
 
 def model_params(ckpt: dict) -> dict:

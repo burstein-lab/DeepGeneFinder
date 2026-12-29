@@ -144,7 +144,7 @@ def check_altcode_python(ctx: Context, name: str, model: str, table: int) -> Che
     out = ctx.work_dir / f"altcode_py_{model}_t{table}.json"
     with _gpu(ctx):
         altcode_eval.main(
-            ["--dir", str(d), "--table", str(table), "--ckpt", str(ckpt), "--out", str(out), "--no-prodigal"]
+            ["--dir", str(d), "--table", str(table), "--ckpt", str(ckpt), "-o", str(out), "--no-prodigal"]
         )
     s = json.loads(out.read_text())
     s = s.get("summary", s)

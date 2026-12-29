@@ -73,9 +73,9 @@ class TwoPhaseEndToEndTests(unittest.TestCase):
         out = os.path.join(work, "m.pt")
         argv = [
             "--full-cache", det, "--group-cache", grp, "--up", str(_UP), "--head", str(_HEAD),
-            "--det-epochs", "1", "--lw-epochs", "1", "--batch", "64", "--tower-dim", "16", "--coding-layers", "1",
+            "--det-epochs", "1", "--lw-epochs", "1", "--batch-size", "64", "--tower-dim", "16", "--coding-layers", "1",
             "--pool-heads", "2", "--non-coding-dilations", ",".join(map(str, _DILS)), "--val-genomes", "1",
-            "--seed", "0", "--device", "cpu", "--out", out, "--no-report", "--tune-dir", self.tune,
+            "--seed", "0", "--device", "cpu", "-o", out, "--no-report", "--tune-dir", self.tune,
             "--eval-dir", self.eval, "--n-eval", "1",
         ]  # fmt: skip
         buf = io.StringIO()

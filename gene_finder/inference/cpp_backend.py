@@ -30,14 +30,18 @@ logger = logging.getLogger(__name__)
 TABLE_FORMATS = ("gff3", "tsv", "csv", "bed")  # the tables dgf_infer -f writes; Parquet is written in Python
 INSTALL_HINT = 'pip install "deepgenefinder[cuda13]", or [cuda12] for NVIDIA drivers older than 580'
 
-# Settings without a dgf_infer flag: the predict option that sets each, for the reason line.
+# The option that set a config key, for the line a run prints when it falls back to Python. Each must be
+# something predict still takes (tests/test_cli_conventions.py keeps this honest).
 _OPTION = {
     "precision": "--precision",
     "use_tensor_cores": "--no-tensor-cores",
     "batch_size": "--batch-size",
-    "gbm_reranker_path": "--gbm-model",
-    "auto_gbm": "--no-auto-gbm",
-    "auto_gbm_min_len": "--auto-gbm-min-len",
+    "gbm_reranker_path": "--reranker-model",
+    "auto_gbm_min_len": "--reranker-min-len",
+}
+# Where naming the option would not read as a sentence, because one value of it is meant.
+_REASON = {
+    "auto_gbm": "the C++ engine cannot re-rank every contig (--reranker all)",
 }
 # Settings that do not change what the engine computes.
 _NOT_ENGINE = ("ckpt_path", "device", "model_name", "tqdm_bar", "mininterval")
@@ -115,8 +119,7 @@ def engine_flags(cfg_kwargs: dict, engine: dict):
             if value == (not (setting["wis_enabled"] and not setting["keep_argmax_with_wis"])):
                 continue  # what InferenceConfig derives from the WIS settings, which map to flags
         if key == "genetic_code":
-            # "auto" is "file" for dgf_infer too, also for one from before 0.3.0
-            flags += ["--genetic-code", "auto" if value == "file" else str(value)]
+            flags += ["--genetic-code", str(value)]  # the same words dgf_infer takes: contig, file, or the table
         elif key == "two_table_scoring" and value:
             flags.append("--two-table-scoring")
         elif key == "orf_valid_length" and value is not None:
@@ -152,6 +155,8 @@ def engine_flags(cfg_kwargs: dict, engine: dict):
                 return [], "a --partial-genes-bundle file not named v3_bundle.json is not supported by the C++ engine"
             flags += ["--partial-assets", path if os.path.isdir(path) else os.path.dirname(path) or "."]
         else:
+            if key in _REASON:
+                return [], _REASON[key]
             return [], f"{_OPTION.get(key, key)} is not supported by the C++ engine"
     return flags, ""
 

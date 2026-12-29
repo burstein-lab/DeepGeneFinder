@@ -27,6 +27,8 @@ import os
 
 import numpy as np
 
+from gene_finder.cli_common import finish, output_file
+
 DET_KEYS = ("up", "st", "fv", "y")
 
 
@@ -110,19 +112,32 @@ def merge_group(paths, out_path=None):
     return out
 
 
-def main(argv=None):
+def build_parser() -> argparse.ArgumentParser:
+    """The ``gene-finder merge-halo-cache`` argument parser; built here so the CLI conventions can be tested."""
     ap = argparse.ArgumentParser(
         description="Concatenate halo candidate caches (e.g. table-11 base + table-4/25 slice)."
     )
-    ap.add_argument("--det", nargs="+", default=None, help="detection caches to merge, in order")
-    ap.add_argument("--out-det", default=None)
-    ap.add_argument("--group", nargs="+", default=None, help="group caches to merge, in order")
-    ap.add_argument("--out-group", default=None)
+    ap.add_argument("--det", metavar="PATH", nargs="+", default=None, help="detection caches to merge, in order")
+    ap.add_argument("--out-det", metavar="PATH", default=None, help="where the merged detection cache is written")
+    ap.add_argument("--group", metavar="PATH", nargs="+", default=None, help="group caches to merge, in order")
+    ap.add_argument("--out-group", metavar="PATH", default=None, help="where the merged group cache is written")
+    return finish(ap)
+
+
+def main(argv=None):
+    ap = build_parser()
     args = ap.parse_args(argv)
     if not (args.det or args.group):
         ap.error("give --det ... --out-det and/or --group ... --out-group")
     if bool(args.det) != bool(args.out_det) or bool(args.group) != bool(args.out_group):
         ap.error("--det needs --out-det and --group needs --out-group")
+    for flag, paths in (("--det", args.det), ("--group", args.group)):
+        for path in paths or ():
+            if not os.path.isfile(path):
+                ap.error(f"{flag} {path}: no such cache (build-halo-cache writes it)")
+    for flag, path in (("--out-det", args.out_det), ("--out-group", args.out_group)):
+        if path:
+            output_file(path, flag)
     if args.det:
         print("== merge detection ==", flush=True)
         merge_detection(args.det, args.out_det)

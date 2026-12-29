@@ -75,6 +75,27 @@ def check_fasta_start(path: str) -> None:
         raise _no_header(path)
 
 
+PROTEIN_ONLY = frozenset("EFILPQ")  # amino acids that are no IUPAC nucleotide code
+
+
+def looks_like_protein(path: str, sample: int = 4096) -> bool:
+    """Whether the start of a FASTA file reads as amino acids: a genome has none of these six letters, a protein
+    about a third. False for a file that cannot be read, which is reported where it is read."""
+    seen = protein = 0
+    try:
+        with _open_text(path) as fh:
+            if not fh.readline().startswith(">"):
+                return False
+            while seen < sample and (line := fh.readline(sample)):
+                if not line.startswith(">"):
+                    letters = line.strip().upper()
+                    seen += len(letters)
+                    protein += sum(c in PROTEIN_ONLY for c in letters)
+    except (OSError, UnicodeDecodeError, EOFError):
+        return False
+    return protein > 0.1 * seen
+
+
 def iter_fasta(path: str, upper: bool = False) -> Iterator[tuple[str, str]]:
     """Yield ``(record_id, sequence)`` per record, one record in memory at a time. ``record_id`` is the first
     whitespace token of the header ("" for an empty header); lines before the first header are ignored."""

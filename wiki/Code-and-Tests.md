@@ -16,10 +16,6 @@ out the `gpu` extra (`pip install -e ".[dev]"`). For C++ work, build the engine 
 Only the default model is in git; the six speed presets are fetched from Zenodo the first time `--model` asks for
 one ([Getting the models](Installation.md#getting-the-models)).
 
-The package itself needs no plotting library. `scripts/interpret_model.py`, which draws a trained model's weights
-and probes them on a training candidate cache, is the exception: it needs `matplotlib` (`pip install matplotlib`),
-and its tests in `tests/scripts/` skip where it is not installed.
-
 ## Project structure
 
 ```text
@@ -40,7 +36,7 @@ gene_finder_cpp/        # the C++/CUDA/TensorRT engine (build.sh, setup_deps.sh)
   apps/                 # the dgf_infer CLI
   python/               # the dgf_cpp module (pybind11)
   tests/                # GoogleTest suites and the CLI checks
-scripts/                # genome download scripts and accession lists; publish_wiki.py, interpret_model.py
+scripts/                # genome download scripts and accession lists; publish_wiki.py
 tests/                  # Python unit tests; regression/ holds the regression baselines
 wiki/                   # the documentation (this page)
 models/                 # MANIFEST.sha256 and the default model (the speed presets: Zenodo)
@@ -152,5 +148,5 @@ no default: set the variable to wherever you keep them (unset, their checks are 
 | runtime genome (*Caldicellulosiruptor saccharolyticus* DSM 8903, GCF_000016545.1, one FASTA; [Reproduce](Reproduce.md) downloads it) | none | `DGF_RUNTIME_GENOME` |
 
 A missing or unset input makes its check `SKIP` (with the path or the variable in the message), not fail. Scratch
-files go to `outputs/regression/run_<timestamp>/` (`--work-dir` to reuse one). `--out results.json` saves every
+files go to `outputs/regression/run_<timestamp>/` (`--work-dir` to reuse one). `-o results.json` saves every
 measured value with the provenance.

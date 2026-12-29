@@ -20,6 +20,25 @@ class TestConfigValidation(unittest.TestCase):
             InferenceConfig(length_threshold_bins_gbm=[(300, 0.5), (100, 0.4)])
         InferenceConfig(length_threshold_bins=[[300, 0.5], [600, 0.4]])  # JSON lists are pairs too
 
+    def test_predict_length_bins_from_the_config_are_checked(self):
+        """The bins are a config key now; a bad one is still a one-line error, before anything is scored."""
+        import json
+        import os
+        import tempfile
+
+        from gene_finder.inference import run
+
+        with tempfile.TemporaryDirectory() as tmp:
+            cfg = os.path.join(tmp, "c.json")
+            with open(cfg, "w") as f:
+                json.dump({"length_threshold_bins": [[300, 0.5], [100, 0.4]]}, f)
+            fasta = os.path.join(tmp, "g.fa")
+            with open(fasta, "w") as f:
+                f.write(">c\n" + "ATG" * 60 + "\n")
+            with self.assertRaises(SystemExit) as cm:
+                run.main([fasta, "--ckpt", "/m.pt", "--device", "cpu", "-c", cfg, "-o", tmp])
+        self.assertIn("strictly increasing", str(cm.exception.code))
+
     def test_predict_length_bins_bad_json_is_usage_error(self):
         from gene_finder.inference import run
 

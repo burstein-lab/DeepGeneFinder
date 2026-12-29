@@ -153,7 +153,6 @@ TEST(CliParse, GeneticCode) {
   for (const auto &[text, code] :
        std::vector<std::pair<std::string, int>>{{"contig", -1},
                                                 {"file", 0},
-                                                {"auto", 0},
                                                 {"0", 0},
                                                 {"4", 4},
                                                 {"11", 11},
@@ -172,7 +171,7 @@ TEST(CliParse, TwoTableScoringNeedsContig) {
       parse({"--two-table-scoring", "--genetic-code", "contig", "g", "e", "o"});
   ASSERT_EQ(p.rc, -1);
   EXPECT_TRUE(p.config.two_table_scoring);
-  for (const char *code : {"file", "auto", "11", "4", "25"})
+  for (const char *code : {"file", "11", "4", "25"})
     EXPECT_EQ(
         parse({"--two-table-scoring", "--genetic-code", code, "g", "e", "o"})
             .rc,
@@ -185,6 +184,7 @@ TEST(CliParse, BadValuesExitOne) {
        std::vector<std::vector<std::string>>{
            {"-m", "2k", "g", "e", "o"},
            {"--genetic-code", "11x", "g", "e", "o"},
+           {"--genetic-code", "auto", "g", "e", "o"},  // renamed "file" in 0.3.0
            {"--genetic-code", "5", "g", "e", "o"},
            {"--genetic-code", "-1", "g", "e", "o"},
            {"--pipelines", "0", "g", "e", "o"},

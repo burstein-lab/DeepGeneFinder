@@ -23,7 +23,7 @@ numbers and the protocols: [Model card](Model-Card.md#evaluation).
 
 ## Is there a metagenome mode?
 
-No. Use the defaults, also for assemblies, MAGs and short contigs; `--no-gbm` is not a metagenome mode ([Partial
+No. Use the defaults, also for assemblies, MAGs and short contigs; `--reranker off` is not a metagenome mode ([Partial
 genes](Partial-Genes.md) explains why).
 
 ## Does it work on archaea, eukaryotes, phages or plasmids?
@@ -43,7 +43,7 @@ NCBI tables 11, 4 (Mycoplasma, Spiroplasma), 25 (SR1, Gracilibacteria) and 15 (s
 
 ORFs from 90 bp (29 amino acids plus the stop codon) are considered. The re-ranker, which runs on contigs of 100 kb
 or more, can remove a real small protein with unusual codon usage. For small-protein discovery run with the
-re-ranker off (`predict --no-gbm`, `dgf_infer --no-gbm`), lower `--orf-min` if needed, and validate the extra calls
+re-ranker off (`predict --reranker off`, `dgf_infer --no-gbm`), lower `--orf-min` if needed, and validate the extra calls
 (homology, Ribo-seq, mass spectrometry).
 
 ## Why is my gene missing?
@@ -56,7 +56,7 @@ Common reasons, roughly in order:
 3. It overlaps a higher-weighted call (score x length) by more than 60 bp and lost the overlap resolution
    (`--overlap-budget`).
 4. It scored below the threshold of its length bin: the call set is tuned for F1 against RefSeq, not for recall.
-   `--threshold 0.3 --no-gbm` shows lower-scoring calls; keep `--no-gbm`, since on contigs of 100 kb or more the
+   `--threshold 0.3 --reranker off` shows lower-scoring calls; keep `--reranker off`, since on contigs of 100 kb or more the
    tuned re-ranker bins are already below 0.3.
 5. It is shorter than 90 bp (`--orf-min`) or uses a start codon other than ATG / GTG / TTG.
 
@@ -128,7 +128,7 @@ engine needs Linux with an NVIDIA GPU, and the Docker image Linux containers.
 ### Running `predict`
 
 **No predictions.** Check the FASTA format, the ORF length range (default 90-100000 bp, `--orf-min` / `--orf-max`)
-and the thresholds (`--threshold 0.3 --no-gbm` shows lower-scoring calls; [above](#why-is-my-gene-missing)).
+and the thresholds (`--threshold 0.3 --reranker off` shows lower-scoring calls; [above](#why-is-my-gene-missing)).
 
 **The first run is slow.** Model loading and, on a GPU, CUDA start-up take a few seconds per process. Annotate a
 directory of genomes in one `predict` call (`predict genomes/ ...`) rather than one process per genome.
@@ -157,8 +157,9 @@ checkpoint (every shipped model has one) or `--partial-genes-bundle`. Build asse
 
 **`partial genes: incompatible inference configuration`** (on the C++ engine, an error that starts with
 `--partial-genes`). The partial-gene assets need the default post-processing and ORF window (tuned length bins,
-best start per stop, overlap resolution with budget 60, `--orf-min 90`, `--orf-max` of 100000 or more, no
-`--top-k-per-stop-frame`). Drop the flags that change them ([the full list](Partial-Genes.md#options)).
+best start per stop, overlap resolution with budget 60, `--orf-min 90`, `--orf-max` of 100000 or more, and
+`top_k_per_stop_frame` 0). Drop the options and config keys that change them ([the full
+list](Partial-Genes.md#options)).
 
 **`C++ engine not used: ...`.** On a GPU, `predict` names why it runs on Python:
 - `not installed`: install the engine package for your driver, `pip install "deepgenefinder[cuda13]"` (NVIDIA driver

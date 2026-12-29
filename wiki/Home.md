@@ -33,7 +33,7 @@ Release notes: [CHANGELOG.md](../CHANGELOG.md).
 | ORF / candidate | a stretch from a start codon (ATG, GTG, TTG) to the next in-frame stop codon; every one of 90-100,000 bp is scored |
 | GeneModel | the neural network class; every shipped model is a configuration of it ([How it works](How-It-Works.md#the-network-genemodel)) |
 | single-pass | the shipped models encode each contig's upstream sequence once and reuse it for every ORF, instead of re-encoding a window per ORF |
-| re-ranker | a gradient-boosted model over coding-potential features that re-scores calls on contigs >= 100 kb (the paper's "coding-potential rescoring"); off with `predict --no-gbm` or `dgf_infer --no-gbm` |
+| re-ranker | a gradient-boosted model over coding-potential features that re-scores calls on contigs >= 100 kb (the paper's "coding-potential rescoring"); off with `predict --reranker off` or `dgf_infer --no-gbm` |
 | WIS | weighted interval scheduling: resolves overlapping calls (60 bp overlap allowed) |
 | length bins | the tuned, length-dependent score thresholds stored in `<model>.thresholds.json` |
 | partial gene | a gene cut by a contig end (5' end, 3' end or both open), called unless `--no-partial-genes` is given; marked `partial=XY` |

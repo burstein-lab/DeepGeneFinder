@@ -199,7 +199,7 @@ class Context:
         if self._engine_root is not None:
             return self._engine_root
         root = self.paths.engine_root
-        # DGF_ENGINE_ROOT: the per-GPU directory, or deploy's --out-root above it (Docker: /engines)
+        # DGF_ENGINE_ROOT: the per-GPU directory, or deploy's -o above it (Docker: /engines)
         if root is not None:
             try:
                 from gene_finder.inference.deploy import gpu_info

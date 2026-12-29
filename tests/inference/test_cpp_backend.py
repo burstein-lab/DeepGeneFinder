@@ -53,7 +53,7 @@ class EngineFlagsTest(unittest.TestCase):
     def test_each_setting_maps_to_its_flag(self):
         cases = {
             "--genetic-code 4": dict(genetic_code=4),
-            "--genetic-code auto": dict(genetic_code="file"),  # the name an older dgf_infer knows too
+            "--genetic-code file": dict(genetic_code="file"),  # the same word on both sides since 0.3.0
             "--two-table-scoring": dict(genetic_code="contig", two_table_scoring=True),
             "-m 120 -M 5000": dict(orf_valid_length=(120, 5000)),
             "-t 0.4 --no-length-threshold": dict(threshold=0.4, length_threshold_enabled=False),
@@ -73,7 +73,9 @@ class EngineFlagsTest(unittest.TestCase):
     def test_reranker_options_ignored_without_reranker(self):
         off = dict(gbm_reranker_enabled=False, gbm_reranker_path="/x/rr.bin", auto_gbm=False, auto_gbm_min_len=5)
         self.assertEqual(self.flags(**off), (["--no-gbm"], ""))
-        self.assertEqual(self.flags(gbm_reranker_path="/x/rr.bin")[1], "--gbm-model is not supported by the C++ engine")
+        self.assertEqual(
+            self.flags(gbm_reranker_path="/x/rr.bin")[1], "--reranker-model is not supported by the C++ engine"
+        )
 
     def test_argmax_derived_from_the_wis_settings(self):
         """A -c snapshot of --no-keep-argmax-with-wis records the argmax InferenceConfig derives: no Python-only option."""
@@ -103,9 +105,8 @@ class EngineFlagsTest(unittest.TestCase):
         for cfg, option in (
             (dict(precision="fp32"), "--precision"),
             (dict(batch_size=4096), "--batch-size"),
-            (dict(auto_gbm=False), "--no-auto-gbm"),
-            (dict(auto_gbm_min_len=5000), "--auto-gbm-min-len"),
-            (dict(gbm_reranker_path="/x/other.reranker.bin"), "--gbm-model"),
+            (dict(auto_gbm_min_len=5000), "--reranker-min-len"),
+            (dict(gbm_reranker_path="/x/other.reranker.bin"), "--reranker-model"),
             (dict(max_score_per_stop_frame=False), "max_score_per_stop_frame"),
             (dict(length_threshold_bins_gbm=[(None, 0.1)]), "length_threshold_bins_gbm"),
         ):
@@ -113,6 +114,17 @@ class EngineFlagsTest(unittest.TestCase):
                 flags, why = self.flags(**cfg)
                 self.assertEqual(flags, [])
                 self.assertEqual(why, f"{option} is not supported by the C++ engine")
+
+    def test_the_reason_reads_as_a_sentence(self):
+        """--reranker all is one value of an option, so it is not printed as a flag; --no-tensor-cores is one."""
+        for cfg, why in (
+            (dict(auto_gbm=False), "the C++ engine cannot re-rank every contig (--reranker all)"),
+            (dict(use_tensor_cores=False), "--no-tensor-cores is not supported by the C++ engine"),
+        ):
+            with self.subTest(why):
+                flags, said = self.flags(**cfg)
+                self.assertEqual(flags, [])
+                self.assertEqual(said, why)
 
     def test_thresholds_off_without_bins(self):
         choice = cpp_backend.Choice("cpp", device=0, engine=self.engine)
@@ -752,8 +764,7 @@ class SetUpCostTest(unittest.TestCase):
             import sys
             from gene_finder.inference import run
             try:
-                run.main([sys.argv[1], "-o", sys.argv[2], "--backend", "cpp", "--progress", "blank", "-q",
-                          "--length-bins", "[[300, 0.6], [null, 0.4]]"])
+                run.main([sys.argv[1], "-o", sys.argv[2], "--backend", "cpp", "--progress", "blank", "-q"])
             except SystemExit as e:
                 print(e)
             print(sorted(m for m in ("numpy", "importlib.metadata", "pandas", "torch") if m in sys.modules))
@@ -797,7 +808,7 @@ class RealEngineTest(unittest.TestCase):
         exe, sidecar = self.engine
         with tempfile.TemporaryDirectory() as d:
             out = os.path.join(d, "out")
-            run.main([str(CONTIGS), "-o", out, "--backend", "cpp", "--out-format", "gff3,tsv", "--faa",
+            run.main([str(CONTIGS), "-o", out, "--backend", "cpp", "--out-format", "gff3,tsv,faa",
                       "--partial-genes", "-q", "--run-summary"])  # fmt: skip
             direct = os.path.join(d, "direct.gff3")
             subprocess.run([exe, "-q", "-f", "gff3,tsv", "--faa", "--partial-genes", str(CONTIGS), sidecar, direct],

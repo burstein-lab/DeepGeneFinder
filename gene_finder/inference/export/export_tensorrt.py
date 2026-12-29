@@ -23,6 +23,7 @@ from pathlib import Path
 
 import torch
 
+from gene_finder.cli_common import add_model_or_ckpt, finish, resolved_ckpt
 from gene_finder.inference.checkpoint_loader import load_checkpoint, load_model
 from gene_finder.inference.export.export_single_pass import (
     MASK_SENTINEL,
@@ -46,16 +47,11 @@ logger = logging.getLogger(__name__)
 def build_parser():
     """The exporter's argument parser."""
     parser = argparse.ArgumentParser(description="Export a single-pass DeepGeneFinder checkpoint to TensorRT engines")
+    add_model_or_ckpt(parser, dest="checkpoint", required=True, ckpt_help="Path to a model checkpoint (.pt).")
     parser.add_argument(
-        "--ckpt",
-        dest="checkpoint",
-        type=str,
-        required=True,
-        help="Path to PyTorch checkpoint (.pt file)",
-    )
-    parser.add_argument(
-        "--output",
         "-o",
+        "--output",
+        metavar="PATH",
         type=str,
         required=True,
         help="Output base path (<base>.encoder.engine, <base>.fusion.engine, <base>.singlepass.json, ...)",
@@ -140,7 +136,7 @@ def build_parser():
         "supported concat heads): the C++ backend then runs the TensorRT engines instead of its own fp32 kernels.",
     )
 
-    return parser
+    return finish(parser)
 
 
 TIMING_ENV = "DGF_TRT_TIMING_ITERATIONS"
@@ -155,7 +151,9 @@ def timing_iterations():
 
 def parse_args(argv=None):
     """Parse ``argv`` (default ``sys.argv[1:]``)."""
-    return build_parser().parse_args(argv)
+    args = build_parser().parse_args(argv)
+    args.checkpoint = resolved_ckpt(args, args.checkpoint)
+    return args
 
 
 def build_tensorrt_engine(

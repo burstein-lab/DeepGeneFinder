@@ -16,12 +16,14 @@ from gene_finder.inference.inference_config import InferenceConfig
 
 
 class TestInferenceConfigValidation(unittest.TestCase):
-    def test_genetic_code_auto_is_file(self):
-        # the name before 0.3.0, as in an older inference_config.json
-        self.assertEqual(InferenceConfig(genetic_code="auto").genetic_code, "file")
+    def test_genetic_code_auto_names_file(self):
+        # "auto" was renamed "file" in 0.3.0: an older command line or inference_config.json says which to use
+        with self.assertRaisesRegex(ValueError, "renamed.*use 'file'"):
+            InferenceConfig(genetic_code="auto")
         parser = run.build_parser()
-        for name in ("file", "auto"):
-            self.assertEqual(parser.parse_args(["x.fa", "--genetic-code", name]).genetic_code, "file")
+        self.assertEqual(parser.parse_args(["x.fa", "--genetic-code", "file"]).genetic_code, "file")
+        with self.assertRaises(SystemExit):
+            parser.parse_args(["x.fa", "--genetic-code", "auto"])
 
     def test_default_config_valid(self):
         cfg = InferenceConfig()

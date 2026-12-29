@@ -273,8 +273,8 @@ class TestMainArgumentParsing(unittest.TestCase):
             "/model.ckpt",
             "--precision",
             "fp16",
-            "--no-tensor-cores",
-            "--no-keep-argmax-with-wis",
+            "--reranker",
+            "off",
         ],
     )
     def test_main_performance_flags(self, mock_pipeline_cls, mock_resolve):
@@ -293,9 +293,7 @@ class TestMainArgumentParsing(unittest.TestCase):
 
         call_kwargs = mock_pipeline_cls.call_args[1]
         self.assertEqual(call_kwargs["precision"], "fp16")
-        # The on-by-default toggles are turned off with --no-*.
-        for key in ("use_tensor_cores", "keep_argmax_with_wis"):
-            self.assertIs(call_kwargs[key], False, key)
+        self.assertIs(call_kwargs["gbm_reranker_enabled"], False)  # --reranker off
 
     @patch("gene_finder.inference.pipeline.GenePredictionPipeline")
     @patch("sys.argv", ["prog", "test.fasta", "--ckpt", "/model.ckpt", "--orf-min", "100", "--orf-max", "5000"])
@@ -452,9 +450,44 @@ class TestReloadOwnConfigSnapshot(unittest.TestCase):
                     run.main([fa, "-c", snap, "--threshold", "0.7", "-o", d])
             self.assertEqual(seen["threshold"], 0.7)
             self.assertFalse(seen["length_threshold_enabled"])
-            # both regimes on the CLI is still refused
+            # a config that asks for both regimes at once is still refused
+            both = os.path.join(d, "both.json")
+            with open(both, "w") as f:
+                json.dump({"threshold": 0.7, "length_threshold_enabled": True}, f)
             with patch("sys.stderr"), self.assertRaises(SystemExit):
-                run.main(["x.fasta", "--ckpt", "/m.pt", "--threshold", "0.7", "--length-threshold", "-o", d])
+                run.main([fa, "-c", both, "-o", d])
+
+
+class TestRerankerOption(unittest.TestCase):
+    """--reranker auto|all|off says which contigs the coding-potential re-ranker scores."""
+
+    def resolve(self, *argv):
+        from gene_finder.inference import run
+
+        p = run.build_parser()
+        k = run.resolve_cfg_kwargs(p, p.parse_args(["g.fa", *argv]))
+        return k.get("gbm_reranker_enabled"), k.get("auto_gbm")
+
+    def test_each_value_sets_both_settings(self):
+        """Not just the one it turns off: the option must mean the same thing whatever it is given with."""
+        self.assertEqual(self.resolve("--reranker", "auto"), (True, True))
+        self.assertEqual(self.resolve("--reranker", "all"), (True, False))
+        self.assertEqual(self.resolve("--reranker", "off")[0], False)
+
+    def test_unset_leaves_the_config_alone(self):
+        self.assertEqual(self.resolve(), (None, None))
+
+    def test_it_overrides_a_config_that_turned_the_reranker_off(self):
+        with tempfile.TemporaryDirectory() as d:
+            cfg = os.path.join(d, "c.json")
+            with open(cfg, "w") as f:
+                json.dump({"gbm_reranker_enabled": False, "auto_gbm": False}, f)
+            self.assertEqual(self.resolve("-c", cfg, "--reranker", "auto"), (True, True))
+            self.assertEqual(self.resolve("-c", cfg, "--reranker", "all"), (True, False))
+
+    def test_the_last_one_wins(self):
+        self.assertEqual(self.resolve("--reranker", "all", "--reranker", "auto"), (True, True))
+        self.assertEqual(self.resolve("--reranker", "off", "--reranker", "all"), (True, False))
 
 
 class TestModelOption(unittest.TestCase):

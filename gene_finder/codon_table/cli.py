@@ -4,7 +4,7 @@
     gene-finder identify-table <fasta> --long-threshold 250 --json
 
 Reads a (optionally gzipped) FASTA file and prints the predicted NCBI
-prokaryotic translation table (11, 4, or 25) along with the long-ORF
+prokaryotic translation table (11, 4, 15 or 25) along with the long-ORF
 ratio and in-frame TGA rate that drove the decision (plus the TGA
 read-through evidence when the second stage ran).
 """
@@ -17,25 +17,21 @@ import math
 import sys
 from typing import List, Optional
 
+from gene_finder.cli_common import at_least, finish
+
 from .classifier import LONG_ORF_CODONS_DEFAULT, PROKARYOTIC_TABLES, classify_fasta
 
 
-def _positive_int(text: str) -> int:
-    v = int(text)
-    if v < 1:
-        raise argparse.ArgumentTypeError(f"must be >= 1, got {v}")
-    return v
-
-
-def _build_parser() -> argparse.ArgumentParser:
+def build_parser() -> argparse.ArgumentParser:
     p = argparse.ArgumentParser(
         prog="gene-finder identify-table",
-        description="Predict the NCBI translation table (11/4/25) for a prokaryotic genome.",
+        description="Predict the NCBI translation table (4, 11, 15 or 25) of a prokaryotic genome.",
     )
     p.add_argument("fasta", help="Path to a (.fa/.fasta/.fna[.gz]) genome assembly.")
     p.add_argument(
         "--long-threshold",
-        type=_positive_int,
+        metavar="CODONS",
+        type=at_least(1),
         default=LONG_ORF_CODONS_DEFAULT,
         help=f"Codon-length cutoff for 'long' ORFs (default: {LONG_ORF_CODONS_DEFAULT}).",
     )
@@ -44,7 +40,7 @@ def _build_parser() -> argparse.ArgumentParser:
         action="store_true",
         help="Emit a JSON record on stdout instead of human-readable text.",
     )
-    return p
+    return finish(p)
 
 
 def _json_safe(value):
@@ -56,7 +52,7 @@ def _json_safe(value):
 
 
 def main(argv: Optional[List[str]] = None) -> int:
-    parser = _build_parser()
+    parser = build_parser()
     args = parser.parse_args(argv)
     try:
         result = classify_fasta(args.fasta, long_threshold=args.long_threshold)
@@ -64,6 +60,12 @@ def main(argv: Optional[List[str]] = None) -> int:
         parser.error(f"cannot read {args.fasta}: {e.strerror or e}")
     if result.nt_scanned == 0:
         parser.error(f"no sequence in {args.fasta} (not a FASTA file?)")
+    if not result.n_long_t11_set and not result.n_long_t4_25_set:
+        print(
+            f"Note: no ORF of {result.long_threshold_codons} codons or more in {args.fasta}, so nothing tells the "
+            f"tables apart: table {result.best_table} is the default, not a finding.",
+            file=sys.stderr,
+        )
 
     payload = {
         "fasta": args.fasta,

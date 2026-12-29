@@ -40,7 +40,7 @@ version can share one deploy: point `DGF_ENGINE_ROOT` at a shared folder. `predi
 the deploy command:
 
 ```bash
-gene-finder deploy                  # the default model; deploy --model c032 for a speed preset
+gene-finder deploy                  # the default model; deploy --model c032 for a speed preset (needs a CUDA PyTorch)
 gene-finder predict genome.fasta -o results/      # Backend: C++ engine (TensorRT 10.16.1.11, model lean_cl1_edge) on <GPU>
 ```
 

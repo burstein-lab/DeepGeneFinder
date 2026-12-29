@@ -101,7 +101,8 @@ threshold of its length bin. The bins in use are the checkpoint's own: `predict`
 Two sets are stored: `length_threshold_bins` for calls the re-ranker did not touch and `length_threshold_bins_gbm`
 for re-ranked calls (contigs >= 100 kb).
 
-A single scalar threshold replaces the bins: Python `--threshold F` (an error together with `--length-threshold`);
+A single scalar threshold replaces the bins: Python `--threshold F` (an error together with a config that turns
+the length bins on);
 `dgf_infer -t F`, which implies `--no-length-threshold` and is an error together with `--length-threshold`.
 
 ### When to turn it off
@@ -152,7 +153,7 @@ from long ORFs the table is all zero and the feature goes silent (the flat-table
 ### Training and tuning data
 
 `gene-finder tune-reranker --ckpt outputs/my_model.pt` does both stages per checkpoint, taking genomes from the
-tail of `--tune-dir` (default `$DGF_TUNE_DIR`): the GBM fit on `--n-gbm 50` genomes, then the length-threshold
+tail of `--tune-dir` (default `$DGF_TUNE_DIR`): the GBM fit on `--n-reranker 50` genomes, then the length-threshold
 tuning of both threshold sets on the last `--n-tune 32`. Which genomes these are, and their overlap with the
 network's training genomes: [Reproduce](Reproduce.md#roles-in-train_684tsv).
 
@@ -164,6 +165,6 @@ train/serve calibration mismatch, not evaluation leakage. F1 with and without th
 
 On fragmented genomes the re-ranker lowers F1 at mid contig lengths (about 2-20 kb), because such a fragment has
 enough long ORFs to clear the flat-table guard but too few to estimate 4096 bins reliably. On 1 kb fragments the guard
-keeps it silent, and at >= 100 kb it is neutral to positive. This is why the re-ranker is **adaptive**: by default both backends run it only on contigs >= 100 kb (`--auto-gbm-min-len` in
-`predict`), so fragmented metagenomic input keeps the network score with no flag. `gene-finder predict --no-gbm` /
+keeps it silent, and at >= 100 kb it is neutral to positive. This is why the re-ranker is **adaptive**: by default both backends run it only on contigs >= 100 kb (`--reranker-min-len` in
+`predict`), so fragmented metagenomic input keeps the network score with no flag. `gene-finder predict --reranker off` /
 `dgf_infer --no-gbm` turn it off on every contig and fall back to the base (no-GBM) length thresholds.

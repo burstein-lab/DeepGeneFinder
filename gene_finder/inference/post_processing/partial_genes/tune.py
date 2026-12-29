@@ -45,6 +45,7 @@ from typing import Collection, Dict, List, Optional, Sequence, Tuple
 
 import numpy as np
 
+from gene_finder.cli_common import add_model_or_ckpt, device_name, finish, removed_option, resolved_ckpt
 from gene_finder.codon_table.classifier import start_set_for, stop_set_for
 from gene_finder.data import partial_fragments as PF
 from gene_finder.data.ground_truth import read_gff_genes
@@ -825,27 +826,35 @@ def compare_bundles(a_path: str, b_path: str) -> Dict:
 def build_parser() -> argparse.ArgumentParser:
     ap = argparse.ArgumentParser(
         prog="gene-finder tune-partial",
-        description=__doc__.split("\n\n")[0],
-        formatter_class=argparse.RawDescriptionHelpFormatter,
+        description="Build the partial-gene assets of a checkpoint: the files predict reads to call genes cut by a "
+        "contig end.",
     )
-    ap.add_argument("--ckpt", required=True, help="checkpoint whose raw scores the bundle is fitted to")
+    add_model_or_ckpt(ap, required=True, ckpt_help="The checkpoint whose raw scores the bundle is fitted to.")
     ap.add_argument("--train-dir", required=True, help="training-genome dir (*.fasta + *.gff RefSeq CDS)")
     ap.add_argument(
-        "--out-dir",
-        help="asset dir for v3_bundle.json + v3_hexamer.bin + verify_trees.json "
+        "-o",
+        "--output-dir",
+        dest="out_dir",
+        metavar="DIR",
+        help="directory the assets are written into, v3_bundle.json + v3_hexamer.bin + verify_trees.json "
         "(default: <ckpt stem>.partial/ next to the checkpoint, where predict / deploy "
         "look for it)",
     )
+    removed_option(ap, "--out-dir", instead="-o/--output-dir")
     ap.add_argument("--work-dir", help="raw-score caches, fit report, traces (default: outputs/tune_partial/<stem>)")
     sel = ap.add_argument_group("tuning genomes")
-    sel.add_argument("--tune-genomes", nargs="+", help="explicit genome names (or one file with one name per line)")
+    sel.add_argument(
+        "--tune-genomes", metavar="NAME", nargs="+", help="explicit genome names (or one file with one name per line)"
+    )
     sel.add_argument(
         "--alphabetical-last",
         action="store_true",
         help="the alphabetically last --n-tune genomes",
     )
-    sel.add_argument("--n-tune", type=int, default=N_TUNE_GENOMES)
-    sel.add_argument("--seed", type=int, default=0, help="seed of the default genus-spread pick")
+    sel.add_argument(
+        "--n-tune", type=int, default=N_TUNE_GENOMES, help="genomes the partial-gene parameters are tuned on"
+    )
+    sel.add_argument("--seed", type=int, default=0, help="seed of the default genus-spread pick (default: %(default)s)")
     sel.add_argument(
         "--n-train-genomes",
         type=int,
@@ -855,47 +864,74 @@ def build_parser() -> argparse.ArgumentParser:
     )
     sel.add_argument(
         "--training-list",
+        metavar="PATH",
         help="file of the network's training genome names (one per line), instead of --n-train-genomes",
     )
     sel.add_argument("--exclude-dir", nargs="*", help="dirs of genomes (e.g. eval sets) whose genera may not tune")
     hx = ap.add_argument_group("hexamer table")
-    hx.add_argument("--hexamer-table", help="reuse an existing v3_hexamer.bin (model-independent)")
-    hx.add_argument("--hexamer-genomes", type=int, default=N_HEXAMER_GENOMES)
-    hx.add_argument("--hexamer-source", help="free-text provenance for the bundle's hexamer_source")
+    hx.add_argument("--hexamer-table", metavar="PATH", help="reuse an existing v3_hexamer.bin (model-independent)")
+    hx.add_argument(
+        "--hexamer-genomes",
+        type=int,
+        default=N_HEXAMER_GENOMES,
+        help="genomes the hexamer coding table is counted from",
+    )
+    hx.add_argument("--hexamer-source", metavar="TEXT", help="free-text provenance for the bundle's hexamer_source")
     sc = ap.add_argument_group("scoring")
-    sc.add_argument("--thresholds", help="length-threshold sidecar (default <ckpt stem>.thresholds.json)")
+    sc.add_argument("--thresholds", help="length-threshold sidecar (default: <ckpt stem>.thresholds.json)")
     sc.add_argument(
         "--rescore",
         action="store_true",
         help="ignore raw_tune_<L>.pkl caches in --work-dir (a cache is also rescored when its fragments, checkpoint, "
         "precision, genetic code or packing differ)",
     )
-    sc.add_argument("--device", default="cuda")
+    sc.add_argument("--device", type=device_name, default="cuda", help="torch device the fragments are scored on")
     sc.add_argument(
         "--precision",
         default="fp16",
         choices=["bf16", "fp16", "fp32"],
-        help="autocast precision of the raw scores (default fp16, as inference)",
+        help="autocast precision of the raw scores (default: fp16, as inference)",
     )
-    sc.add_argument("--pack-bp", type=int, default=400_000)
+    sc.add_argument(
+        "--pack-bp", type=int, default=400_000, help="bases packed into one scoring batch when fragments are scored"
+    )
     sc.add_argument("--genetic-code", type=int, default=11, help="NCBI table of the tuning genomes")
     tn = ap.add_argument_group("tuning")
-    tn.add_argument("--lock-min-len", type=int, default=LOCK_MIN_LEN)
-    tn.add_argument("--stage-a-dc", type=float, default=STAGE_A_DC)
-    tn.add_argument("--stage-a-tp3", type=float, default=STAGE_A_TP3)
+    tn.add_argument(
+        "--lock-min-len",
+        type=int,
+        default=LOCK_MIN_LEN,
+        help="contigs at least this long keep the complete-gene behaviour unchanged",
+    )
+    tn.add_argument(
+        "--stage-a-dc", type=float, default=STAGE_A_DC, help="starting value of the dc parameter in the stage-A search"
+    )
+    tn.add_argument(
+        "--stage-a-tp3",
+        type=float,
+        default=STAGE_A_TP3,
+        help="starting value of the raw-score tp3 parameter in the stage-A search",
+    )
     tn.add_argument("--workers", type=int, default=8, help="processes for hexamer counting / features / tuning")
     tn.add_argument("--threads", type=int, default=4, help="OpenMP threads per GBM fit (0 = all cores)")
     md = ap.add_argument_group("metadata")
-    md.add_argument("--base-model", help="bundle base_model (default: checkpoint stem)")
-    md.add_argument("--checkpoint-label", help="bundle checkpoint field (default: absolute ckpt path)")
-    md.add_argument("--engine-sidecar", default=None)
+    md.add_argument("--base-model", metavar="NAME", help="bundle base_model (default: checkpoint stem)")
+    md.add_argument("--checkpoint-label", metavar="TEXT", help="bundle checkpoint field (default: absolute ckpt path)")
+    md.add_argument(
+        "--engine-sidecar",
+        default=None,
+        help="engine sidecar recorded in the bundle, so a run can tell which engine it was fitted beside",
+    )
     ap.add_argument("--save-sklearn", action="store_true", help="also pickle the sklearn models (debugging)")
-    ap.add_argument("--compare-to", help="after export, compare the bundle to this one (reproduction check)")
-    return ap
+    ap.add_argument(
+        "--compare-to", metavar="PATH", help="after export, compare the bundle to this one (reproduction check)"
+    )
+    return finish(ap)
 
 
 def main(argv=None):
     args = build_parser().parse_args(argv)
+    args.ckpt = resolved_ckpt(args, getattr(args, "ckpt", None))  # --model NAME names a shipped checkpoint
     configure_logging()
     rep = run(args)
     if args.compare_to:

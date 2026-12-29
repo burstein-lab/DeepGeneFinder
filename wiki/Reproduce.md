@@ -81,7 +81,7 @@ The tools take the genomes of the training directory in sorted file-name order (
 | role | genomes | used by |
 |---|---|---|
 | `train` | first 668 (index 0-667) | `build-halo-cache --n-genomes 668`: the network's training data |
-| `gbm` | 50 (index 602-651) | `tune-reranker --n-gbm 50`: re-ranker training (the 50 before the tune set) |
+| `gbm` | 50 (index 602-651) | `tune-reranker --n-reranker 50`: re-ranker training (the 50 before the tune set) |
 | `tune` | last 32 (index 652-683) | `benchmark-genome` / `tune-reranker --n-tune 32`: length-threshold tuning |
 | `partial_tune` | last 16 (index 668-683) | `tune-partial --alphabetical-last`: partial-gene assets |
 
@@ -105,7 +105,7 @@ directory as a flag):
 | `DGF_EVAL_DIR` | `$DGF_WORK_DIR/ncbi_eval_v3` | `benchmark-genome --eval-dir`, `train-two-phase --eval-dir`, `deploy` (the 98 development genomes, `{name}.fasta` + `{name}.gff`) |
 | `DGF_TUNE_DIR` | `$DGF_WORK_DIR/ncbi_train_v3` | threshold and re-ranker tuning: `benchmark-genome` / `tune-reranker` / `train-two-phase` `--tune-dir` |
 | `DGF_TRAIN_DIR` | `$DGF_TUNE_DIR` | `build-halo-cache --train-dir` |
-| `DGF_ENGINE_ROOT` | `<repo>/outputs/rt_engines` in a clone, else `~/.local/share/deepgenefinder/engines` | where `deploy` installs engines (`--out-root`) and where `regression` looks for them |
+| `DGF_ENGINE_ROOT` | `<repo>/outputs/rt_engines` in a clone, else `~/.local/share/deepgenefinder/engines` | where `deploy` installs engines (`-o`) and where `regression` looks for them |
 
 The regression suite and the opt-in tests (`DGF_REALDATA`, `DGF_NETWORK`, `DGF_REGRESSION`) have their own
 variables: [Code and tests](Code-and-Tests.md#tests).
@@ -135,7 +135,7 @@ The first two give the same F1. Without `--rerank`, the C++ run turns the re-ran
 matches the Python run without it at the shipped thresholds (`--load-thresholds`).
 
 Protocol: score every candidate ORF with the same scoring core that `predict` uses, keep the best start per stop,
-resolve overlaps with WIS (`--overlap-budget`, default 60 bp), apply length-conditional thresholds tuned on the last
+resolve overlaps with WIS (`wis_overlap_budget`, default 60 bp), apply length-conditional thresholds tuned on the last
 `--n-tune` (default 32) genomes of `--tune-dir` (or loaded with `--load-thresholds`), and count exact matches
 (start, stop, strand) against the RefSeq CDS of the same contig. Contigs shorter than 20 kb are not scored, but
 their reference genes stay in the ground truth (false negatives for every tool). Micro F1 pools all genes; macro F1
@@ -151,8 +151,8 @@ error (exit 2). All flags: [CLI reference](CLI-Reference.md#benchmark-genome).
 ### Tables 4 / 25
 
 ```bash
-gene-finder benchmark-altcode --dir data/full_table/test/t4  --table 4  --default-bins --precision bf16 --out outputs/t4.json
-gene-finder benchmark-altcode --dir data/full_table/test/t25 --table 25 --default-bins --precision bf16 --out outputs/t25.json
+gene-finder benchmark-altcode --dir data/full_table/test/t4  --table 4  --default-bins --precision bf16 -o outputs/t4.json
+gene-finder benchmark-altcode --dir data/full_table/test/t25 --table 25 --default-bins --precision bf16 -o outputs/t25.json
 ```
 
 Micro F1 with the shipped default length bins, bf16. The expected

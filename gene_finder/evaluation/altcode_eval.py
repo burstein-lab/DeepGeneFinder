@@ -25,7 +25,7 @@ from a 2-fold split of the test genomes rather than a separate tuning set. Groun
 CLI::
 
     python -m gene_finder benchmark-altcode --dir genomes/t4 --table 4 \
-        --ckpt models/genemodel/lean_cl1_edge.pt --out t4.json [--rows-cache t4_rows.pkl] [--default-bins]
+        --ckpt models/genemodel/lean_cl1_edge.pt -o t4.json [--rows-cache t4_rows.pkl] [--default-bins]
 
 Regression coverage: ``tests/evaluation/test_altcode_eval.py``.
 """
@@ -41,6 +41,7 @@ from typing import Dict, Iterable, List, Optional, Sequence, Set, Tuple
 
 import numpy as np
 
+from gene_finder.cli_common import add_model_or_ckpt, device_name, finish, output_file, removed_option, resolved_ckpt
 from gene_finder.data.ground_truth import gff_for, gff_or_warn, read_gff_genes
 from gene_finder.evaluation.genome_eval import tune_length_cond
 from gene_finder.evaluation.metrics import bio_stop, len_bin, prf
@@ -340,30 +341,36 @@ def resolve_default_bins(ckpt: str, load_thresholds: Optional[str], force_defaul
     return bins
 
 
-def main(argv=None):
+def build_parser() -> argparse.ArgumentParser:
+    """The ``gene-finder benchmark-altcode`` argument parser; built here so the CLI conventions can be tested."""
     ap = argparse.ArgumentParser(
         description="Alternative-genetic-code (NCBI table 4/25) exact-match benchmark of a checkpoint vs RefSeq GFF, "
         "with Prodigal single mode (matching table) as the reference."
     )
     ap.add_argument("--dir", required=True, help="directory of {acc}.fna + {acc}.gff (one genome per pair)")
     ap.add_argument("--table", type=int, required=True, choices=list(ALT_TABLES), help="NCBI translation table")
-    ap.add_argument("--ckpt", default=default_paths.DEFAULT_CKPT, help="GeneModel checkpoint (.pt)")
-    ap.add_argument("--out", required=True, help="output JSON (summary + per-genome)")
+    add_model_or_ckpt(ap, ckpt_default=default_paths.DEFAULT_CKPT)
+    ap.add_argument(
+        "-o", "--output", dest="out", metavar="PATH", required=True, help="output JSON (summary + per-genome)"
+    )
+    removed_option(ap, "--out", instead="-o/--output")
     ap.add_argument(
         "--rows-cache",
         "--cache",
+        metavar="PATH",
         dest="rows_cache",
         default=None,
         help="pickle of the scored WIS rows, keyed by checkpoint / genomes / table / device / precision: loaded if it "
         "exists under the same key (skips scoring), else (re)written after scoring",
     )
-    ap.add_argument("--device", default="cuda", help="cuda or cpu (falls back to cpu without CUDA)")
+    ap.add_argument("--device", type=device_name, default="cuda", help="cuda or cpu (falls back to cpu without CUDA)")
     ap.add_argument(
         "--precision", default="fp16", choices=["fp32", "fp16", "bf16"], help="autocast dtype (as benchmark-genome)"
     )
     bins_src = ap.add_mutually_exclusive_group()
     bins_src.add_argument(
         "--load-thresholds",
+        metavar="PATH",
         default=None,
         help="evaluate the 'default' F1 at this thresholds sidecar's bins (default: the checkpoint's "
         "<ckpt stem>.thresholds.json when it exists, else DEFAULT_LENGTH_THRESHOLD_BINS)",
@@ -381,7 +388,14 @@ def main(argv=None):
         help="cross-tune the length bins with survivors keyed by (genome, contig), as benchmark-genome does. Default: "
         "keyed by genome only; changes only the *_f1_tuned numbers on multi-contig genomes",
     )
+    return finish(ap)
+
+
+def main(argv=None):
+    ap = build_parser()
     args = ap.parse_args(argv)
+    args.ckpt = resolved_ckpt(args, args.ckpt)
+    output_file(args.out)
 
     def log(msg):
         print(msg, file=sys.stderr, flush=True)

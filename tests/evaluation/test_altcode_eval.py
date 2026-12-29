@@ -245,7 +245,7 @@ class TestDefaultBins(unittest.TestCase):
     def test_cli_flags(self):
         with self.assertRaises(SystemExit):  # --load-thresholds and --default-bins are exclusive
             with open(os.devnull, "w") as dn, unittest.mock.patch("sys.stderr", dn):
-                A.main(["--dir", ".", "--table", "4", "--out", "x", "--load-thresholds", "y", "--default-bins"])
+                A.main(["--dir", ".", "--table", "4", "-o", "x", "--load-thresholds", "y", "--default-bins"])
 
 
 class TestRowsCache(unittest.TestCase):
@@ -262,7 +262,7 @@ class TestRowsCache(unittest.TestCase):
             seen.append(per["g"]["rows"][0])
             raise SystemExit(0)  # stop before the summary print
 
-        argv = ["--dir", d, "--table", "4", "--ckpt", os.path.join(d, ckpt), "--out", os.path.join(d, "o.json")]
+        argv = ["--dir", d, "--table", "4", "--ckpt", os.path.join(d, ckpt), "-o", os.path.join(d, "o.json")]
         argv += ["--rows-cache", os.path.join(d, "rows.pkl"), "--precision", precision, "--device", "cpu"]
         with (
             unittest.mock.patch.object(A, "score_genomes", fake_score),

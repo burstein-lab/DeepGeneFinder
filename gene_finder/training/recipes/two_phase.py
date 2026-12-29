@@ -16,7 +16,7 @@ a fraction of training rows is cut as if the contig began just upstream of the s
 inference sees a real contig 5' edge (``gene_finder.training.augment.edge_truncation``). Train mode only - the
 saved state_dict / model config are unchanged; ``edge_p`` is recorded under ``config.training``.
 
-CLI:  python -m gene_finder train-two-phase --edge-p 0.15 --out outputs/my_model.pt
+CLI:  python -m gene_finder train-two-phase --edge-p 0.15 -o outputs/my_model.pt
 """
 
 from __future__ import annotations
@@ -30,6 +30,7 @@ import numpy as np
 import torch
 import yaml
 
+from gene_finder.cli_common import device_name, finish, output_file, removed_option
 from gene_finder.data.build_halo_cache import DEFAULT_HEAD, DEFAULT_UP
 from gene_finder.evaluation import genome_eval, protocol
 from gene_finder.model import GeneModel
@@ -96,7 +97,7 @@ def _check_cache_halo(d, path, up_cols, model):
 
 def _cache_device(arrays, dev, margin_gb=7.0):
     """Cache device: the GPU when the arrays fit in free VRAM minus ``margin_gb`` (kept for the model, optimizer
-    and the activations of a default ``--batch`` 2048 step), else the CPU (cache in RAM, batches copied per step).
+    and the activations of a default ``--batch-size`` 2048 step), else the CPU (cache in RAM, batches copied per step).
     Training is compute-bound, so the CPU fallback costs no speed; it only avoids an OOM."""
     if dev.type != "cuda":
         return torch.device("cpu")
@@ -287,7 +288,18 @@ def _epoch_eval(m, dev, ema, args):
     return row, curve, ema_sd, gf
 
 
+def _check_caches(args) -> None:
+    """Both caches must exist before the first epoch: phase 2 reads its own only hours in."""
+    caches = [("--full-cache", args.full_cache), ("--group-cache", args.group_cache)]
+    if args.det_ckpt and os.path.exists(args.det_ckpt):  # the detection phase is done, and skipped
+        caches.pop(0)
+    for flag, cache in caches:
+        if not os.path.isfile(cache):
+            raise SystemExit(f"Error: {flag} {cache}: not found (merge-halo-cache or build-halo-cache writes it)")
+
+
 def train(args, dev):
+    _check_caches(args)
     cols = None if not args.feat_cols else [int(x) for x in args.feat_cols.split(",")]
     amp = dev.type == "cuda"
     if args.seed is not None:  # seed model init + detection batch order + listwise grouping
@@ -336,11 +348,11 @@ def _detection_phase(args, dev, cols, amp, crit, epoch_metrics):
         N = len(y)
         if N == 0:
             raise SystemExit(f"[det] {args.full_cache}: no candidates")
-        # Full batches only (the last partial one is dropped each epoch); fewer candidates than --batch (e.g. a
+        # Full batches only (the last partial one is dropped each epoch); fewer candidates than --batch-size (e.g. a
         # --max-cands smoke run) train on one batch of all of them instead of running zero steps.
         det_batch = min(args.batch, N)
         if det_batch < args.batch:
-            print(f"[det] {N} candidates < --batch {args.batch}: one batch of {N} per epoch", flush=True)
+            print(f"[det] {N} candidates < --batch-size {args.batch}: one batch of {N} per epoch", flush=True)
         print(
             f"[det] cache device: {cdev} ({'GPU-resident' if cdev.type=='cuda' else 'CPU-streamed (fallback)'})",
             flush=True,
@@ -600,130 +612,184 @@ def _write_report(
     print(f"saved training report {report_path}", flush=True)
 
 
-def main(argv=None):
+def build_parser() -> argparse.ArgumentParser:
+    """The ``gene-finder train-two-phase`` argument parser; built here so the CLI conventions can be tested."""
     ap = argparse.ArgumentParser(description="Two-phase from-scratch GeneModel trainer.")
-    ap.add_argument(
+    data = ap.add_argument_group("the training data")
+    model = ap.add_argument_group("the model that is built")
+    fit = ap.add_argument_group("how it is fitted")
+    out = ap.add_argument_group("output")
+    bench = ap.add_argument_group("the benchmark at the end of the run")
+    machine = ap.add_argument_group("the machine")
+    data.add_argument(
         "--full-cache",
         default=FULL_CACHE,
         help=f"phase-1 detection .npz: the --out-det cache of merge-halo-cache (or build-halo-cache) "
-        f"(default {FULL_CACHE}, as in the documented recipe)",
+        f"(default: {FULL_CACHE}, as in the documented recipe)",
     )
-    ap.add_argument(
+    data.add_argument(
         "--group-cache",
         default=GROUP_CACHE,
         help=f"phase-2 stop-group .npz: the --out-group cache of merge-halo-cache (or build-halo-cache) "
-        f"(default {GROUP_CACHE}, as in the documented recipe)",
+        f"(default: {GROUP_CACHE}, as in the documented recipe)",
     )
-    ap.add_argument("--up", type=int, default=DEFAULT_UP)
-    ap.add_argument("--head", type=int, default=DEFAULT_HEAD)
-    ap.add_argument("--det-epochs", type=int, default=14)
-    ap.add_argument("--lw-epochs", type=int, default=6)
-    ap.add_argument("--batch", type=int, default=2048)
-    ap.add_argument("--lam", type=float, default=0.5)
-    ap.add_argument("--ema", type=float, default=0.999)
-    ap.add_argument("--feat-cols", default=None, help="comma cols into [GC1,GC2,GC3,loglen]; default all 4")
+    data.add_argument(
+        "--up", type=int, default=DEFAULT_UP, help="bases of upstream sequence per candidate; must match the cache's"
+    )
+    data.add_argument(
+        "--head", type=int, default=DEFAULT_HEAD, help="bases of the ORF head per candidate; must match the cache's"
+    )
+    fit.add_argument("--det-epochs", type=int, default=14, help="epochs of phase one, focal detection")
+    fit.add_argument("--lw-epochs", type=int, default=6, help="epochs of phase two, detection plus the listwise term")
+    fit.add_argument("--batch-size", dest="batch", type=int, default=2048, help="candidates per optimisation step")
+    removed_option(ap, "--batch", instead="--batch-size")
+    fit.add_argument(
+        "--lam",
+        type=float,
+        default=0.5,
+        help="weight of the listwise term in phase two (loss = focal + lam * listwise)",
+    )
+    fit.add_argument(
+        "--ema",
+        type=float,
+        default=0.999,
+        help="decay of the exponential moving average of the weights, which is what is evaluated and saved",
+    )
+    model.add_argument(
+        "--feat-cols", metavar="LIST", default=None, help="comma cols into [GC1,GC2,GC3,loglen]; default all 4"
+    )
     # Model shape (windows come from --up/--head and must match the cache).
-    ap.add_argument("--tower-dim", type=int, default=128, help="non-coding/coding tower width C (default 128).")
-    ap.add_argument("--coding-layers", type=int, default=1, help="start-tower conv depth (default 1).")
-    ap.add_argument(
+    model.add_argument("--tower-dim", type=int, default=128, help="non-coding/coding tower width C (default: 128).")
+    model.add_argument("--coding-layers", type=int, default=1, help="start-tower conv depth (default: 1).")
+    model.add_argument(
         "--encoder-norm",
         default="none",
         choices=["none", "layernorm", "batchnorm"],
-        help="single-pass encoder normalization (default none: no normalize kernel, a faster encoder).",
+        help="single-pass encoder normalization (default: none, no normalize kernel, a faster encoder).",
     )
-    ap.add_argument(
+    model.add_argument(
         "--coding-norm",
         default="none",
         choices=["none", "groupnorm"],
-        help="start/coding-tower normalization (default none - drops the unfusable GroupNorm).",
+        help="start/coding-tower normalization (default: none, which drops the unfusable GroupNorm).",
     )
-    ap.add_argument(
+    model.add_argument(
         "--activation",
         default="relu",
         choices=["relu", "silu"],
-        help="tower + classifier activation (default relu - fuses into conv/matmul; SiLU is a separate kernel).",
+        help="tower + classifier activation (default: relu, which fuses into conv/matmul; SiLU is a separate kernel).",
     )
-    ap.add_argument(
+    model.add_argument(
         "--pool-heads",
         type=int,
         default=8,
         help="attention-pool heads for both towers "
-        "(default 8). Fewer heads shrink the per-candidate start-pool einsum + head_proj (runtime "
+        "(default: 8). Fewer heads shrink the per-candidate start-pool einsum + head_proj (runtime "
         "lever); the fused C++ pool supports 1, 4 or 8 heads, the fused encoder paths 4 or 8.",
     )
-    ap.add_argument(
+    model.add_argument(
         "--se",
         action="store_true",
         help="add Squeeze-Excite to the coding (start) tower (off by default: slower fusion, and the C++ fused "
         "kernels need it off; the upstream tower has no SE regardless).",
     )
-    ap.add_argument(
+    model.add_argument(
         "--non-coding-dilations",
+        metavar="LIST",
         default="1,4,16",
         help="comma-separated dilations for the upstream tower (depth = count; default '1,4,16').",
     )
-    ap.add_argument("--val-genomes", type=int, default=8)
-    ap.add_argument(
+    fit.add_argument(
+        "--val-genomes",
+        type=int,
+        default=8,
+        help="genomes the F1 of each epoch is measured on, the last N of --tune-dir",
+    )
+    fit.add_argument(
         "--patience",
         type=int,
         default=8,
         help="listwise early stop: stop after this many epochs with no val-F1 improvement (<=0 disables)",
     )
-    ap.add_argument("--min-delta", type=float, default=0.0, help="min val-F1 gain to count as an improvement")
-    ap.add_argument(
+    fit.add_argument("--min-delta", type=float, default=0.0, help="min val-F1 gain to count as an improvement")
+    fit.add_argument(
         "--seed",
         type=int,
         default=None,
         help="seed model init + shuffles (default: unseeded; the stop-group order then uses seed 0)",
     )
-    ap.add_argument(
+    fit.add_argument(
         "--det-lr", type=float, default=3e-4, help="detection-phase AdamW LR (unused when --det-ckpt exists)"
     )
-    ap.add_argument(
+    fit.add_argument(
         "--lw-lr", type=float, default=1e-4, help="listwise-phase AdamW LR (--det-ckpt reruns phase 2 only)"
     )
-    ap.add_argument(
+    fit.add_argument(
         "--det-ckpt",
         default=None,
         help="post-detection checkpoint: saved after phase 1 if absent, else loaded to SKIP phase 1 "
         "(train the detector once, then sweep listwise configs cheaply on the fixed detector)",
     )
-    ap.add_argument("--max-cands", type=int, default=0, help="subsample candidates per phase (0=all; fast smoke)")
-    ap.add_argument(
+    data.add_argument("--max-cands", type=int, default=0, help="subsample candidates per phase (0=all; fast smoke)")
+    data.add_argument(
         "--edge-p",
         type=float,
         default=0.0,
         help="contig-edge truncation augmentation: fraction of training rows cut as if the contig began "
-        "d~U[0, up+halo) bp upstream of the start codon (default 0 = off; wiki/Training.md uses 0.15). "
+        "d~U[0, up+halo) bp upstream of the start codon (default: 0 = off; wiki/Training.md uses 0.15). "
         "Train mode only; requires a position-local encoder (--encoder-norm none or layernorm; batchnorm mixes "
         "positions through its batch statistics), the exactness preconditions.",
     )
-    ap.add_argument(
+    data.add_argument(
         "--edge-seed",
         type=int,
         default=None,
         help="seed a dedicated RNG for the edge cuts (default: draw from torch's global RNG, seeded by --seed)",
     )
-    ap.add_argument("--out", default="outputs/genemodel_two_phase.pt")
-    ap.add_argument("--report", default=None, help="HTML training-report path (default: <out>_report.html)")
-    ap.add_argument("--no-report", action="store_true", help="skip the HTML training report")
-    ap.add_argument("--export-graphs", action="store_true", help="also save each report figure as a separate PNG")
-    ap.add_argument(
+    out.add_argument(
+        "-o",
+        "--output",
+        dest="out",
+        metavar="PATH",
+        default="outputs/genemodel_two_phase.pt",
+        help="where the trained checkpoint is written (default: %(default)s)",
+    )
+    removed_option(ap, "--out", instead="-o/--output")
+    out.add_argument(
+        "--report-path",
+        dest="report",
+        default=None,
+        help="HTML training-report path (default: the checkpoint path with _report.html)",
+    )
+    removed_option(ap, "--report", instead="--report-path")
+    out.add_argument("--no-report", action="store_true", help="skip the HTML training report")
+    out.add_argument("--export-graphs", action="store_true", help="also save each report figure as a separate PNG")
+    bench.add_argument(
         "--eval-dir",
         default=EVAL_DIR,
-        help="held-out genomes for the end-of-run benchmark (default $DGF_EVAL_DIR, see utils.default_paths)",
+        help="held-out genomes for the end-of-run benchmark (default: $DGF_EVAL_DIR, see utils.default_paths)",
     )
-    ap.add_argument(
+    bench.add_argument(
         "--tune-dir",
         default=TUNE_DIR,
-        help="train genomes for thresholds / per-epoch validation (default $DGF_TUNE_DIR, see utils.default_paths)",
+        help="train genomes for thresholds / per-epoch validation (default: $DGF_TUNE_DIR, see utils.default_paths)",
     )
-    ap.add_argument("--n-eval", type=int, default=98)
-    ap.add_argument("--device", default="cuda")
+    bench.add_argument(
+        "--n-eval", type=int, default=98, help="genomes of --eval-dir the finished model is scored on (the first N)"
+    )
+    machine.add_argument("--device", type=device_name, default="cuda", help="torch device to train on")
+
+    return finish(ap)
+
+
+def main(argv=None):
+    ap = build_parser()
     args = ap.parse_args(argv)
+
     args.non_coding_dilations = tuple(int(x) for x in str(args.non_coding_dilations).split(","))
     if not 0.0 <= args.edge_p <= 1.0:
         ap.error(f"--edge-p must be in [0, 1], got {args.edge_p}")
+    output_file(args.out)
     if args.edge_p > 0 and args.encoder_norm == "batchnorm":
         ap.error(
             "--edge-p > 0 requires --encoder-norm none or layernorm (the truncation is exact only "
@@ -733,7 +799,6 @@ def main(argv=None):
 
     m, nfeat, epoch_metrics, best_epoch, best_vf, stopped_early, best_curve_data = train(args, dev)
 
-    os.makedirs(os.path.dirname(os.path.abspath(args.out)) or ".", exist_ok=True)
     params = _model_params(args.up, args.head, nfeat, **_model_shape(args))
     config = {"model": {"name": "GeneModel", "params": params}}
     if args.edge_p > 0:  # provenance only (inference reads config.model); without --edge-p no training block is saved

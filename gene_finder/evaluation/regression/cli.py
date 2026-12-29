@@ -20,6 +20,8 @@ import traceback
 from pathlib import Path
 from typing import Callable, List, Tuple
 
+from gene_finder.cli_common import finish, output_file, removed_option
+
 from . import checks as C
 from .core import (
     DEFAULT_BASELINES,
@@ -131,7 +133,8 @@ def _report(ctx, title, results, base_sec, prov, recording: bool = False) -> int
     return len(bad)
 
 
-def main(argv=None) -> int:
+def build_parser() -> argparse.ArgumentParser:
+    """The ``gene-finder regression`` argument parser; built here so the CLI conventions can be tested."""
     ap = argparse.ArgumentParser(
         prog="gene-finder regression",
         description="Accuracy / output-identity / runtime regression checks vs committed baselines "
@@ -144,13 +147,19 @@ def main(argv=None) -> int:
     ap.add_argument("--runtime", action="store_true", help="also run the runtime checks (power-profile keyed)")
     ap.add_argument(
         "--models",
+        metavar="LIST",
         default=None,
         help="comma list of models for the per-model checks (F1; runtime). Default: quick = lean_cl1_edge, "
         "full = the 7 shipped models, runtime = lean_cl1_edge + c016w24 + c004w16",
     )
-    ap.add_argument("--only", default=None, help="comma list of substrings: run only the checks whose name has one")
     ap.add_argument(
-        "--baselines", default=str(DEFAULT_BASELINES), help="baselines JSON (default: tests/regression/baselines.json)"
+        "--only", metavar="LIST", default=None, help="comma list of substrings: run only the checks whose name has one"
+    )
+    ap.add_argument(
+        "--baselines",
+        metavar="PATH",
+        default=str(DEFAULT_BASELINES),
+        help="baselines JSON (default: tests/regression/baselines.json)",
     )
     ap.add_argument(
         "--record",
@@ -162,12 +171,28 @@ def main(argv=None) -> int:
         "existing tolerances are kept. Use deliberately, when an intended change lands",
     )
     ap.add_argument("--work-dir", default=None, help="scratch dir (default: outputs/regression/run_<timestamp>)")
-    ap.add_argument("--out", default=None, help="write the full results (+ provenance) to this JSON")
+    ap.add_argument(
+        "-o",
+        "--output",
+        dest="out",
+        metavar="PATH",
+        default=None,
+        help="write the full results (+ provenance) to this JSON",
+    )
+    removed_option(ap, "--out", instead="-o/--output")
     ap.add_argument(
         "--runtime-reps-scale", type=float, default=1.0, help="scale the runtime reps (10 genome / 3 MEGAHIT)"
     )
     ap.add_argument("--list", action="store_true", help="list the checks of the selected tier(s) and exit")
+
+    return finish(ap)
+
+
+def main(argv=None) -> int:
+    ap = build_parser()
     a = ap.parse_args(argv)
+    if a.out:
+        output_file(a.out)
 
     tier_name = None if a.runtime_only else ("full" if a.full else "quick")
     models = [m.strip() for m in a.models.split(",")] if a.models else []
@@ -176,6 +201,8 @@ def main(argv=None) -> int:
     if only:
         p = [x for x in p if any(s in x[0] for s in only)]
     do_runtime = a.runtime or a.runtime_only
+    if not p and not do_runtime:  # running nothing would exit 0, which reads as a pass
+        ap.error(f"--only {a.only}: no check of the {tier_name} tier has it in its name (--list names them)")
     rt_models = models or RUNTIME_MODELS
 
     if a.list:

@@ -1,8 +1,10 @@
 """Tests for length-conditional thresholds + genome-wide WIS post-processing."""
 
+import json
 import os
 import subprocess
 import sys
+import tempfile
 import unittest
 
 import numpy as np
@@ -246,25 +248,33 @@ class TestCLIMutualExclusion(unittest.TestCase):
     """Both CLIs must reject ``--threshold`` and ``--length-threshold`` together."""
 
     def test_python_cli_rejects_both(self):
+        """A scalar threshold and the length bins are two regimes; a config asking for both is a usage error."""
+        with tempfile.TemporaryDirectory() as tmp:
+            cfg = os.path.join(tmp, "both.json")
+            with open(cfg, "w") as f:
+                json.dump({"threshold": 0.5, "length_threshold_enabled": True}, f)
+            result = subprocess.run(
+                [sys.executable, "-m", "gene_finder", "predict", "--ckpt", "/dev/null", "-c", cfg, "/dev/null/g.fa"],
+                cwd=REPO_ROOT,
+                capture_output=True,
+                text=True,
+                timeout=30,
+            )
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn("two regimes", result.stderr)
+
+    def test_python_cli_rejects_both_flags(self):
         result = subprocess.run(
             [
-                sys.executable,
-                "-m",
-                "gene_finder",
-                "predict",
-                "--ckpt",
-                "/dev/null",
-                "--threshold",
-                "0.5",
-                "--length-threshold",
-                "/dev/null/genome.fa",
+                *(sys.executable, "-m", "gene_finder", "predict", "--ckpt", "/dev/null"),
+                *("--threshold", "0.5", "--length-threshold", "/dev/null/g.fa"),
             ],
             cwd=REPO_ROOT,
             capture_output=True,
             text=True,
             timeout=30,
         )
-        self.assertNotEqual(result.returncode, 0)
+        self.assertEqual(result.returncode, 2)
         self.assertIn("--length-threshold", result.stderr)
 
     @unittest.skipUnless(os.path.exists(DGF_INFER_BIN), "dgf_infer not built")

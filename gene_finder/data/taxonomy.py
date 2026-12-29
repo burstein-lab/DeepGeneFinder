@@ -22,6 +22,7 @@ from Bio import Entrez, SeqIO
 from Bio.Data import CodonTable
 from tqdm import tqdm
 
+from gene_finder.cli_common import finish, output_file, removed_option
 from gene_finder.preprocess.fasta import GENOME_FASTA_EXTS
 
 # --- Configuration ---
@@ -371,11 +372,8 @@ def process_fasta_files(input_dir: str, cache: TaxonomyCache, use_ncbi: bool = T
             logger.error(f"Failed to process file {filepath}: {e}")
 
 
-def main():
-    """Main function to run the taxonomy cache builder from the command line."""
-    from gene_finder.utils.runtime import configure_logging
-
-    configure_logging()
+def build_parser() -> argparse.ArgumentParser:
+    """The ``gene-finder taxonomy`` argument parser; built here so the CLI conventions can be tested."""
     parser = argparse.ArgumentParser(description="Build a local JSON cache of taxonomy information from FASTA files.")
     parser.add_argument(
         "--input-dir",
@@ -384,15 +382,29 @@ def main():
         help="Directory containing FASTA files to process.",
     )
     parser.add_argument(
-        "--output-path",
+        "-o",
+        "--output",
+        dest="output_path",
+        metavar="PATH",
         type=str,
         required=True,
         help="Path to save the output JSON cache file.",
     )
+    removed_option(parser, "--output-path", instead="-o/--output")
+
+    return finish(parser)
+
+
+def main():
+    """Main function to run the taxonomy cache builder from the command line."""
+    from gene_finder.utils.runtime import configure_logging
+
+    configure_logging()
+    parser = build_parser()
     args = parser.parse_args()
 
     # Initialize and manage the cache
-    taxonomy_cache = TaxonomyCache(args.output_path)
+    taxonomy_cache = TaxonomyCache(output_file(args.output_path))
     process_fasta_files(args.input_dir, taxonomy_cache)
 
     # Final save

@@ -46,6 +46,7 @@ import sys
 import threading
 import time
 
+from gene_finder.cli_common import add_model_or_ckpt, checkpoint, finish, removed_option
 from gene_finder.utils import default_paths
 from gene_finder.utils.hashing import sha256_file
 
@@ -300,7 +301,7 @@ def _version_key(path):
 
 
 def default_out_root():
-    """``gene-finder deploy --out-root`` default: :func:`default_paths.default_engine_root` (``$DGF_ENGINE_ROOT``,
+    """``gene-finder deploy -o`` default: :func:`default_paths.default_engine_root` (``$DGF_ENGINE_ROOT``,
     else ``<repo>/outputs/rt_engines`` in a checkout, else the per-user folder of a pip install)."""
     return default_paths.default_engine_root()
 
@@ -440,7 +441,7 @@ def _list_fastas(genome_dir):
 def _calibration_set(genome_dir, n):
     """``n`` size-stratified FASTAs of ``genome_dir`` (smallest .. largest by file size; ``n == 1``: the median)."""
     if n < 1:
-        raise ValueError("--calib-n must be >= 1")
+        raise ValueError("--n-calib must be >= 1")
     fs = sorted(_list_fastas(genome_dir), key=os.path.getsize)
     if not fs:
         raise FileNotFoundError(
@@ -465,7 +466,7 @@ def synthetic_calibration_set(out_dir, n, seed=0):
     import numpy as np
 
     if n < 1:
-        raise ValueError("--calib-n must be >= 1")
+        raise ValueError("--n-calib must be >= 1")
     os.makedirs(out_dir, exist_ok=True)
     paths = []
     for i in range(n):
@@ -557,70 +558,121 @@ def _load_exporter():
     return importlib.import_module(EXPORTER_MODULE)
 
 
+def _gpu_index(value: str) -> int:
+    """``--device`` here is one GPU, not a torch device: cuda:0 and 0 both mean the same card."""
+    text = str(value).strip().lower()
+    text = text[5:] if text.startswith("cuda:") else ("0" if text == "cuda" else text)
+    if not text.isdigit():
+        raise argparse.ArgumentTypeError(f"not a GPU: {value} (an engine is built on a GPU; use 0, or cuda:0)")
+    return int(text)
+
+
 def build_parser() -> argparse.ArgumentParser:
     """The ``gene-finder deploy`` argument parser."""
-    ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    which_model = ap.add_mutually_exclusive_group()
-    which_model.add_argument(
-        "--model",
-        metavar="NAME",
-        default=None,
-        help=f"a shipped model by name: {default_paths.DEFAULT_MODEL} (the default) or a speed preset, "
-        f"{', '.join(default_paths.PRESETS)} (also as {default_paths.DEFAULT_MODEL}_fast_<preset>)",
+    ap = argparse.ArgumentParser(
+        prog="gene-finder deploy",
+        description=(
+            "Build, time and verify the C++/TensorRT engines of a checkpoint for this\n"
+            "GPU.\n\n"
+            "An engine is specific to a GPU model and a TensorRT version, and the fastest\n"
+            "tile, batch and pipeline count depend on the GPU, so this is run once per\n"
+            "(GPU, checkpoint). It builds the candidate engines, times them on a\n"
+            "calibration set, checks the winner against the PyTorch model, and writes it\n"
+            "with its sidecars where predict looks for them. Partial-gene assets beside\n"
+            "the checkpoint are validated, copied and timed as well.\n\n"
+            "The whole procedure, and what each file is: wiki/Cpp-Engine.md."
+        ),
+        epilog=(
+            "examples:\n"
+            "  gene-finder deploy                        the default model, once per GPU\n"
+            "  gene-finder deploy --model c032           a speed preset\n"
+            "  gene-finder deploy --genomes my_genomes/  timed on your own genomes\n"
+            "  gene-finder predict genome.fasta          then runs on the deployed engine"
+        ),
+        formatter_class=argparse.RawDescriptionHelpFormatter,
     )
-    which_model.add_argument(
-        "--ckpt",
-        default=default_paths.DEFAULT_CKPT,
-        help="single-pass GeneModel checkpoint (.pt); default: the bundled default model (lean_cl1_edge)",
+    add_model_or_ckpt(ap, ckpt_default=default_paths.DEFAULT_CKPT, ckpt_help="The checkpoint to build engines "
+                      "for: a single-pass GeneModel .pt. Default: the bundled model.")  # fmt: skip
+    ap.add_argument(
+        "-o",
+        "--output-dir",
+        dest="out_root",
+        metavar="DIR",
+        default=default_out_root(),
+        help="Directory the engines and their sidecars are written into. Default: $DGF_ENGINE_ROOT, else outputs/"
+        "rt_engines in a clone, else ~/.local/share/deepgenefinder/engines.",
     )
-    ap.add_argument("--out-root", default=default_out_root())
+    removed_option(ap, "--out-root", instead="-o/--output-dir")
     ap.add_argument(
         "--genomes",
         default=None,
-        help="directory of genome FASTAs (.fasta/.fa/.fna/.fas/.fsa, optionally .gz) used to time the engines and "
-        "for the fidelity checks; --validate also needs a {name}.gff per genome. Default: $DGF_EVAL_DIR when it "
-        "holds genomes, else a synthetic random-sequence set (timing only; refused by --validate)",
+        help="Directory of genome FASTAs (.fasta/.fa/.fna/.fas/.fsa, optionally .gz) the engines are timed and "
+        "checked on; --validate also needs a {name}.gff per genome. Default: $DGF_EVAL_DIR when it holds genomes, "
+        "else a synthetic random-sequence set (timing only; refused by --validate).",
     )
-    ap.add_argument("--calib-n", type=int, default=12, help="genomes (size-stratified) used for timing")
-    ap.add_argument("--tiles", default="32768,65536,131072,262144")
-    ap.add_argument("--batches", default="2048,4096,8192")
-    ap.add_argument("--max-pipelines", type=int, default=8)
-    ap.add_argument("--reps", type=int, default=3)
-    ap.add_argument("--min-gain", type=float, default=0.02, help="stop adding pipelines below this gain")
-    ap.add_argument("--precision", default="fp16", choices=["fp16", "bf16", "fp32"])
+    ap.add_argument(
+        "--n-calib", dest="calib_n", type=int, default=12, help="Genomes (size-stratified) used for timing."
+    )
+    removed_option(ap, "--calib-n", instead="--n-calib")
+    ap.add_argument(
+        "--tiles",
+        metavar="LIST",
+        default="32768,65536,131072,262144",
+        help="Tile sizes (bp per chunk) tried when the engines are timed, comma-separated.",
+    )
+    ap.add_argument(
+        "--batches",
+        metavar="LIST",
+        default="2048,4096,8192",
+        help="Batch sizes tried when the engines are timed, comma-separated.",
+    )
+    ap.add_argument(
+        "--max-pipelines", type=int, default=8, help="Upper bound on the concurrent pipelines the tuner may choose."
+    )
+    ap.add_argument("--reps", type=int, default=3, help="Timing repeats per (tile, batch) pair; the median is kept.")
+    ap.add_argument("--min-gain", type=float, default=0.02, help="Stop adding pipelines below this gain.")
+    ap.add_argument(
+        "--precision", default="fp16", choices=["fp16", "bf16", "fp32"], help="Engine precision to build and time."
+    )
     ap.add_argument(
         "--timing-iterations",
         type=int,
         default=1,
-        help="times TensorRT times each candidate kernel while building (default: 1, TensorRT's default). "
-        "8 gives steadier, often faster engines at a longer deploy; outputs unchanged",
+        help="Times TensorRT times each candidate kernel while building (default: 1, TensorRT's own). "
+        "8 gives steadier, often faster engines at a longer deploy; the outputs are unchanged.",
     )
     ap.add_argument(
         "--device",
-        type=int,
+        type=_gpu_index,
         default=None,
-        help="CUDA device (physical index, as nvidia-smi numbers them); default: the first GPU CUDA_VISIBLE_DEVICES "
-        "lists, else 0",
+        help="Which GPU to build for, spelled as elsewhere (cuda:0) or as a bare index; they are numbered as "
+        "nvidia-smi numbers them. Default: the first GPU CUDA_VISIBLE_DEVICES lists, else 0.",
     )
-    ap.add_argument("--dgf-infer", default=DEFAULT_DGF_INFER)
+    ap.add_argument(
+        "--dgf-infer",
+        default=DEFAULT_DGF_INFER,
+        help="The dgf_infer binary to tune and verify (default: the installed one).",
+    )
     ap.add_argument(
         "--validate",
         action="store_true",
-        help="run benchmark-genome --cpp-sidecar on --genomes ({name}.fasta + {name}.gff pairs)",
+        help="Run benchmark-genome --cpp-sidecar on --genomes ({name}.fasta + {name}.gff pairs).",
     )
-    ap.add_argument("--keep-candidates", action="store_true", help="keep every built engine (default: winner)")
+    ap.add_argument(
+        "--keep-candidates", action="store_true", help="Keep every built engine (default: the winner only)."
+    )
     ap.add_argument(
         "--partial-assets",
         default=None,
-        help="partial-gene assets dir (v3_bundle.json + v3_hexamer.bin) to deploy with the engine "
-        "(default: <ckpt-stem>.partial/ next to the checkpoint when present; 'none' to skip)",
+        help="Partial-gene assets dir (v3_bundle.json + v3_hexamer.bin) to deploy with the engine. Default: "
+        "<ckpt-stem>.partial/ next to the checkpoint when present; 'none' to skip.",
     )
     ap.add_argument(
         "--no-partial-overhead",
         action="store_true",
-        help="skip timing the tuned config with --partial-genes (sidecar tuned.partial_genes_overhead)",
+        help="Skip timing the tuned config with --partial-genes (sidecar tuned.partial_genes_overhead).",
     )
-    return ap
+    return finish(ap)
 
 
 def _build_fusion_engines(ckpt, build, tile, batches, precision, env):
@@ -725,7 +777,9 @@ def main(argv=None):
         except (ValueError, FileNotFoundError) as e:
             sys.exit(f"--model: {e}")
 
-    ckpt = os.path.abspath(a.ckpt)
+    if a.timing_iterations < 1:
+        raise SystemExit("Error: --timing-iterations must be >= 1")
+    ckpt = os.path.abspath(checkpoint(a.ckpt))
     stem = os.path.splitext(os.path.basename(ckpt))[0]
     thr = os.path.splitext(ckpt)[0] + ".thresholds.json"
     if not os.path.exists(thr):
@@ -735,8 +789,6 @@ def main(argv=None):
             f'Error: dgf_infer not found: {a.dgf_infer} (the C++ engine: pip install "deepgenefinder[cuda13]", or [cuda12]; '
             "from a clone, build gene_finder_cpp or pass --dgf-infer)"
         )
-    if a.timing_iterations < 1:
-        raise SystemExit("Error: --timing-iterations must be >= 1")
     partial = find_partial_assets(ckpt, a.partial_assets)  # validated up front: fail before the long build
     device = str(a.device) if a.device is not None else _smi_id(0)
     if device is None:
@@ -747,7 +799,19 @@ def main(argv=None):
     # every dgf_infer run here is a measurement (wall time, peak VRAM, fidelity): keep the GPU context release
     # inside the process so the next run starts on a fully freed device
     os.environ["DGF_DEFERRED_TEARDOWN"] = "0"
-    info = gpu_info(0)  # the one GPU CUDA_VISIBLE_DEVICES now shows
+    try:
+        info = gpu_info(0)  # the one GPU CUDA_VISIBLE_DEVICES now shows
+    except ImportError as e:
+        sys.exit(f"Error: deploy builds TensorRT engines and cannot import tensorrt ({e}): see `gene-finder check-gpu`")
+    except (OSError, RuntimeError) as e:  # no nvidia-smi, or it does not know the device
+        sys.exit(f"Error: --device {device}: cannot read the GPU with nvidia-smi ({e})")
+    import torch  # the engines are exported from the PyTorch model, and checked against it on the GPU
+
+    if not torch.cuda.is_available():
+        sys.exit(
+            f"Error: this PyTorch has no CUDA (torch {torch.__version__}), which deploy needs to check the engines "
+            "it builds against the model: install a CUDA build, and see `gene-finder check-gpu`"
+        )
     out = os.path.join(a.out_root, info["key"], stem)
     build = os.path.join(out, "build")
     os.environ["DGF_TRT_TIMING_ITERATIONS"] = str(a.timing_iterations)  # in-process builds and exporter processes

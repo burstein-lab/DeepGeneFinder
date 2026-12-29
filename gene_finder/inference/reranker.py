@@ -19,6 +19,7 @@ from typing import List, Optional
 
 import numpy as np
 
+from gene_finder.cli_common import add_model_or_ckpt, checkpoint, device_name, finish, removed_option
 from gene_finder.preprocess import coding_potential as CP
 from gene_finder.preprocess.candidate_windows import MINLEN, candidate_feats, genome_candidates
 from gene_finder.utils import default_paths
@@ -269,36 +270,54 @@ def build_parser():
 
     from gene_finder.inference.inference_config import InferenceConfig
 
-    ap = argparse.ArgumentParser(prog="gene-finder tune-reranker", description=main.__doc__)
-    ap.add_argument(
-        "--ckpt",
+    ap = argparse.ArgumentParser(
+        prog="gene-finder tune-reranker",
+        description=(
+            "Train the coding-potential re-ranker of a checkpoint and tune its length-bin thresholds, "
+            "writing the <ckpt stem>.reranker.bin and <ckpt stem>.thresholds.json sidecars that predict "
+            "loads by itself."
+        ),
+    )
+    add_model_or_ckpt(
+        ap,
         dest="checkpoints",
         nargs="+",
         required=True,
-        help="checkpoint .pt paths (globs allowed)",
+        with_model=False,
+        ckpt_help="The checkpoints to fit a re-ranker for, one or more .pt paths (globs allowed).",
     )
     ap.add_argument(
         "--tune-dir",
         default=default_paths.TUNE_DIR,
-        help="training genomes for the GBM + thresholds (default $DGF_TUNE_DIR, see utils.default_paths)",
+        help="training genomes for the GBM + thresholds (default: $DGF_TUNE_DIR, see utils.default_paths)",
     )
     ap.add_argument("--n-tune", type=int, default=32, help="genomes for threshold tuning (last N of tune-dir)")
-    ap.add_argument("--n-gbm", type=int, default=50, help="genomes for GBM training (N before the tune set)")
-    ap.add_argument("--device", default="cuda")
     ap.add_argument(
-        "--auto-gbm-min-len",
+        "--n-reranker",
+        dest="n_gbm",
+        type=int,
+        default=50,
+        help="genomes the re-ranker is trained on (the N before the tune set)",
+    )
+    removed_option(ap, "--n-gbm", instead="--n-reranker")
+    ap.add_argument("--device", type=device_name, default="cuda", help="torch device the tuning genomes are scored on")
+    ap.add_argument(
+        "--reranker-min-len",
+        dest="auto_gbm_min_len",
+        metavar="BP",
         type=int,
         default=InferenceConfig.auto_gbm_min_len,
         help="contigs shorter than this are not re-ranked when the GBM bins are tuned (match inference's value)",
     )
+    removed_option(ap, "--auto-gbm-min-len", instead="--reranker-min-len")
     ap.add_argument(
         "--n-train-genomes",
         type=int,
         default=default_paths.N_TRAIN_GENOMES,
         help="the network trained on the first N sorted genomes of --tune-dir (build-halo-cache --n-genomes "
-        "default); only recorded: gbm_tuning.overlaps_training counts the GBM / tuning genomes among them",
+        "default); only recorded: gbm_tuning.overlaps_training counts the GBM / tuning genomes among them (default: %(default)s)",
     )
-    return ap
+    return finish(ap)
 
 
 def main(argv=None):
@@ -320,7 +339,10 @@ def main(argv=None):
 
     ckpts = []
     for pat in args.checkpoints:
-        ckpts.extend(sorted(glob.glob(pat)) or [pat])
+        found = sorted(glob.glob(pat))
+        if not found and glob.has_magic(pat):
+            raise SystemExit(f"Error: --ckpt {pat}: no checkpoint matches")
+        ckpts.extend(checkpoint(p) for p in found or [pat])
     dev = torch_device(args.device)
     allg = P.genome_files(args.tune_dir)
     tune_paths, gbm_paths = allg[-args.n_tune :], allg[-(args.n_tune + args.n_gbm) : -args.n_tune]

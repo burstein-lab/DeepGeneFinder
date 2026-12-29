@@ -3,13 +3,13 @@
 For a metagenome assembly, a MAG or any input with short contigs, run the defaults, on both backends:
 
 ```bash
-gene-finder predict contigs.fasta --faa -o results/
+gene-finder predict contigs.fasta --out-format gff3,faa -o results/
 ```
 
 `predict` runs it on the C++ engine when one is deployed ([C++ engine](Cpp-Engine.md#from-gene-finder-predict)).
 
 There is no separate metagenome mode: the re-ranker runs only on contigs of at least 100 kb, so it is already off
-on short contigs. `--no-gbm` (both backends) switches it off everywhere; use it only for the no-re-ranker numbers
+on short contigs. `predict --reranker off` / `dgf_infer --no-gbm` switches it off everywhere; use it only for the no-re-ranker numbers
 or small-protein discovery ([FAQ](FAQ.md#does-it-find-small-proteins-sorfs)).
 
 For assemblies of hundreds of Mbp use the C++ engine: Python `predict` holds all candidates of one FASTA in memory

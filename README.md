@@ -67,7 +67,7 @@ Docker images, and from a git clone.
 ## Quick start
 
 ```bash
-gene-finder predict genome.fasta --out-format gff3,tsv --faa -o results/
+gene-finder predict genome.fasta --out-format gff3,tsv,faa -o results/
 ```
 
 ```text

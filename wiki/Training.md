@@ -11,7 +11,7 @@ It trains from `.npz` candidate caches built straight from genome FASTA + RefSeq
 listed by accession in [Reproduce](Reproduce.md#data), the provenance of each shipped file is in
 [Model card](Model-Card.md#provenance), and [Reproduce](Reproduce.md) puts the whole paper reproduction together.
 
-The commands below write to `cache/` and `outputs/`. Never point `--out` into `models/`: that would overwrite a
+The commands below write to `cache/` and `outputs/`. Never point `-o` into `models/`: that would overwrite a
 shipped model.
 
 ## Production recipe
@@ -80,7 +80,7 @@ The `lean_cl1_edge` command (every other flag at its default, which is the shipp
 
 ```bash
 gene-finder train-two-phase --full-cache cache/ft_up90st60_det.npz --group-cache cache/ft_up90st60_group.npz \
-    --seed 1234 --edge-p 0.15 --out outputs/my_model.pt
+    --seed 1234 --edge-p 0.15 -o outputs/my_model.pt
 ```
 
 The speed presets change `--tower-dim` / `--up` / `--head` (and c004w16 uses `--pool-heads 4`) with the cache of
@@ -89,7 +89,7 @@ the matching geometry.
 **The two phases** (`gene_finder/training/recipes/two_phase.py`):
 
 - **Phase 1, detection:** `FocalLoss(alpha=0.75, gamma=2)`, AdamW (`--det-lr`, default 3e-4), cosine over
-  `--det-epochs` (default 14), weight EMA (`--ema`, default 0.999), batch `--batch` (default 2048) on the
+  `--det-epochs` (default 14), weight EMA (`--ema`, default 0.999), batch `--batch-size` (default 2048) on the
   detection cache. The EMA weights are carried forward. `--det-ckpt PATH` saves the post-detection model (or loads
   it and skips phase 1), so several listwise settings can be swept on one detector.
 - **Phase 2, listwise fine-tune:** focal loss + `--lam` (default 0.5) x the stop-group listwise loss
@@ -98,9 +98,9 @@ the matching geometry.
   After every epoch the model is scored with the genome-level exact-match F1 on the last `--val-genomes` (default 8)
   genomes of `--tune-dir`, with thresholds tuned on the `--val-genomes` genomes before them; the best epoch's EMA
   weights are kept, and `--patience` (default 8; <= 0 = off) / `--min-delta` stop early.
-- At the end the checkpoint is saved to `--out` (default `outputs/genemodel_two_phase.pt`) and benchmarked on
+- At the end the checkpoint is saved to `-o` (default `outputs/genemodel_two_phase.pt`) and benchmarked on
   `--n-eval` (default 98) genomes of `--eval-dir` (default `$DGF_EVAL_DIR`), with thresholds tuned on 32 genomes of
-  `--tune-dir` (default `$DGF_TUNE_DIR`). An HTML training report is written to `--report` (default
+  `--tune-dir` (default `$DGF_TUNE_DIR`). An HTML training report is written to `--report-path` (default
   `<out>_report.html`; `--no-report` skips it, `--export-graphs` also saves PNGs).
 
 **Model flags** (recorded in the checkpoint; see [How it works](How-It-Works.md#the-network-genemodel)):
@@ -125,19 +125,19 @@ unseeded, the stop-group order then uses seed 0),
 ### 4. Re-ranker and thresholds - `tune-reranker`
 
 ```bash
-gene-finder tune-reranker --ckpt outputs/my_model.pt      # --n-tune 32 --n-gbm 50, --tune-dir $DGF_TUNE_DIR
+gene-finder tune-reranker --ckpt outputs/my_model.pt      # --n-tune 32 --n-reranker 50, --tune-dir $DGF_TUNE_DIR
 ```
 
 Per checkpoint this writes:
 
 - `<ckpt>.reranker.bin` - the re-ranker, a gradient-boosted model over the features
-  `[network score, coding_adapt, gc1, gc2, gc3, loglen]`, trained on `--n-gbm` (default 50)
+  `[network score, coding_adapt, gc1, gc2, gc3, loglen]`, trained on `--n-reranker` (default 50)
   genomes before the tune set;
 - `<ckpt>.thresholds.json` - two length-bin threshold sets tuned on the last `--n-tune` (default 32) genomes of
   `--tune-dir`: `length_threshold_bins` (plain scores) and `length_threshold_bins_gbm` (re-ranked scores), plus the
   `gbm_tuning` record of the tuning rule ([CLI reference](CLI-Reference.md#tune-reranker)).
 
-`--auto-gbm-min-len` (default 100000) must match inference's value; contigs shorter than it are not re-ranked.
+`--reranker-min-len` (default 100000) must match inference's value; contigs shorter than it are not re-ranked.
 `predict` reads both files from next to the checkpoint; `dgf_infer` reads the copies that `deploy` puts in and next
 to the engine sidecar ([step 6](#6-engines---deploy)).
 
@@ -175,6 +175,6 @@ per genome). Details: [C++ engine](Cpp-Engine.md#deploying-a-model-on-a-gpu-gene
 gene-finder benchmark-genome --ckpt outputs/my_model.pt --n-eval 98 --n-tune 32      # table 11, Python
 E=$(ls outputs/rt_engines/*/my_model/my_model.singlepass.json)
 gene-finder benchmark-genome --cpp-sidecar "$E" --rerank
-gene-finder benchmark-altcode --dir data/full_table/test/t4 --table 4 --ckpt outputs/my_model.pt --out outputs/t4.json
+gene-finder benchmark-altcode --dir data/full_table/test/t4 --table 4 --ckpt outputs/my_model.pt -o outputs/t4.json
 gene-finder regression --full --models my_model --only f1_98genomes   # reports NEW (no baseline; exits 1): compare with the Model card
 ```
